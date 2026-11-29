@@ -20,11 +20,12 @@ export function buildColoredGroupFromOff(
   offText: string,
   fallbackColor: number,
   preParsed?: ParsedOff,
+  preserveExplicit = false,
 ): Group | null {
   const parsed = preParsed ?? parseColoredOff(offText);
 
   for (const face of parsed.faces) {
-    face.color = stripOpenscadDefaults(face.color);
+    if (!preserveExplicit) face.color = stripOpenscadDefaults(face.color);
   }
 
   const buckets = new Map<string, typeof parsed.faces>();

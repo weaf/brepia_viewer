@@ -186,6 +186,7 @@ export function ModelGalleryView() {
   const [outputLimitMiB, setOutputLimitMiB] = useState<OpenScadOutputLimitMiB>(OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB);
   // Independent opt-in: verified code writeback. Fast STL remains separate.
   // Independent opt-in: verified code writeback. Fast STL remains separate.
+  const [gradientEnabled, setGradientEnabled] = useState(false);
   const [sourceMoveEnabled, setSourceMoveEnabled] = useState(false);
   const [chainVisible, setChainVisible] = useState(false);
   const [chainConfig, setChainConfig] = useState(() => createChain(5));
@@ -1214,6 +1215,8 @@ export function ModelGalleryView() {
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
               onSourceMoveChange={setSourceMoveEnabled}
+              gradientEnabled={gradientEnabled}
+              onGradientChange={setGradientEnabled}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />
@@ -1368,6 +1371,7 @@ export function ModelGalleryView() {
             experimentalEnabled={true}
             experimentalFastPreview={fastPreviewEnabled}
             outputLimitMiB={outputLimitMiB}
+            gradientEnabled={gradientEnabled}
             sourceMoveEnabled={sourceMoveEnabled}
             onApplySourceMove={saveProjectFile}
             onExportStateChange={handlePreviewExportStateChange}
@@ -1504,6 +1508,8 @@ export function ModelGalleryView() {
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
               onSourceMoveChange={setSourceMoveEnabled}
+              gradientEnabled={gradientEnabled}
+              onGradientChange={setGradientEnabled}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />

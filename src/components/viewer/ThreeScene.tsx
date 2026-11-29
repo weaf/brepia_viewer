@@ -23,6 +23,7 @@ import { pickFeatureSnap } from "@/lib/featureSnap";
 import type { FeatureEdge } from "@/lib/featureEdgeTopology";
 import { resolveViewerBackgroundLightness } from "@/lib/viewerBackground";
 import { scadAxisToViewerDirection, scadToViewerOffset, type VisualMoveOffset } from "@/lib/visualMoveAxes";
+import { sourceGroupBounds } from "@/lib/gradient/sourceGroupBounds";
 
 const DEFAULT_VIEWER_BACKGROUND_COLOR = "#3B3B3B";
 const VIEWER_BACKGROUND_STORAGE_KEY = "brepia.viewer.backgroundLightness";
@@ -38,6 +39,7 @@ interface ThreeSceneProps {
   featureEdges?: readonly FeatureEdge[];
   /** Preview-only transform until a separately verified code change is applied. */
   visualEditAllowed?: boolean;
+  onGradientPick?: (point: ModelPoint) => void;
   onPartMoveChange?: (value: { partIndex: number; offset: VisualMoveOffset } | null) => void;
 }
 
@@ -561,6 +563,7 @@ export function ThreeScene({
   featureEdges = [],
   visualEditAllowed = false,
   onPartMoveChange,
+  onGradientPick,
 }: ThreeSceneProps) {
   const [isOrthographic, setIsOrthographic] = useState(true);
   const [uprightLocked, setUprightLocked] = useState(true);
@@ -642,7 +645,7 @@ export function ThreeScene({
   // origin as a stable visual pivot regardless of the model's authored datum.
   const groupCenterOffset = useMemo(() => {
     if (!coloredGroup) return null;
-    const box = new THREE.Box3().setFromObject(coloredGroup);
+    const box = sourceGroupBounds(coloredGroup);
     if (box.isEmpty()) return new THREE.Vector3();
     return box.getCenter(new THREE.Vector3()).negate();
   }, [coloredGroup]);
@@ -655,7 +658,7 @@ export function ThreeScene({
 
   const visualMoveHandleLength = useMemo(() => {
     const box = coloredGroup
-      ? new THREE.Box3().setFromObject(coloredGroup)
+      ? sourceGroupBounds(coloredGroup)
       : geometry ? new THREE.Box3().setFromBufferAttribute(geometry.getAttribute("position") as THREE.BufferAttribute) : null;
     return box && !box.isEmpty() ? Math.max(2, box.getSize(new THREE.Vector3()).length() * 0.4) : 5;
   }, [geometry, coloredGroup]);
@@ -745,8 +748,26 @@ export function ThreeScene({
     [snapping, featureEdges, coloredGroup, groupCenterOffset, geometryCenterOffset, isMobile],
   );
 
+  useEffect(() => {
+    if (!onGradientPick) return;
+    setVisualMoving(false);
+    setMeasuring(false);
+    setDraggingVisualMove(false);
+    setDraggingMeasurement(false);
+    setVisualMoveDelta([0,0,0]);
+  }, [onGradientPick]);
+
   const chooseMeasurementPoint = useCallback(
     (event: ThreeEvent<MouseEvent>) => {
+      if (onGradientPick) {
+        if (event.delta > 4 || !coloredGroup || !groupCenterOffset || !renderedModelRef.current) return;
+        event.stopPropagation();
+        const target=renderedModelRef.current;
+        target.updateWorldMatrix(true,false);
+        const raw=target.worldToLocal(event.point.clone()).sub(groupCenterOffset);
+        onGradientPick(raw.toArray() as ModelPoint);
+        return;
+      }
       if (!measuring || event.delta > 4 || draggingMeasurement) return;
       event.stopPropagation();
       const { point, snapKind } = resolveMeasurementPoint(event);
@@ -757,7 +778,7 @@ export function ThreeScene({
           : [...previous, point],
       );
     },
-    [measuring, measurementMode, resolveMeasurementPoint, draggingMeasurement],
+    [measuring, measurementMode, resolveMeasurementPoint, draggingMeasurement, onGradientPick, coloredGroup, groupCenterOffset],
   );
 
   const dragMeasurementEndpoint = useCallback(
@@ -1201,6 +1222,7 @@ export function ThreeScene({
               aria-label="Preview visual movement"
               title="Move model or selected part"
               aria-pressed={visualMoving}
+              disabled={!!onGradientPick}
               data-testid="viewer-move-toolbar-button"
               onClick={() => {
                 setVisualMoving(value => !value);
@@ -1220,6 +1242,7 @@ export function ThreeScene({
             aria-label={measuring ? "Turn off measurement" : "Measure distance or angle"}
             title={measuring ? "Turn off measurement" : "Measure distance or angle"}
             aria-pressed={measuring}
+            disabled={!!onGradientPick}
             data-testid="viewer-measure-toolbar-button"
             onClick={() => {
               setVisualMoving(false);
