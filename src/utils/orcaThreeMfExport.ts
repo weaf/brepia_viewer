@@ -1,5 +1,5 @@
 import { zipSync } from 'fflate';
-import { parseColoredOff } from './offParser';
+import { parseColoredOff, type ParsedOff } from './offParser';
 
 /**
  * Orca/Bambu 3MF color project, derived from the same colored OFF geometry
@@ -75,6 +75,27 @@ export function exportColoredOffAsOrcaThreeMf(offText: string, title: string): B
     throw new Error('Color geometry is too large to export safely in this browser.');
   }
   const parsed = parseColoredOff(offText);
+  return exportParsedMesh(parsed, title);
+}
+
+/** Explicit spool identities, including identical RGBs, retain their own slots.
+ * Only the established sixteen-slot encoder is used. Legacy callers are unchanged. */
+export type PhysicalPaintMapping = {
+  filaments: { id: string; color: string }[];
+  faceFilamentIds: string[];
+};
+export function physicalPaintExportIssue(filaments: PhysicalPaintMapping['filaments']): string | null {
+  if (filaments.length > MAX_SLICER_PAINT_FILAMENTS) return 'Physical export supports at most 16 paint slots; all configured filament identities must be retained. Reduce physical filaments or use explicit target-color export.';
+  if (filaments.length < 2 || new Set(filaments.map(f => f.id)).size !== filaments.length || filaments.some(f => !f.id || !/^#[0-9a-f]{6}$/i.test(f.color))) return 'Invalid physical filament identities or colors.';
+  return null;
+}
+export function exportPhysicalMeshAsOrcaThreeMf(mesh: ParsedOff, title: string, mapping: PhysicalPaintMapping): Blob {
+  const issue = physicalPaintExportIssue(mapping.filaments);
+  if (issue) throw new Error(issue);
+  if (mapping.faceFilamentIds.length !== mesh.faces.length) throw new Error('Physical face identity count does not match geometry.');
+  return exportParsedMesh(mesh, title, mapping);
+}
+function exportParsedMesh(parsed: ParsedOff, title: string, physical?: PhysicalPaintMapping): Blob {
   if (!parsed.vertices.length || !parsed.faces.length) {
     throw new Error('OpenSCAD OFF has no printable triangles.');
   }
@@ -82,7 +103,7 @@ export function exportColoredOffAsOrcaThreeMf(offText: string, title: string): B
     throw new Error('Model contains too many triangles for browser color export.');
   }
 
-  const faceColors = parsed.faces.map((face) => explicitFaceColor(face.color));
+  const faceColors = parsed.faces.map((face) => explicitFaceColor(physical ? null : face.color));
   const hasUncoloredFaces = faceColors.some((color) => color === null);
   const palette: string[] = hasUncoloredFaces ? [UNCOLORED_PLACEHOLDER] : [];
   const slotForColor = new Map<string, number>();
@@ -95,6 +116,14 @@ export function exportColoredOffAsOrcaThreeMf(offText: string, title: string): B
     slotForColor.set(color, palette.length);
   }
 
+  if (physical) {
+    palette.splice(0, palette.length, ...physical.filaments.map(f => f.color.toUpperCase()));
+  }
+  const physicalSlots = new Map(physical?.filaments.map((f, i) => [f.id, i + 1]));
+
+  for (const face of parsed.faces) {
+    if (face.vertices.length !== 3 || face.vertices.some(i => !Number.isInteger(i) || i < 0 || i >= parsed.vertices.length)) throw new Error('Invalid mesh face.');
+  }
   for (const vertex of parsed.vertices) {
     if (vertex.some((coordinate) => !Number.isFinite(coordinate))) {
       throw new Error('OpenSCAD OFF contains invalid vertex coordinates.');
@@ -105,7 +134,7 @@ export function exportColoredOffAsOrcaThreeMf(offText: string, title: string): B
     `<vertex x="${x}" y="${y}" z="${z}"/>`,
   ).join('');
 
-  const hasDeclaredColors = slotForColor.size > 0;
+  const hasDeclaredColors = !!physical || slotForColor.size > 0;
   // Never silently assign an unsupported paint index to a different filament.
   // For more than sixteen distinct colors, keep every RGB face in the standard
   // 3MF material group, but omit Orca-specific filament/painting metadata.
@@ -114,12 +143,12 @@ export function exportColoredOffAsOrcaThreeMf(offText: string, title: string): B
   const triangles = parsed.faces.map((face, index) => {
     const [v1, v2, v3] = face.vertices;
     const color = faceColors[index];
-    const slot = color === null ? 1 : slotForColor.get(color);
+    const slot = physical ? physicalSlots.get(physical.faceFilamentIds[index]) : color === null ? 1 : slotForColor.get(color);
     if (!slot) throw new Error('An OpenSCAD face has no filament mapping.');
     const standardColor = hasDeclaredColors
       ? ` pid="2" p1="${slot - 1}" p2="${slot - 1}" p3="${slot - 1}"`
       : '';
-    const paintColor = hasSlicerPainting && color !== null
+    const paintColor = hasSlicerPainting && (physical || color !== null)
       ? ` paint_color="${paintCode(slot)}"`
       : '';
     return `<triangle v1="${v1}" v2="${v2}" v3="${v3}"${standardColor}${paintColor}/>`;
@@ -161,6 +190,13 @@ export function exportColoredOffAsOrcaThreeMf(offText: string, title: string): B
     );
   }
 
+  if (physical) {
+    files['Metadata/brepia_physical_filaments.json'] = encoder.encode(JSON.stringify({
+      format: 'brepia-physical-slots-v1',
+      slots: physical.filaments.map((f, i) => ({ slot: i + 1, filamentId: f.id, color: f.color.toUpperCase() })),
+      notice: 'Map these identities to actual spools and profiles in the slicer. No printability claim.',
+    }));
+  }
   const archive = zipSync(files, { level: 6 });
   return new Blob([archive], { type: 'model/3mf' });
 }
