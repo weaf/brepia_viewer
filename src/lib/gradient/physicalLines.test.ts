@@ -3,6 +3,7 @@ import {writeFileSync} from 'node:fs';
 import {ExtrudeGeometry,Shape,Path,Mesh} from 'three';
 import {unzipSync} from 'fflate';
 import {assignPhysicalLines,occupiedLinearArea} from './physicalLines';
+import {assignPhysicalDither} from './physicalDither';
 import type {PhysicalRingsOptions} from './physicalRings';
 import type {ParsedOff} from './offParser';
 import {buildPhysicalPreview} from './physicalPreview';
@@ -67,6 +68,15 @@ it('dispatches actual physical worker Lines and rejects mismatched patterns with
   await import('./physicalRingsWorker');
   await worker.onmessage({data:{source,options:options([2,1,0]),title:'worker Lines'}});
   const response=postMessage.mock.calls[0][0];expect(response.error).toBeUndefined();expect(response.blob).toBeInstanceOf(Blob);expect(response.result).toEqual(assignPhysicalLines(mesh,options([2,1,0])));
-  for(const patch of [{pattern:'rings'},{pattern:'dither',kind:'circular'},{kind:'radial'}] as Partial<PhysicalRingsOptions>[]){postMessage.mockClear();await worker.onmessage({data:{source,options:{...options(),...patch},title:'unsupported'}});expect(postMessage.mock.calls[0][0].error).toMatch(/require|unavailable/i);expect(postMessage.mock.calls[0][0].blob).toBeUndefined();}
+  // Circular Dither became supported in G5.2, including tilted/XYZ axes.
+  // Verify the actual worker dispatch instead of treating this mode as invalid.
+  postMessage.mockClear();
+  const circular={...options(),pattern:'dither' as const,kind:'circular' as const};
+  await worker.onmessage({data:{source,options:circular,title:'worker Circular Dither'}});
+  const circularResponse=postMessage.mock.calls[0][0];
+  expect(circularResponse.error).toBeUndefined();
+  expect(circularResponse.blob).toBeInstanceOf(Blob);
+  expect(circularResponse.result).toEqual(assignPhysicalDither(mesh,circular));
+  for(const patch of [{pattern:'rings'},{kind:'radial'}] as Partial<PhysicalRingsOptions>[]){postMessage.mockClear();await worker.onmessage({data:{source,options:{...options(),...patch},title:'unsupported'}});expect(postMessage.mock.calls[0][0].error).toMatch(/require|unavailable/i);expect(postMessage.mock.calls[0][0].blob).toBeUndefined();}
  }finally{vi.unstubAllGlobals();}
 });

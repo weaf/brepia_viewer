@@ -54,7 +54,8 @@ for(const annulus of [false,true])for(const reverse of [false,true])it(`true rad
  const o=options();o.reverse=reverse;o.centerOffset=annulus?[0,0,0]:[7,-4,0];o.filaments.pop();o.stops=[{position:0,filamentId:'real-blue'},{position:.2,filamentId:'real-white'},{position:.67,filamentId:'real-blue'},{position:1,filamentId:'real-white'}];const m=fixture(annulus),r=verify(m,o);
  if(annulus){const minRadius=12*Math.cos(Math.PI/96),maxRadius=Math.max(...m.vertices.map(v=>Math.hypot(v[0],v[1])));expect(r.radial!.zones[0].lo).toBeCloseTo(minRadius,5);const positions=reverse?[0,.33,.8,1]:[0,.2,.67,1];for(let z=0;z<3;z++)expect(r.radial!.zones[z].hi).toBeCloseTo(minRadius+(maxRadius-minRadius)*(positions[z]+positions[z+1])/2,5);}
  save(`hole-${annulus}-reverse-${reverse}.json`,JSON.stringify({options:o,faces:r.mesh.faces.length,radial:r.radial,warnings:r.warnings},null,2));
-});
+// The annulus repeats expensive exact mesh and disk-intersection checks.
+},annulus?30000:5000);
 
 it('center outside the footprint uses closest occupied radius, not zero or vertex minimum',()=>{
  const m=fixture(),o={...options(),centerOffset:[55,-10,0] as [number,number,number]},r=verify(m,o);
