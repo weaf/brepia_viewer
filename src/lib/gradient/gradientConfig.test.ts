@@ -1,0 +1,20 @@
+import {describe,it,expect} from 'vitest';
+import {initialConfig,defaultFilaments,validateGradientSettings,matchingGradientParts,type GradientSettings} from './gradientConfig';
+import type {PartCatalog} from './perPart';
+const key='a'.repeat(64),id=key+':0';
+const settings=():GradientSettings=>({version:1,modelId:'model-a',sourceKey:key,configs:{whole:structuredClone(initialConfig),[id]:{...structuredClone(initialConfig),count:12}},filaments:structuredClone(defaultFilaments),assigned:[id],unassigned:{[id+'/uncolored']:'f2'},scope:'part',selectedPart:id,previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}});
+describe('versioned model gradient settings',()=>{
+ it('rejects finite components whose direction norm overflows',()=>{const v=settings();v.configs.whole.axis=[Number.MAX_VALUE,Number.MAX_VALUE,Number.MAX_VALUE];expect(validateGradientSettings(v,'model-a')).toBeNull();});
+ it('round-trips independent whole/part settings and Restore state without storing source or runtime outputs',()=>{
+  const raw={...settings(),privateSource:'never copy',blob:'never copy'};
+  const saved=validateGradientSettings(raw,'model-a')!;expect(saved).toEqual(settings());expect(saved.configs.whole.count).toBe(8);expect(saved.configs[id].count).toBe(12);expect(saved.enabled).toBe(false);
+  raw.configs.whole.count=4;expect(saved.configs.whole.count).toBe(8);
+ });
+ it.each([null,{},'broken', {...settings(),version:2},{...settings(),modelId:'other'},{...settings(),sourceKey:'bad'}, {...settings(),filaments:[defaultFilaments[0],defaultFilaments[0]]}, {...settings(),filaments:[{id:'f1',color:'red'},defaultFilaments[1]]},{...settings(),configs:{whole:{...initialConfig,axis:[0,0,0]}}},{...settings(),configs:{whole:{...initialConfig,count:Infinity}}},{...settings(),configs:{whole:{...initialConfig,anchors:[{position:0,filamentId:'missing'},{position:1,filamentId:'f2'}]}}},{...settings(),assigned:['stale:0']},{...settings(),unassigned:{[id+'/uncolored']:'missing'}},{...settings(),profile:{nozzle:0,lineWidth:.42,layerHeight:.2}}])('rejects corrupt/unsupported record %#',raw=>expect(validateGradientSettings(raw,'model-a')).toBeNull());
+ it('restores only catalog-owned parts and original colors; changed geometry keeps only whole config',()=>{
+  const saved=settings();const catalog={sourceKey:key,parts:[{id,originalColors:['uncolored']}]} as PartCatalog;
+  expect(matchingGradientParts(saved,catalog)).toMatchObject({assigned:[id],scope:'part',selectedPart:id,unassigned:{[id+'/uncolored']:'f2'}});
+  expect(matchingGradientParts(saved,{sourceKey:'b'.repeat(64),parts:[{id:'b'.repeat(64)+':0',originalColors:['uncolored']}]} as PartCatalog)).toEqual({configs:{whole:saved.configs.whole},assigned:[],unassigned:{},selectedPart:'b'.repeat(64)+':0',scope:'whole'});
+  expect(matchingGradientParts(saved,{...catalog,parts:[]})).toMatchObject({assigned:[],unassigned:{},selectedPart:'',scope:'whole',configs:{whole:saved.configs.whole}});
+ });
+});

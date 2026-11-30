@@ -7,12 +7,14 @@ interface DownloadOptions {
   content: Blob | string;
   filename: string;
   mimeType?: string;
+  revokeDelayMs?: number;
 }
 
 export function downloadFile({
   content,
   filename,
   mimeType = 'application/octet-stream',
+  revokeDelayMs = 0,
 }: DownloadOptions): void {
   const blob = typeof content === 'string'
     ? new Blob([content], { type: mimeType })
@@ -24,5 +26,6 @@ export function downloadFile({
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  if (revokeDelayMs > 0) setTimeout(() => URL.revokeObjectURL(url), revokeDelayMs);
+  else URL.revokeObjectURL(url);
 }

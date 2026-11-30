@@ -40,7 +40,28 @@ interface ThreeSceneProps {
   /** Preview-only transform until a separately verified code change is applied. */
   visualEditAllowed?: boolean;
   onGradientPick?: (point: ModelPoint) => void;
+  gradientPickPoints?: ModelPoint[] | null;
+  onGradientCancel?: () => void;
   onPartMoveChange?: (value: { partIndex: number; offset: VisualMoveOffset } | null) => void;
+}
+
+// Outside Stage: feedback must never contribute to model bounds or camera fit.
+function GradientPickOverlay({points, modelRef, offset}: {points: ModelPoint[]; modelRef: React.RefObject<THREE.Group | null>; offset: THREE.Vector3}) {
+  const overlay = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!overlay.current || !modelRef.current) return;
+    modelRef.current.updateWorldMatrix(true, false);
+    overlay.current.matrix.copy(modelRef.current.matrixWorld);
+    overlay.current.matrixWorldNeedsUpdate = true;
+  });
+  const local = points.map(p => new THREE.Vector3(...p).add(offset).toArray() as ModelPoint);
+  return <group ref={overlay} matrixAutoUpdate={false}>
+    {local.map((p, i) => <group key={i} position={p}>
+      <mesh raycast={() => {}} renderOrder={20}><sphereGeometry args={[0.7, 16, 16]} /><meshBasicMaterial color="#00a6ff" depthTest={false} /></mesh>
+      <Html center style={{pointerEvents:'none'}}><span data-testid="gradient-picked-point" className="rounded bg-adam-blue px-1 text-xs font-bold text-white">{i+1}</span></Html>
+    </group>)}
+    {local.length===2&&<Line points={local} color="#00a6ff" lineWidth={3} depthTest={false} raycast={() => {}} />}
+  </group>;
 }
 
 function ViewerControls({ uprightLocked, enabled, onUserCameraMove }: { uprightLocked: boolean; enabled: boolean; onUserCameraMove: () => void }) {
@@ -564,6 +585,8 @@ export function ThreeScene({
   visualEditAllowed = false,
   onPartMoveChange,
   onGradientPick,
+  gradientPickPoints = null,
+  onGradientCancel,
 }: ThreeSceneProps) {
   const [isOrthographic, setIsOrthographic] = useState(true);
   const [uprightLocked, setUprightLocked] = useState(true);
@@ -937,6 +960,10 @@ export function ThreeScene({
         data-camera-auto-fit={shouldAutoFitCamera ? "true" : "false"}
         onWheelCapture={preserveCamera}
       >
+      {gradientPickPoints!==null&&<div role="status" aria-live="polite" data-testid="gradient-model-pick-status" className="pointer-events-none absolute left-3 top-16 z-30 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md border border-adam-blue/50 bg-adam-neutral-900/95 px-3 py-2 text-xs text-adam-text-primary">
+        <span>{gradientPickPoints.length===2 ? 'Direction selected · 2/2' : `Pick direction · ${gradientPickPoints.length}/2 · ${gradientPickPoints.length ? 'Pick second point' : 'Pick first point'}`}</span>
+        {onGradientPick&&<button type="button" className="pointer-events-auto min-h-9 rounded border border-white/25 px-2 focus-visible:ring-2 focus-visible:ring-adam-blue" onClick={onGradientCancel}>Cancel pick</button>}
+      </div>}
       {/* Local Suspense boundary — `<Canvas>` re-throws suspension upward
           when any drei loader (e.g. <Environment> fetching city.hdr) is in
           flight. Without this boundary the suspension propagates all the
@@ -950,7 +977,7 @@ export function ThreeScene({
           />
         }
       >
-        <Canvas className="block h-full w-full" style={isMobile && visualMoving ? { touchAction: "none" } : undefined}>
+        <Canvas className="block h-full w-full" style={onGradientPick || isMobile && visualMoving ? { touchAction: "none" } : undefined}>
           <color attach="background" args={[viewerBackgroundColor]} />
           {isOrthographic ? (
             <OrthographicCamera
@@ -1002,6 +1029,7 @@ export function ThreeScene({
               >{modelElement}</VisualMoveManipulator>
             ) : modelElement}
           </Stage>
+          {gradientPickPoints?.length && groupCenterOffset ? <GradientPickOverlay points={gradientPickPoints} modelRef={renderedModelRef} offset={groupCenterOffset} /> : null}
           {measuring && isMobile && (
             <MobileMeasurementHandles
               points={measurementPoints}
@@ -1081,7 +1109,7 @@ export function ThreeScene({
           followCamera={false}
           infiniteGrid={true}
         /> */}
-          <ViewerControls uprightLocked={uprightLocked} enabled={!draggingMeasurement && !draggingVisualMove && !pinchingVisualMove} onUserCameraMove={preserveCamera} />
+          <ViewerControls uprightLocked={uprightLocked} enabled={!onGradientPick && !draggingMeasurement && !draggingVisualMove && !pinchingVisualMove} onUserCameraMove={preserveCamera} />
           {showViewGizmo && (
             <ViewGizmo
               onViewChange={preserveCamera}

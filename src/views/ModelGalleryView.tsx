@@ -187,6 +187,10 @@ export function ModelGalleryView() {
   // Independent opt-in: verified code writeback. Fast STL remains separate.
   // Independent opt-in: verified code writeback. Fast STL remains separate.
   const [gradientEnabled, setGradientEnabled] = useState(false);
+  const [controlTab, setControlTab] = useState<'source' | 'gradient'>('source');
+  const [gradientControlsHost, setGradientControlsHost] = useState<HTMLDivElement | null>(null);
+  useEffect(() => { setControlTab('source'); }, [activeRecord?.id, gradientEnabled]);
+  const gradientActive = gradientEnabled && controlTab === 'gradient';
   const [sourceMoveEnabled, setSourceMoveEnabled] = useState(false);
   const [chainVisible, setChainVisible] = useState(false);
   const [chainConfig, setChainConfig] = useState(() => createChain(5));
@@ -1366,12 +1370,15 @@ export function ModelGalleryView() {
           <LocalOpenScadPreview
             constrained={layoutLocked}
             key={activeRecord.id}
+            modelId={activeRecord.id}
             project={activeRecord.project}
             assets={activeRecord.assetBlobs}
             experimentalEnabled={true}
             experimentalFastPreview={fastPreviewEnabled}
             outputLimitMiB={outputLimitMiB}
             gradientEnabled={gradientEnabled}
+            gradientActive={gradientActive}
+            gradientControlsHost={gradientControlsHost}
             sourceMoveEnabled={sourceMoveEnabled}
             onApplySourceMove={saveProjectFile}
             onExportStateChange={handlePreviewExportStateChange}
@@ -1380,12 +1387,26 @@ export function ModelGalleryView() {
             "flex min-w-0 flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-bg-secondary-dark",
             layoutLocked ? "min-h-0" : "min-h-[32rem] lg:min-h-0",
           )}>
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-adam-neutral-700 px-3 py-1.5 text-xs font-semibold">
-              <span className="inline-flex min-w-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-adam-neutral-700 px-3 py-1.5 text-xs font-semibold">
+              {gradientEnabled ? <div role="tablist" aria-label="Model controls" className="flex min-w-0 gap-1"
+                onKeyDown={event => {
+                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const next = event.key === 'Home' ? 'source' : event.key === 'End' ? 'gradient' : controlTab === 'source' ? 'gradient' : 'source';
+                  setControlTab(next);
+                  document.getElementById(`model-${next}-tab`)?.focus();
+                }}>
+                {(['source', 'gradient'] as const).map(tab => <button key={tab} id={`model-${tab}-tab`}
+                  type="button" role="tab" aria-selected={controlTab === tab} aria-controls={`model-${tab}-panel`}
+                  tabIndex={controlTab === tab ? 0 : -1} onClick={() => setControlTab(tab)}
+                  className={cn("min-h-11 rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
+                  {tab === 'source' ? 'Source & parameters' : 'Gradient'}
+                </button>)}
+              </div> : <span className="inline-flex min-w-0 items-center gap-2">
                 <Code2 className="h-4 w-4 shrink-0 text-adam-neutral-300" />
                 <span className="truncate" title="Source and parameters">Source and parameters</span>
-              </span>
-              <div className="flex shrink-0 items-center gap-1">
+              </span>}
+              <div className={cn("flex shrink-0 items-center gap-1", gradientActive && "hidden")}>
                 <button
                   type="button"
                   aria-label={savedVariantsVisible ? "Hide saved variants" : "Show saved variants"}
@@ -1423,9 +1444,13 @@ export function ModelGalleryView() {
               </div>
             </div>
             <div
+              id="model-source-panel" role={gradientEnabled ? "tabpanel" : undefined}
+              aria-labelledby={gradientEnabled ? "model-source-tab" : undefined}
+              hidden={gradientActive}
               data-testid="model-parameters-scroll"
               className={cn(
                 "min-h-0 flex-1 overflow-y-auto",
+                gradientActive && "hidden",
                 layoutLocked && "overscroll-contain touch-pan-y",
               )}
             >
@@ -1473,6 +1498,9 @@ export function ModelGalleryView() {
                 )}
               </section>
             </div>
+            <div ref={setGradientControlsHost} id="model-gradient-panel" role="tabpanel"
+              aria-labelledby="model-gradient-tab" hidden={!gradientActive}
+              className={cn("min-h-0 flex-1 overflow-y-auto", !gradientActive && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />
           </aside>
         </div>
       </main>
