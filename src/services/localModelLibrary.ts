@@ -204,6 +204,22 @@ export async function saveCachedModelThumbnail(
   );
 }
 
+// Reuse the existing model cache and database namespace; never rewrite model
+// records or persist Experimental access. Serialize writes before subsequent reads.
+let gradientSettingsWrites: Promise<unknown> = Promise.resolve();
+let gradientSettingsClearing = false;
+export async function getModelGradientSettings(modelId: string): Promise<unknown> {
+  await gradientSettingsWrites;
+  const cached = await withStore(CACHE_STORE, "readonly", store => store.get(`model-gradient:${modelId}`));
+  return (cached as { settings?: unknown } | undefined)?.settings;
+}
+export function saveModelGradientSettings(modelId: string, settings: unknown): Promise<void> {
+  if (gradientSettingsClearing) return Promise.resolve();
+  const write = gradientSettingsWrites.then(() => withStore(CACHE_STORE, "readwrite", store => store.put({key:`model-gradient:${modelId}`,settings}))).then(() => undefined);
+  gradientSettingsWrites = write.catch(() => undefined);
+  return write;
+}
+
 export async function getLastOpenedLocalModel(): Promise<
   LocalModelRecord | undefined
 > {
@@ -230,6 +246,16 @@ export async function setLastOpenedLocalModel(id: string): Promise<void> {
 }
 
 export async function clearLocalModelData(): Promise<void> {
+  gradientSettingsClearing = true;
+  try {
+    await gradientSettingsWrites;
+    await clearLocalModelStores();
+  } finally {
+    gradientSettingsClearing = false;
+  }
+}
+
+async function clearLocalModelStores(): Promise<void> {
   const database = await openDatabase();
   await new Promise<void>((resolve, reject) => {
     let transaction: IDBTransaction;

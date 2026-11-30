@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { ActivityIndicator } from "@/components/brand";
 import { GradientPanel } from "@/components/viewer/GradientPanel";
 import { ThreeScene } from "@/components/viewer/ThreeScene";
@@ -51,6 +52,9 @@ export function LocalOpenScadPreview({
   experimentalFastPreview = false,
   outputLimitMiB = OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB,
   gradientEnabled = false,
+  gradientActive = false,
+  gradientControlsHost,
+  modelId,
   sourceMoveEnabled = false,
   onApplySourceMove,
 }: {
@@ -62,6 +66,9 @@ export function LocalOpenScadPreview({
   experimentalFastPreview?: boolean;
   outputLimitMiB?: OpenScadOutputLimitMiB;
   gradientEnabled?: boolean;
+  gradientActive?: boolean;
+  modelId?: string;
+  gradientControlsHost?: HTMLDivElement | null;
   sourceMoveEnabled?: boolean;
   onApplySourceMove?: (path: string, content: string) => Promise<void>;
 }) {
@@ -98,17 +105,26 @@ export function LocalOpenScadPreview({
     worker: StlWorkerTimings;
     attachMs: number;
   } | null>(null);
-  const [gradientGroup,setGradientGroup] = useState<Group|null>(null);
+  const [gradientResult,setGradientResult] = useState<{source:Blob|undefined;group:Group|null}|null>(null);
+  const setGradientGroup=useCallback((group:Group|null)=>setGradientResult({source:offOutput,group}),[offOutput]);
+  // Never attach a previous model's preview while new geometry is compiling.
+  const gradientGroup=!isCompiling&&gradientResult?.source===offOutput?gradientResult?.group??null:null;
   const [gradientPickPoints,setGradientPickPoints] = useState<[number,number,number][]|null>(null);
   const gradientPickBounds=useRef<{lo:[number,number,number];hi:[number,number,number]}|undefined>(undefined);
   const pickGradientPoint=useCallback((p:readonly [number,number,number])=>setGradientPickPoints(old=>{
-    if(!old||old.length>=2)return old;
+    if(!old||old.length>=2||!p.every(Number.isFinite))return old;
     const bounds=gradientPickBounds.current;
     if(bounds&&p.some((v,i)=>v<bounds.lo[i]-1e-5||v>bounds.hi[i]+1e-5))return old;
     if(old.length===1&&Math.hypot(...p.map((v,i)=>v-old[0][i]))<0.001)return old;
     return [...old,[...p] as [number,number,number]];
   }),[]);
-  useEffect(()=>{setGradientPickPoints(null);},[gradientEnabled,offOutput]);
+  useEffect(()=>{setGradientPickPoints(null);},[gradientEnabled,gradientActive,offOutput]);
+  useEffect(() => {
+    if (!gradientActive) return;
+    const cancel = (event: KeyboardEvent) => { if (event.key === 'Escape') setGradientPickPoints(null); };
+    window.addEventListener('keydown', cancel);
+    return () => window.removeEventListener('keydown', cancel);
+  }, [gradientActive]);
   const [coloredGroup, setColoredGroup] = useState<Group | null>(null);
   const [partGroup, setPartGroup] = useState<Group | null>(null);
   const [partStatus, setPartStatus] = useState<PreparedOffPartsResult["status"] | null>(null);
@@ -522,7 +538,7 @@ export function LocalOpenScadPreview({
     <section
       className={viewerExpanded
         ? "fixed inset-0 z-[100] flex h-[100dvh] w-screen flex-col overflow-hidden bg-adam-neutral-800"
-        : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-0" : isMobile&&gradientEnabled ? "min-h-[34rem]" : "min-h-[22rem]"}`}
+        : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-0" : "min-h-[22rem]"}`}
       aria-label="3D model preview"
     >
       <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] truncate rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] text-white/75">
@@ -537,7 +553,7 @@ export function LocalOpenScadPreview({
         {viewerExpanded ? <Shrink className="h-5 w-5" /> : <Expand className="h-5 w-5" />}
       </button>
       {(geometry || (!fastStlOnly && coloredGroup)) && (
-        <div className={isMobile&&gradientEnabled?"min-h-[200px] flex-1 shrink-0":"min-h-0 flex-1"}>
+        <div className="min-h-0 flex-1">
           <ThreeScene
             geometry={geometry}
             coloredGroup={fastStlOnly ? null : (gradientEnabled ? gradientGroup : null) ?? coloredGroup}
@@ -545,14 +561,16 @@ export function LocalOpenScadPreview({
             partStatus={partStatus}
             featureEdges={fastStlOnly ? [] : featureEdges}
             visualEditAllowed={visualEditAllowed}
-            onGradientPick={gradientEnabled && gradientPickPoints!==null && gradientPickPoints.length<2 ? pickGradientPoint : undefined}
+            gradientPickPoints={gradientActive ? gradientPickPoints : null}
+            onGradientCancel={()=>setGradientPickPoints(null)}
+            onGradientPick={gradientActive && gradientPickPoints!==null && gradientPickPoints.length<2 ? pickGradientPoint : undefined}
             onPartMoveChange={reportPartMove}
             color="#00A6FF"
             isMobile={isMobile}
           />
         </div>
       )}
-      {gradientEnabled && <GradientPanel source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />}
+      {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
       {!viewerExpanded && sourceMoveEnabled && !fastStlOnly && onApplySourceMove && (
         <SourceMovePanel
           project={project} offOutput={offOutput} selected={sourceMoveSelected}
