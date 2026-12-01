@@ -27,27 +27,37 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
  let pickedPoints:[number,number,number][]|null=null;
  const preview=vi.fn();
  const cancel=vi.fn(()=>{pickedPoints=null;});const start=vi.fn(()=>{pickedPoints=[];});
+ let physicalStl:Blob|null|undefined;
  let source=new Blob();
  let active=false;
  let modelId:string|undefined;
  const workers:{onmessage:((e:{data:unknown})=>void)|null;messages:Record<string,unknown>[];terminate:()=>void}[]=[];
  let tree:Node[]=[];
- function render(){hooks.index=0;hooks.effects=[];tree=nodes(GradientPanel({modelId,active,source,title:'cube',onPreview:preview,pickedPoints,onStartPick:start,onCancelPick:cancel}));for(const effect of hooks.effects)effect();}
+ function render(){hooks.index=0;hooks.effects=[];tree=nodes(GradientPanel({modelId,active,source,physicalStl,title:'cube',onPreview:preview,pickedPoints,onStartPick:start,onCancelPick:cancel}));for(const effect of hooks.effects)effect();}
  const get=(label:string)=>{const n=tree.find(n=>n.props['aria-label']===label);expect(n,label).toBeDefined();return n!;};
  const change=(label:string,value:string)=>{get(label).props.onChange({target:{value}});render();};
  const button=(name:string)=>tree.find(n=>n.type==='button'&&n.props.children===name)!;
- beforeEach(()=>{vi.useFakeTimers();workers.length=0;active=false;modelId=undefined;source=new Blob();vi.stubGlobal('Worker',class {onmessage=null;onerror=null;messages:Record<string,unknown>[]=[];constructor(){workers.push(this);}postMessage(m:Record<string,unknown>){this.messages.push(m);}terminate=vi.fn();});hooks.values=[];hooks.deps=[];hooks.cleanups=[];pickedPoints=null;cancel.mockClear();start.mockClear();preview.mockClear();render();});
+ beforeEach(()=>{vi.useFakeTimers();workers.length=0;active=false;modelId=undefined;physicalStl=undefined;source=new Blob();vi.stubGlobal('Worker',class {onmessage=null;onerror=null;messages:Record<string,unknown>[]=[];constructor(){workers.push(this);}postMessage(m:Record<string,unknown>){this.messages.push(m);}terminate=vi.fn();});hooks.values=[];hooks.deps=[];hooks.cleanups=[];pickedPoints=null;cancel.mockClear();start.mockClear();preview.mockClear();render();expect(get('Gradient preview').props.value).toBe('physical');change('Gradient preview','ideal');});
  afterEach(()=>{for(const clean of hooks.cleanups)clean?.();vi.clearAllTimers();vi.useRealTimers();vi.restoreAllMocks();});
  const mountModel=(id:string,visible:boolean)=>{for(const clean of hooks.cleanups)clean?.();hooks.values=[];hooks.deps=[];hooks.cleanups=[];workers.length=0;modelId=id;active=visible;render();};
- const savedRecord=()=>{const sourceKey='a'.repeat(64);return {version:1,modelId:'model-a',sourceKey,configs:{whole:{...initialConfig,count:13}},filaments:defaultFilaments,assigned:[],unassigned:{},scope:'whole',selectedPart:sourceKey+':0',previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}};};
+ const savedRecord=()=>{const sourceKey='a'.repeat(64);return {version:1,modelId:'model-a',sourceKey,configs:{whole:{...initialConfig,pattern:'rings',count:13}},filaments:defaultFilaments,assigned:[],unassigned:{},scope:'whole',selectedPart:sourceKey+':0',previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}};};
+ it('defaults to physical only on explicit entry and never offers target-color export',()=>{
+  mountModel('',false);render();expect(get('Gradient preview').props.value).toBe('physical');
+  vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.options)).toHaveLength(0);
+  active=true;render();render();vi.advanceTimersByTime(150);
+  expect(workers.flatMap(w=>w.messages).filter(m=>m.options)).toHaveLength(1);
+  expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);
+  expect(button('Download target-color 3MF')).toBeUndefined();expect(button('Prepare physical 3MF').props.disabled).toBe(true);
+ });
  it('waits for versioned hydration, retains Restore and does not start an ideal worker on explicit re-entry',async()=>{
   let resolve!:(raw:unknown)=>void;vi.mocked(getModelGradientSettings).mockReturnValue(new Promise(r=>resolve=r));
   mountModel('model-a',true);render();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(0);
   resolve(savedRecord());await Promise.resolve();render();render();
   const sourceKey='a'.repeat(64);workers.find(w=>w.messages.some(m=>m.catalogOnly))!.onmessage!({data:{catalog:{sourceKey,parts:[{id:sourceKey+':0',originalColors:['uncolored']}]}}});render();render();render();
-  expect(get('Gradient steps').props.value).toBe(13);expect(button('Apply gradient')).toBeDefined();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(0);
+  expect(get('Gradient steps').props.value).toBe(13);expect(get('Physical pattern').props.value).toBe('rings');expect(get('Gradient preview').props.value).toBe('ideal');expect(button('Apply gradient')).toBeDefined();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(0);
   button('Apply gradient').props.onClick();render();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(1);
   expect(saveModelGradientSettings).toHaveBeenCalledWith('model-a',expect.objectContaining({enabled:true}));
+  button('Prepare physical 3MF').props.onClick();render();expect(workers.at(-1)!.messages.at(-1)).toEqual(expect.objectContaining({source,options:expect.objectContaining({steps:13,pattern:'rings'})}));expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);
  });
  it('ignores a model storage read after unmount rather than attaching it to another model',async()=>{
   let resolve!:(raw:unknown)=>void;vi.mocked(getModelGradientSettings).mockReturnValue(new Promise(r=>resolve=r));mountModel('model-a',false);for(const clean of hooks.cleanups)clean?.();const before=JSON.stringify(hooks.values);resolve(savedRecord());await Promise.resolve();expect(JSON.stringify(hooks.values)).toBe(before);
@@ -62,7 +72,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(1);
  });
  it.each(['spherical','cylindrical'])('retains %s and exposes recovery after selecting physical Rings',metric=>{
-  change('Gradient type','radial');change('Radial distance',metric);change('Gradient preview','physical');
+  change('Gradient type','radial');change('Radial distance',metric);change('Gradient preview','physical');change('Physical pattern','rings');
   expect(get('Physical pattern').props.value).toBe('rings');expect(get('Radial distance').props.value).toBe(metric);
   expect(tree.some(n=>n.props['data-testid']==='radial-pattern-recovery')).toBe(true);
   change('Physical pattern','dither');expect(get('Radial distance').props.value).toBe(metric);
@@ -134,12 +144,12 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(ideal).toEqual({source,radialMetric:undefined,axis:[1,0,0],kind:'linear',centerOffset:[0,0,0],rotation:0,reverse:false,stops:[{position:0,color:[1,48/255,80/255,1]},{position:1,color:[48/255,96/255,1,1]}],count:0,mode:'smooth',title:'cube',exportFile:false});
   change('Gradient preview','physical');vi.advanceTimersByTime(125);
   const physical=workers.flatMap(w=>w.messages).find(m=>m.options);
-  expect(physical).toEqual({source,title:'cube',options:{filaments:[{id:'f1',color:'#ff3050'},{id:'f2',color:'#3060ff'}],stops:[{position:0,filamentId:'f1'},{position:1,filamentId:'f2'}],steps:8,kind:'linear',pattern:'rings',radialMetric:undefined,axis:[1,0,0],rotation:0,mode:'smooth',centerOffset:[0,0,0],reverse:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2},ditherPitch:1.68}});
+  expect(physical).toEqual({source,title:'cube',options:{filaments:[{id:'f1',color:'#ff3050'},{id:'f2',color:'#3060ff'}],stops:[{position:0,filamentId:'f1'},{position:1,filamentId:'f2'}],steps:8,kind:'linear',pattern:'dither',radialMetric:undefined,axis:[1,0,0],rotation:0,mode:'smooth',centerOffset:[0,0,0],reverse:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2},ditherPitch:1.68}});
  });
 
  const open=()=>{active=true;render();render();};
  const latestPreview=()=>workers.filter(w=>w.messages.some(m=>m.exportFile===false)).at(-1)!;
- const latestExport=()=>workers.filter(w=>w.messages.some(m=>m.exportFile===true)).at(-1)!;
+ const latestExport=()=>workers.filter(w=>w.messages.some(m=>m.options)).at(-1)!;
  const replyPreview=(w=latestPreview())=>{w.onmessage!({data:{mesh:{vertices:[],faces:[]},smooth:{kind:"linear",axis:[1,0,0],span:10,stops:[{position:0,color:[1,0,0,1]},{position:1,color:[0,1,0,1]}]}}});render();};
  const flush=async()=>{await vi.advanceTimersByTimeAsync(0);render();};
  const zipBlob=()=>new Blob([zipSync(Object.fromEntries(['[Content_Types].xml','_rels/.rels','3D/3dmodel.model','Metadata/project_settings.config'].map(k=>[k,strToU8('unit archive entry')])) ) as Uint8Array<ArrayBuffer>]);
@@ -184,20 +194,40 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   const before=vi.mocked(buildSmoothPreview).mock.calls.length;replyPreview();expect(vi.mocked(buildSmoothPreview).mock.calls).toHaveLength(before);
  });
  it('validates export and waits for a fresh download gesture; invalidates ready file on edit',async()=>{
-  open();button('Export target-color 3MF').props.onClick();render();latestExport().onmessage!({data:{blob:zipBlob()}});await flush();
-  expect(button('Download target-color 3MF')).toBeDefined();change('Direction X','4');expect(button('Download target-color 3MF')).toBeUndefined();
+  open();button('Prepare physical 3MF').props.onClick();render();expect(latestExport().messages.at(-1)).toEqual(expect.objectContaining({source,options:expect.objectContaining({filaments:defaultFilaments,steps:8})}));expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);latestExport().onmessage!({data:{blob:zipBlob()}});await flush();
+  expect(button('Download physical 3MF')).toBeDefined();change('Direction X','4');expect(button('Download physical 3MF')).toBeUndefined();
  });
- it.each([{}, {blob:new Blob()}, {blob:new Blob(['not a zip'])}, {error:'export rejected'}])('reports unusable export response %j',async data=>{
-  open();button('Export target-color 3MF').props.onClick();render();latestExport().onmessage!({data});await flush();
-  expect(button('Download target-color 3MF')).toBeUndefined();expect(tree.some(n=>n.props.role==='alert')).toBe(true);
+ it.each([{}, {blob:new Blob()}, {blob:new Blob(['not a zip'])}, {error:'export rejected'}, {exportIssue:'Physical export supports at most 16 paint slots'}])('reports unusable export response %j',async data=>{
+  open();button('Prepare physical 3MF').props.onClick();render();latestExport().onmessage!({data});await flush();
+  expect(button('Download physical 3MF')).toBeUndefined();expect(tree.some(n=>n.props.role==='alert')).toBe(true);
  });
  it('cancels stale export, ignores late replies, and handles timeout and worker errors',async()=>{
-  open();button('Export target-color 3MF').props.onClick();render();const old=latestExport();change('Direction X','4');
-  old.onmessage!({data:{blob:zipBlob()}});await flush();expect(button('Download target-color 3MF')).toBeUndefined();expect(old.terminate).toHaveBeenCalled();
-  button('Export target-color 3MF').props.onClick();render();vi.advanceTimersByTime(60125);render();expect(tree.some(n=>String(n.props.children).includes('export timed out'))).toBe(true);
-  button('Export target-color 3MF').props.onClick();render();(latestExport() as unknown as {onerror:()=>void}).onerror();render();expect(tree.some(n=>String(n.props.children).includes('export worker failed'))).toBe(true);
+  open();button('Prepare physical 3MF').props.onClick();render();const old=latestExport();change('Direction X','4');
+  old.onmessage!({data:{blob:zipBlob()}});await flush();expect(button('Download physical 3MF')).toBeUndefined();expect(old.terminate).toHaveBeenCalled();
+  button('Prepare physical 3MF').props.onClick();render();vi.advanceTimersByTime(60125);render();expect(tree.some(n=>String(n.props.children).includes('export timed out'))).toBe(true);
+  button('Prepare physical 3MF').props.onClick();render();(latestExport() as unknown as {onerror:()=>void}).onerror();render();expect(tree.some(n=>String(n.props.children).includes('export worker failed'))).toBe(true);
  });
 
+ it('cancels an Ideal-reference physical export on Restore and never offers a fallback',async()=>{
+  open();button('Prepare physical 3MF').props.onClick();render();const old=latestExport();
+  button('Restore original').props.onClick();render();expect(old.terminate).toHaveBeenCalled();
+  old.onmessage!({data:{blob:zipBlob()}});await flush();expect(button('Download physical 3MF')).toBeUndefined();
+  expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);
+ });
+ it.each(['rings','lines','dither'])('recipe identities and ratios stay physical when viewing Ideal reference: %s',pattern=>{
+  change('Physical pattern',pattern);change('Gradient transition',pattern==='dither'?'step':'smooth');button('Reverse').props.onClick();render();
+  const recipes=()=>tree.filter(n=>n.type==='div'&&n.props.className==='flex gap-2 items-center').map(n=>JSON.stringify(n.props.children));
+  const ideal=recipes();expect(ideal[0]).toContain('F2');change('Gradient preview','physical');expect(recipes()).toEqual(ideal);
+ });
+ it('binds physical STL to the request and ignores late replies after companion/source replacement',async()=>{
+  physicalStl=new Blob(['same-render-stl']);open();change('Gradient preview','physical');vi.advanceTimersByTime(125);
+  const old=latestExport();expect(old.messages.at(-1)).toEqual(expect.objectContaining({source,physicalStl}));
+  physicalStl=new Blob(['new-render-stl']);source=new Blob(['new-off']);render();vi.advanceTimersByTime(125);
+  old.onmessage!({data:{error:'STALE PRECISION'}});await flush();
+  expect(old.terminate).toHaveBeenCalled();expect(tree.some(n=>n.props.children==='STALE PRECISION')).toBe(false);
+  expect(latestExport().messages.at(-1)).toEqual(expect.objectContaining({source,physicalStl}));
+  expect(preview.mock.calls.at(-1)![0]).toBeNull();
+ });
  it('owns physical results, rejects invalid replies and cancels after restore',async()=>{
   open();change('Gradient preview','physical');vi.advanceTimersByTime(125);
   const job=workers.filter(w=>w.messages.some(m=>m.options)).at(-1)!;
@@ -216,8 +246,8 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
  it('reports worker startup and postMessage exceptions',()=>{
   open();vi.stubGlobal('Worker',class {constructor(){throw Error('blocked worker');}});change('Direction X','5');render();
   expect(tree.some(n=>n.props.children==='Gradient preview worker could not start.')).toBe(true);
-  button('Export target-color 3MF').props.onClick();render();expect(tree.some(n=>n.props.children==='Gradient export worker could not start. Try again.')).toBe(true);
-  vi.stubGlobal('Worker',class {postMessage(){throw Error('clone failure');}terminate=vi.fn();});button('Export target-color 3MF').props.onClick();render();expect(tree.some(n=>n.props.children==='Gradient export request failed. Try again.')).toBe(true);
+  button('Prepare physical 3MF').props.onClick();render();expect(tree.some(n=>n.props.children==='Gradient export worker could not start. Try again.')).toBe(true);
+  vi.stubGlobal('Worker',class {postMessage(){throw Error('clone failure');}terminate=vi.fn();});button('Prepare physical 3MF').props.onClick();render();expect(tree.some(n=>n.props.children==='Gradient export request failed. Try again.')).toBe(true);
  });
 
 });

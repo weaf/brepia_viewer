@@ -72,7 +72,7 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  // tolerance bound true-radius paint error even after affine/grid clipping.
  const tolerance=minimumNominalWidth/8;
  const fine=radialField?refineRadialBoundaries(base.mesh,center,cuts,tolerance,budget,radialField):base.mesh;
- let mesh=clipScalar(fine,fine.vertices.map(scalar),cuts,recipes.map(()=>blank),budget);
+ let mesh=clipScalar(fine,fine.vertices.map(scalar),cuts,recipes.map(()=>blank),budget,true);
  const warnings=[radial?(o.mode==='step'?'Stepped uses adaptive true radial explicit stop midpoint boundaries; steps and pitch do not change geometry or paint.':'Smooth uses real-spool whole occupied patches balanced by surface area in connected signed orientation strata within radial zones.') :o.mode==='step'?'Stepped uses exact explicit stop midpoint planes; steps and pitch do not change geometry or paint.':'Smooth uses piecewise constant real-spool recipes and deterministic occupied surface patches balanced within connected orientation strata in each true projection band by 3D surface area.',
   'Surface paint does not establish internal volume fractions. Slicer paint propagation into walls/infill must be checked in native toolpaths.',
   `Current XYZ print orientation is preserved. Layer height ${o.profile.layerHeight} mm limits Z transitions; oblique/vertical surfaces and layer quantization may change deposited proportions. No print settings are changed.`];
@@ -81,7 +81,7 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  const ns=base.hi.map((v,k)=>Math.max(1,Math.ceil((v-base.lo[k])/pitch)));
  if(o.mode==='smooth'){
   if(ns.reduce((s,n)=>s+n,0)>1500||base.mesh.faces.length*(ns.reduce((s,n)=>s+n,0)+recipes.length)>10000000)throw Error('XYZ grid exceeds bounded clipping work budget; increase pitch.');
-  for(let k=0;k<3;k++){const planes=Array.from({length:ns[k]-1},(_,i)=>base.lo[k]+(i+1)*pitch);mesh=clipScalar(mesh,mesh.vertices.map(v=>v[k]),planes,Array.from({length:ns[k]},()=>blank),budget);}
+  for(let k=0;k<3;k++){const planes=Array.from({length:ns[k]-1},(_,i)=>base.lo[k]+(i+1)*pitch);mesh=clipScalar(mesh,mesh.vertices.map(v=>v[k]),planes,Array.from({length:ns[k]},()=>blank),budget,true);}
  }
  const samples=mesh.faces.map(f=>{const vs=f.vertices.map(i=>mesh.vertices[i]),n=normal(...vs as [Vec,Vec,Vec]),area=Math.hypot(...n)/2,center=[0,1,2].map(k=>vs.reduce((s,v)=>s+v[k],0)/3) as Vec;
   const surface:SurfaceZone['surface']=n[2]/(2*area)>1-1e-10?'top':n[2]/(2*area)<-1+1e-10?'bottom':'side';
@@ -177,6 +177,12 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  mesh.faces=mesh.faces.map((f,i)=>({...f,color:colors.get(faceFilamentIds[i])!}));
  const check=closedSurface(mesh,budget);
  if(Math.abs(check.area-base.area)>base.area*1e-8||Math.abs(check.volume-base.volume)>base.volume*1e-8||check.lo.some((v,k)=>v!==base.lo[k])||check.hi.some((v,k)=>v!==base.hi[k]))throw Error('Linear clipping changed source bounds, surface area or volume; no export generated.');
+ if(check.mesh.vertices.length!==mesh.vertices.length)throw Error('Generated physical surface has duplicate indexed positions; no repair applied.');
+ // Distinct positions make closedSurface's remap the identity, so its edge
+ // and vertex-link checks also certify the raw emitted indices.
+ // Validate actual emitted indices/coordinates, not closedSurface's remap.
+ // Source certification alone cannot prove binary64 interpolation is embedded.
+ assertEmbeddedSurface(mesh);
  // Return original splitter indices; validation welding never renumbers export.
  return {cells:[],mesh,faceFilamentIds,filaments:o.filaments.map(f=>({...f})),recipes,bands:[],warnings,minimumNominalWidth,maxEdge:check.maxEdge,surfaceZones,pitch,patchCount:patches.size,...(o.mode==='smooth'?{surfaceStrata}:{}),...(radialField?{radialSurface:{metric:radialField.metric,center,axis:radialField.axis,lo:field.lo,hi:field.lo+field.span,positionError:tolerance,cuts}}:{})};
 }

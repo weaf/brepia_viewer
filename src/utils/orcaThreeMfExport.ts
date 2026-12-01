@@ -85,7 +85,7 @@ export type PhysicalPaintMapping = {
   faceFilamentIds: string[];
 };
 export function physicalPaintExportIssue(filaments: PhysicalPaintMapping['filaments']): string | null {
-  if (filaments.length > MAX_SLICER_PAINT_FILAMENTS) return 'Physical export supports at most 16 paint slots; all configured filament identities must be retained. Reduce physical filaments or use explicit target-color export.';
+  if (filaments.length > MAX_SLICER_PAINT_FILAMENTS) return 'Physical export supports at most 16 paint slots; all configured filament identities must be retained. Reduce selected physical filaments explicitly; no target-color fallback is generated.';
   if (filaments.length < 2 || new Set(filaments.map(f => f.id)).size !== filaments.length || filaments.some(f => !f.id || !/^#[0-9a-f]{6}$/i.test(f.color))) return 'Invalid physical filament identities or colors.';
   return null;
 }

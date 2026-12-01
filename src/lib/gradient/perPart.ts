@@ -19,9 +19,9 @@ export const mappingKey=(id:string,color:string)=>id+'/'+color;
 
 /** Compact each existing edge-connected OFF component without translating or
  * welding it to another component. IDs are valid only within this exact source. */
-export async function gradientPartCatalog(text:string):Promise<PartCatalog>{
+export async function gradientPartCatalog(text:string,physicalMesh?:ParsedOff):Promise<PartCatalog>{
  if(new Blob([text]).size>24*1024*1024)throw Error('Gradient input exceeds 24 MiB.');
- const mesh=parsePhysicalOff(text);
+ const mesh=physicalMesh??parsePhysicalOff(text);
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
  const sourceKey=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
  const shells=connectedClosedShells(mesh);
