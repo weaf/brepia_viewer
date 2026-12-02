@@ -4,7 +4,7 @@ import {mappingKey,type PartCatalog} from './perPart';
 type Vec=[number,number,number];
 export const defaultFilaments:PhysicalFilament[]=[{id:"f1",color:"#ff3050"},{id:"f2",color:"#3060ff"}];
 const defaults:FilamentStop[]=[{position:0,filamentId:"f1"},{position:1,filamentId:"f2"}];
-export const initialConfig={anchors:defaults,axis:[1,0,0] as Vec,radialMetric:'legacy' as 'legacy'|'spherical'|'cylindrical',radialAxis:[0,0,1] as Vec,kind:'linear' as 'linear'|'radial'|'circular',centerOffset:[0,0,0] as Vec,rotation:0,reverse:false,count:8,mode:'smooth' as 'smooth'|'step',pattern:'rings' as PhysicalRingsOptions['pattern'],ditherPitch:null as number|null};
+export const initialConfig={anchors:defaults,axis:[1,0,0] as Vec,radialMetric:'legacy' as 'legacy'|'spherical'|'cylindrical',radialAxis:[0,0,1] as Vec,kind:'linear' as 'linear'|'radial'|'circular',centerOffset:[0,0,0] as Vec,rotation:0,reverse:false,count:8,mode:'smooth' as 'smooth'|'step',pattern:'dither' as PhysicalRingsOptions['pattern'],ditherPitch:null as number|null};
 export type Config=typeof initialConfig;
 
 export type GradientSettings={version:1;modelId:string;sourceKey:string;configs:Record<string,Config>;filaments:PhysicalFilament[];assigned:string[];unassigned:Record<string,string>;scope:'whole'|'part';selectedPart:string;previewMode:'ideal'|'physical';enabled:boolean;profile:{nozzle:number;lineWidth:number;layerHeight:number}};

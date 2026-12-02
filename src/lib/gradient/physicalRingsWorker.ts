@@ -1,22 +1,25 @@
+import {closedSurface} from './physicalLinear3d';
+import {assertEmbeddedSurface} from './surfaceIntersections';
 import {gradientPartCatalog,assignPhysicalParts,type PartRequest} from './perPart';
-import {parsePhysicalOff} from './physicalOff';
+import {physicalSourceMesh} from './precisionTransport';
 import {assignPhysicalRings, type PhysicalRingsOptions} from './physicalRings';
 import {assignPhysicalDither} from './physicalDither';
 import {assignPhysicalLines} from './physicalLines';
 import {exportPhysicalMeshAsOrcaThreeMf,physicalPaintExportIssue} from '../../utils/orcaThreeMfExport';
-self.onmessage=async(event:MessageEvent<{source:Blob;options:PhysicalRingsOptions;title:string;perPart?:PartRequest;catalogOnly?:boolean}>)=>{
+self.onmessage=async(event:MessageEvent<{source:Blob;physicalStl?:Blob|null;options:PhysicalRingsOptions;title:string;perPart?:PartRequest;catalogOnly?:boolean}>)=>{
   try{
     const {source,options,title}=event.data;
     if(source.size>24*1024*1024)throw Error('Physical input exceeds 24 MiB safety budget.');
     const text=await source.text();
     if(event.data.catalogOnly){self.postMessage({catalog:await gradientPartCatalog(text)});return;}
+    const mesh=await physicalSourceMesh(source,event.data.physicalStl);
+    if(event.data.physicalStl!==undefined)assertEmbeddedSurface(closedSurface(mesh).mesh);
     if(event.data.perPart){
-      const result=assignPhysicalParts(await gradientPartCatalog(text),event.data.perPart,options.filaments);
+      const result=assignPhysicalParts(await gradientPartCatalog(text,mesh),event.data.perPart,options.filaments);
       const exportIssue=result.exportIssue;
       const blob=exportIssue?null:exportPhysicalMeshAsOrcaThreeMf(result.mesh,title,{filaments:result.filaments,faceFilamentIds:result.faceFilamentIds});
       self.postMessage({result,blob,exportIssue});return;
     }
-    const mesh=parsePhysicalOff(text);
     const result=options.pattern==='dither'?assignPhysicalDither(mesh,options):options.pattern==='lines'?assignPhysicalLines(mesh,options):assignPhysicalRings(mesh,options);
     const exportIssue=physicalPaintExportIssue(result.filaments);
     const blob=exportIssue?null:exportPhysicalMeshAsOrcaThreeMf(result.mesh,title,{filaments:result.filaments,faceFilamentIds:result.faceFilamentIds});

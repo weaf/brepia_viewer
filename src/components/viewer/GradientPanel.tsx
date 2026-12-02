@@ -15,7 +15,7 @@ import {Group} from "three";
 import {buildColoredGroupFromOff,disposeColoredGroup} from "@/utils/coloredOffMesh";
 import type {ParsedOff} from "@/utils/offParser";
 type Vec=[number,number,number];
-export function GradientPanel({modelId,active=false,source,onPreview,title,pickedPoints,onStartPick,onCancelPick }:{modelId?:string;active?:boolean;source:Blob|undefined;onPreview:(group:Group|null)=>void;title:string;pickedPoints:Vec[]|null;onStartPick:(bounds?:{lo:Vec;hi:Vec})=>void;onCancelPick:()=>void}){
+export function GradientPanel({modelId,active=false,source,physicalStl,onPreview,title,pickedPoints,onStartPick,onCancelPick }:{modelId?:string;active?:boolean;source:Blob|undefined;physicalStl?:Blob|null;onPreview:(group:Group|null)=>void;title:string;pickedPoints:Vec[]|null;onStartPick:(bounds?:{lo:Vec;hi:Vec})=>void;onCancelPick:()=>void}){
  const [storageLoaded,setStorageLoaded]=useState(!modelId);
  const [editingStarted,setEditingStarted]=useState(false);
  const [catalogUnavailable,setCatalogUnavailable]=useState<Blob|null>(null);
@@ -72,8 +72,8 @@ export function GradientPanel({modelId,active=false,source,onPreview,title,picke
  // Only compatible settings changes may retain the last valid scene. Source,
  // scope, preview mode, restore and unmount relinquish ownership immediately.
 
- const [previewMode,setPreviewMode]=useState<"ideal"|"physical">("ideal");
- useEffect(()=>()=>{replacePreview(null);},[persistenceReady,source,enabled,previewMode,scope,replacePreview]);
+ const [previewMode,setPreviewMode]=useState<"ideal"|"physical">("physical");
+ useEffect(()=>()=>{replacePreview(null);},[persistenceReady,source,physicalStl,enabled,previewMode,scope,replacePreview]);
  const [pattern,setPattern]=configState('pattern');
  const [ditherPitch,setDitherPitch]=configState('ditherPitch');
  const [error,setError]=useState("");
@@ -132,7 +132,7 @@ export function GradientPanel({modelId,active=false,source,onPreview,title,picke
   const c=configs[id]??freshConfig;
   return [id,{filaments,stops:c.anchors,steps:Math.max(c.count,c.anchors.length),kind:c.kind,pattern:c.pattern,radialMetric:c.radialMetric==='legacy'?undefined:c.radialMetric,axis:c.kind==='radial'?c.radialAxis:c.axis,rotation:c.rotation,mode:c.mode,centerOffset:c.centerOffset,reverse:c.reverse,profile,ditherPitch:c.ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)}];
  })),unassigned}:undefined,[scope,catalog,assigned,configs,filaments,profile,unassigned,freshConfig]);
- const physicalRequest=useMemo(()=>({source,title,...(partRequest?{perPart:partRequest}:{}),options:{filaments,stops:anchors,steps:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest]);
+ const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),options:{filaments,stops:anchors,steps:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest]);
  const liveRequest=useRef(physicalRequest);liveRequest.current=physicalRequest;
  const [physical,setPhysical]=useState<{request:typeof physicalRequest;result:PhysicalAssignment;blob:Blob|null;exportIssue:string|null}|null>(null);
  const currentPhysical=enabled&&previewMode==="physical"&&physical?.request===physicalRequest?physical:null;
@@ -175,10 +175,10 @@ export function GradientPanel({modelId,active=false,source,onPreview,title,picke
  const assessment=printField&&enabled&&previewMode==="ideal"?assessPrintResolution(printField,Math.max(count,stops.length),mode,profile):null;
  const previewCount=mode==="smooth"?0:Math.max(count,stops.length);
  const recipes=useMemo(()=>{
-  const physicalDither=previewMode==="physical"&&pattern==="dither";
-  const ordered=physicalDither&&reverse?anchors.slice().reverse().map(s=>({...s,position:1-s.position})):anchors;
+  const physicalDither=pattern==="dither";
+  const ordered=reverse?anchors.slice().reverse().map(s=>({...s,position:1-s.position})):anchors;
   return filamentRecipes(filaments,ordered,physicalDither&&mode==="step"?anchors.length:Math.max(count,anchors.length));
- },[filaments,anchors,count,previewMode,pattern,reverse,mode]);
+ },[filaments,anchors,count,pattern,reverse,mode]);
  useEffect(()=>{
   if(pickedPoints?.length!==2||!pickTarget.current)return;
   if(scope==='part'&&(!currentPart||pickedPoints.some(p=>p.some((v,i)=>v<currentPart.lo[i]-1e-5||v>currentPart.hi[i]+1e-5)))){cancelPick();setError('Pick both points on the selected original component.');return;}
@@ -227,10 +227,10 @@ export function GradientPanel({modelId,active=false,source,onPreview,title,picke
   exportJob.current?.terminate();exportJob.current=null;
  };},[persistenceReady,physicalRequest,enabled,previewMode]);
  const exportFile=()=>{
-  if(!persistenceReady||!source||!enabled||exporting||scope==='part')return;
+  if(!persistenceReady||!source||!enabled||exporting)return;
   setExporting(true);setReadyExport(null);setError("");setDownloadStatus("");
   let worker:Worker;
-  try{worker=new Worker(new URL("../../worker/gradientWorker.ts",import.meta.url),{type:"module"});}
+  try{worker=new Worker(new URL("../../lib/gradient/physicalRingsWorker.ts",import.meta.url),{type:"module"});}
   catch{setExporting(false);setError("Gradient export worker could not start. Try again.");return;}
   exportJob.current=worker;
   const current=()=>exportJob.current===worker&&liveRequest.current===physicalRequest;
@@ -238,17 +238,17 @@ export function GradientPanel({modelId,active=false,source,onPreview,title,picke
   const fail=(message:string)=>{if(!current())return;done();setError(message);};
   const timer=setTimeout(()=>fail("Gradient export timed out. Reduce mesh size or steps and try again."),60000);
   exportTimer.current=timer;
-  worker.onmessage=async(e:MessageEvent<{blob?:Blob;error?:string}>)=>{
+  worker.onmessage=async(e:MessageEvent<{blob?:Blob;error?:string;exportIssue?:string|null}>)=>{
    if(!current())return;
    try{
-    if(e.data?.error)throw Error(e.data.error);
+    if(e.data?.error||e.data?.exportIssue)throw Error(e.data.error||e.data.exportIssue!);
     await validateGradientArchive(e.data?.blob);
     if(!current())return;
     done();setReadyExport({request:physicalRequest,blob:e.data.blob!});setDownloadStatus("3MF ready. Select Download to save it.");
    }catch(e){fail(e instanceof Error?e.message:"Invalid gradient export response.");}
   };
   worker.onerror=worker.onmessageerror=()=>fail("Gradient export worker failed. Try again.");
-  try{worker.postMessage({source,...(partRequest?{perPart:partRequest,filaments}:{}),radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,kind,centerOffset,rotation,reverse,stops:stops.map(s=>({position:s.position,color:[parseInt(s.color.slice(1,3),16)/255,parseInt(s.color.slice(3,5),16)/255,parseInt(s.color.slice(5,7),16)/255,1]})),count:Math.max(count,stops.length),mode,title,exportFile:true});}
+  try{worker.postMessage(physicalRequest);}
   catch{fail("Gradient export request failed. Try again.");}
  };
  const update=(i:number,patch:Partial<FilamentStop>)=>setAnchors(old=>old.map((s,j)=>i===j?{...s,...patch}:s));
@@ -297,17 +297,17 @@ export function GradientPanel({modelId,active=false,source,onPreview,title,picke
  {kind!=="radial"&&(["X","Y","Z"] as const).map((a,i)=><button type="button" key={a} aria-pressed={axis[i]===1&&axis.every((n,j)=>j===i||n===0)} className="rounded border px-2 py-1" onClick={()=>{cancelPick();setAxis([i===0?1:0,i===1?1:0,i===2?1:0]);}}>{a}</button>)}
  <button className="rounded border px-2 py-1" type="button" aria-pressed={reverse} onClick={()=>setReverse(v=>!v)}>Reverse</button>
  </div>
- <label className="flex items-center gap-2">Preview <select aria-label="Gradient preview" value={previewMode} onChange={e=>setPreviewMode(e.target.value as typeof previewMode)}><option value="ideal">Ideal</option><option value="physical">Physical</option></select></label>
- {previewMode==="physical"&&<div className="space-y-1" data-testid="physical-gradient-status" aria-live="polite">
+ <label className="flex items-center gap-2">Preview <select aria-label="Gradient preview" value={previewMode} onChange={e=>setPreviewMode(e.target.value as typeof previewMode)}><option value="physical">Physical</option><option value="ideal">Ideal · reference only</option></select></label>
+ <div className="space-y-1" data-testid="physical-gradient-status" aria-live="polite">
  <label>Physical pattern <select aria-label="Physical pattern" value={pattern} onChange={e=>setPattern(e.target.value as typeof pattern)}><option value="rings">Rings</option><option value="lines">Lines</option><option value="dither">Spatial Dither</option></select></label>
  {kind==="radial"&&radialMetric!=="legacy"&&pattern!=="dither"&&<p role="alert" data-testid="radial-pattern-recovery">{pattern==="rings"?"Rings":"Lines"} does not support explicit {radialMetric} distance. Your distance is retained. Choose Spatial Dither for this metric, or explicitly select Legacy default for flat XY Rings.</p>}
- {enabled&&!currentPhysical&&!error&&<p>Computing physical assignment…</p>}
+ {enabled&&previewMode==="physical"&&!currentPhysical&&!error&&<p>Computing physical assignment…</p>}
  {currentPhysical&&<><p>{currentPhysical.result.mesh.faces.length.toLocaleString()} triangles · {currentPhysical.result.recipes.length} recipe zones · nominal minimum band {currentPhysical.result.minimumNominalWidth.toFixed(3)} mm · maximum mesh edge {currentPhysical.result.maxEdge.toFixed(3)} mm.</p>
  {currentPhysical.result.warnings.map((w,i)=><p key={i} className="text-amber-300" data-testid="physical-recipe-warning">{w}</p>)}
  {currentPhysical.exportIssue&&<p role="alert" className="text-amber-300">{currentPhysical.exportIssue}</p>}</>}
 
- <button className="rounded border px-2 py-1" type="button" disabled={!currentPhysical?.blob} onClick={exportPhysical}>{scope==='part'?'Export combined physical 3MF':<>Export physical {pattern==="dither" ? "Spatial Dither" : pattern=== "lines" ? "Lines" : "Rings"} 3MF</>}</button>
- </div>}
+ </div>
+ {previewMode==="ideal"&&<p>Ideal is a visual reference. Print export always uses the selected physical pattern and real spools.</p>}
 
  {(kind!=="radial"||radialMetric==="cylindrical")&&<div className="flex flex-wrap items-center gap-2"><button type="button" aria-pressed={pickedPoints!==null&&pickedPoints.length<2} className={"rounded border px-2 py-1 "+(pickedPoints!==null&&pickedPoints.length<2?"border-adam-blue bg-adam-blue/20":"")} disabled={!source||scope==='part'&&(!currentPart||!!currentPart.issue)} onClick={startPick}>Pick direction</button>{pickedPoints!==null&&pickedPoints.length<2&&<button type="button" onClick={cancelPick}>Cancel</button>}<span role="status" data-testid="gradient-pick-status">{pickedPoints===null?"":pickedPoints.length===2?"2/2 points selected":pickedPoints.length===1?"1/2 — select second point":"0/2 — select first point"}</span></div>}
  {kind!=="radial"&&<div className="flex flex-wrap items-center gap-2"><span>Direction</span>{(["X","Y","Z"] as const).map((label,i)=><label key={label}>{label} <input className="w-14" aria-label={"Direction "+label} type="number" step="0.1" value={axis[i]} onChange={e=>{cancelPick();setAxis(v=>v.map((x,j)=>j===i?Number(e.target.value):x) as Vec);}}/></label>)}</div>}
@@ -327,8 +327,7 @@ export function GradientPanel({modelId,active=false,source,onPreview,title,picke
  <label>Position % <input aria-label="Stop position percent" className="w-16" type="number" step="0.1" min="0" max="100" disabled={selectedStop===0||selectedStop===anchors.length-1} value={Number((anchors[selectedStop].position*100).toFixed(3))} onChange={e=>move(selectedStop,Number(e.target.value)/100)}/></label>
  <button type="button" aria-label="Remove selected stop" disabled={selectedStop===0||selectedStop===anchors.length-1} onClick={remove}>Remove stop</button></div>
  <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={stops.length>=30} onClick={add}>+ Stop</button><select aria-label="Gradient transition" value={mode} onChange={e=>setMode(e.target.value as "smooth"|"step")}><option value="smooth">Smooth</option><option value="step">Stepped</option></select><label>Gradient steps <input aria-label="Gradient steps" type="number" min={stops.length} max={30} value={Math.max(count,stops.length)} onChange={e=>setCount(Math.max(2,Math.min(30,Math.floor(Number(e.target.value)||2))))} className="w-12"/></label></div>
- {scope==='part'&&<p>Use Export combined physical 3MF for per-part assignments. Target-color export is available in Whole model mode.</p>}
- <p className="text-adam-neutral-300">Target: ≤30 colors · Physical: ≤16 real filaments</p>
+ <p className="text-adam-neutral-300">{filaments.length} selected real spools · up to 16 archive slots. Printer capacity depends on your actual hardware/profile.</p>
  {assessment?.valid&&assessment.risk&&<p role="status" className="text-amber-300">Narrow color bands; check in slicer.</p>}
  <details className="rounded border border-white/15 p-2" data-testid="gradient-advanced"><summary className="cursor-pointer py-1 font-medium">Advanced settings</summary><div className="mt-3 space-y-3">
  {kind!=="linear"&&<div className="flex flex-wrap items-center gap-2"><span>Center offset (mm)</span>{(["X","Y","Z"] as const).map((label,i)=><label key={label}>{label} <input className="w-14" aria-label={"Center offset "+label} type="number" step="0.5" value={centerOffset[i]} onChange={e=>setCenterOffset(v=>v.map((x,j)=>j===i?Number(e.target.value):x) as Vec)}/></label>)}</div>}
@@ -351,13 +350,14 @@ export function GradientPanel({modelId,active=false,source,onPreview,title,picke
  {assessment.risk&&<p data-testid="gradient-print-warning" className="text-red-400">Some nominal color bands are narrower than the print resolution estimate. Colors retained; check in slicer.</p>}
  {assessment.nonlinear&&<p className="text-amber-300">{assessment.circular?"Circular bands narrow near the axis; a global minimum cannot be guaranteed.":"Radial band width varies across the surface."} Verify local color features in the slicer.</p>}
  </div>:assessment&&!assessment.valid?<p className="text-red-400">Enter positive print dimensions.</p>:null}
- </details> <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium" data-testid="gradient-recipe-summary">{filaments.length} physical filaments · {recipes.length} virtual steps</summary>
+ </details> <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium" data-testid="gradient-recipe-summary">{filaments.length} physical filaments · {recipes.length} recipe steps</summary>
  <div className="space-y-1">{recipes.map((r,i)=><div key={i} className="flex gap-2 items-center"><span className="inline-block h-4 w-4 rounded border" style={{background:"rgb("+r.estimatedRgb.map(Math.round).join(",")+")"}}/><span>{Math.round(r.position*100)}%: {Object.entries(r.weights).map(([id,w])=>"F"+(filaments.findIndex(f=>f.id===id)+1)+" "+(w*100).toFixed(1)+"%").join(" / ")}</span></div>)}</div>
  <button type="button" className="rounded border px-2 py-1" onClick={exportRecipes}>Export mix recipes JSON</button>
- <p>Estimated proportions, not yet a verified slicer mixing format.</p></details>
+ <p>Surface paint proportions; not native filament mixing.</p></details>
  </div></details>
 
- <button className="rounded border px-2 py-1" type="button" disabled={!enabled||!source||exporting||scope==='part'} onClick={()=>currentExport?saveArchive(currentExport.blob,"gradient"):exportFile()}>{exporting?"Exporting…":currentExport?"Download target-color 3MF":"Export target-color 3MF"}</button>
+ <button className="rounded border px-2 py-1" type="button" disabled={!enabled||!source||exporting||previewMode==="physical"&&!currentPhysical?.blob} onClick={()=>currentPhysical?.blob?exportPhysical():currentExport?saveArchive(currentExport.blob,"physical-"+(scope==='part'?'parts':pattern)):exportFile()}>{exporting?"Exporting…":currentPhysical?.blob||currentExport?"Download physical 3MF":"Prepare physical 3MF"}</button>
+ <p>Import geometry and paint into your actual printer profile; keep your printer and filament settings. This archive contains no printer profile or printer G-code. Verify assigned tools and slice before printing.</p>
  {!source&&<p role="status">Color mesh unavailable. Disable Fast STL preview.</p>}
  </fieldset></section>;
 }
