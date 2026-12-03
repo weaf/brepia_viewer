@@ -1,11 +1,12 @@
 import type {PhysicalRingsOptions} from './physicalRings';
 import type {PhysicalFilament,FilamentStop} from './filamentRecipes';
 import {mappingKey,type PartCatalog} from './perPart';
+import {isBandWidthFactor,type BandWidthFactor} from './bandWidthFactor';
 type Vec=[number,number,number];
 export const defaultFilaments:PhysicalFilament[]=[{id:"f1",color:"#ff3050"},{id:"f2",color:"#3060ff"}];
 const defaults:FilamentStop[]=[{position:0,filamentId:"f1"},{position:1,filamentId:"f2"}];
 export const initialConfig={anchors:defaults,axis:[1,0,0] as Vec,radialMetric:'legacy' as 'legacy'|'spherical'|'cylindrical',radialAxis:[0,0,1] as Vec,kind:'linear' as 'linear'|'radial'|'circular',centerOffset:[0,0,0] as Vec,rotation:0,reverse:false,count:8,mode:'smooth' as 'smooth'|'step',pattern:'dither' as PhysicalRingsOptions['pattern'],ditherPitch:null as number|null};
-export type Config=typeof initialConfig;
+export type Config=typeof initialConfig & {minimumBandWidthFactor?:BandWidthFactor};
 
 export type GradientSettings={version:1;modelId:string;sourceKey:string;configs:Record<string,Config>;filaments:PhysicalFilament[];assigned:string[];unassigned:Record<string,string>;scope:'whole'|'part';selectedPart:string;previewMode:'ideal'|'physical';enabled:boolean;profile:{nozzle:number;lineWidth:number;layerHeight:number}};
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -15,6 +16,7 @@ const direction=(v:unknown)=>{if(!vec(v))return false;const magnitude=Math.hypot
 const oneOf=(v:unknown,values:unknown[])=>values.includes(v);
 function validConfig(v:unknown,ids:Set<string>):v is Config{
  if(!object(v)||!Array.isArray(v.anchors)||v.anchors.length<2||v.anchors.length>30)return false;
+ if(v.minimumBandWidthFactor!==undefined&&!isBandWidthFactor(v.minimumBandWidthFactor))return false;
  return v.anchors.every((a,i,all)=>object(a)&&finite(a.position)&&a.position>=0&&a.position<=1&&ids.has(a.filamentId as string)&&(i===0?a.position===0:a.position>all[i-1].position))&&v.anchors.at(-1).position===1&&direction(v.axis)&&direction(v.radialAxis)&&vec(v.centerOffset)&&finite(v.rotation)&&typeof v.reverse==='boolean'&&Number.isInteger(v.count)&&Number(v.count)>=2&&Number(v.count)<=30&&oneOf(v.kind,['linear','radial','circular'])&&oneOf(v.radialMetric,['legacy','spherical','cylindrical'])&&oneOf(v.mode,['smooth','step'])&&oneOf(v.pattern,['rings','lines','dither'])&&(v.ditherPitch===null||finite(v.ditherPitch)&&v.ditherPitch>0);
 }
 /** Stored data is untrusted. Unknown versions and incomplete/unsafe records are
@@ -32,7 +34,7 @@ export function validateGradientSettings(value:unknown,modelId:string):GradientS
  if(!oneOf(value.scope,['whole','part'])||typeof value.selectedPart!=='string'||value.selectedPart!==''&&!partId(value.selectedPart)||!oneOf(value.previewMode,['ideal','physical'])||typeof value.enabled!=='boolean')return null;
  if(!object(value.profile)||!['nozzle','lineWidth','layerHeight'].every(k=>finite((value.profile as Record<string,unknown>)[k])&&Number((value.profile as Record<string,unknown>)[k])>0))return null;
  // Copy only known fields. No prototype, extra source, or engine output survives.
- const configs=Object.fromEntries(Object.entries(value.configs).map(([id,c])=>[id,Object.fromEntries(Object.keys(initialConfig).map(k=>[k,(c as Record<string,unknown>)[k]]))]));
+ const configs=Object.fromEntries(Object.entries(value.configs).map(([id,c])=>[id,{...Object.fromEntries(Object.keys(initialConfig).map(k=>[k,(c as Record<string,unknown>)[k]])),...((c as Config).minimumBandWidthFactor!==undefined?{minimumBandWidthFactor:(c as Config).minimumBandWidthFactor}:{})}]));
  return structuredClone({version:1,modelId,sourceKey:value.sourceKey,configs,filaments:value.filaments.map(f=>({id:f.id,color:f.color})),assigned:value.assigned,unassigned:value.unassigned,scope:value.scope,selectedPart:value.selectedPart,previewMode:value.previewMode,enabled:value.enabled,profile:{nozzle:value.profile.nozzle,lineWidth:value.profile.lineWidth,layerHeight:value.profile.layerHeight}}) as GradientSettings;
  }catch{return null;}
 }
