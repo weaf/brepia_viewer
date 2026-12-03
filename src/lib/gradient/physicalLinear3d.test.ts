@@ -40,7 +40,7 @@ function verify(m:ParsedOff,o:DitherOptions){
    expect(diagnostic).toBeDefined();expect(diagnostic!.area).toBeCloseTo(ref[surface],6);
    const shares:Record<string,number>={};
    for(const f of o.filaments){const painted={vertices:r.mesh.vertices,faces:r.mesh.faces.filter((_,i)=>r.faceFilamentIds[i]===f.id)},assigned=reference(painted,axis,bounds[z],bounds[z+1])[surface];shares[f.id]=assigned/ref[surface];expect(shares[f.id]).toBeCloseTo(diagnostic!.shares[f.id],7);}
-   const deviation=Math.max(...o.filaments.map(f=>Math.abs(shares[f.id]-(r.recipes[z].weights[f.id]??0))));expect(deviation).toBeCloseTo(diagnostic!.deviation,7);if(o.mode==='step'||Object.keys(r.recipes[z].weights).length===1)expect(deviation).toBeLessThan(1e-7);else {expect(deviation).toBeLessThanOrEqual(diagnostic!.maxPatchArea/ref[surface]+1e-7);if(deviation>.03)expect(r.warnings.some(w=>w.includes(`Zone ${z+1} ${surface}: undersampled`))).toBe(true);}
+   const deviation=Math.max(...o.filaments.map(f=>Math.abs(shares[f.id]-(r.recipes[z].weights[f.id]??0))));expect(deviation).toBeCloseTo(diagnostic!.deviation,7);if(Object.keys(r.recipes[z].weights).length===1)expect(deviation).toBeLessThan(1e-7);else {expect(deviation).toBeLessThanOrEqual(diagnostic!.maxPatchArea/ref[surface]+1e-7);if(deviation>.03)expect(r.warnings.some(w=>w.includes(`Zone ${z+1} ${surface}: undersampled`))).toBe(true);}
    metrics.push({zone:z,surface,referenceArea:ref[surface],shares,deviation});
   }
  }
@@ -74,22 +74,24 @@ it('each resolved cube wall balances its own true bands without compensation fro
   if(axis[0]===1){expect(r.warnings.some(w=>w.includes('0.945 mm²')&&w.includes('50.00'))).toBe(true);}
  }
 });
-it.skipIf(!process.env.G52_XYZ_PREIMAGE_ROOT)('all general Stepped payloads and Smooth geometry remain byte-identical to this slice preimage',async()=>{
+it.skipIf(!process.env.G52_XYZ_PREIMAGE_ROOT)('requested Stepped recipes and unchanged Smooth geometry against preimage',async()=>{
  const prior=await import(process.env.G52_XYZ_PREIMAGE_ROOT+'/src/lib/gradient/physicalLinear3d.ts');
  const results=[];
  for(const name of ['cube','stepped','sphere','hole'])for(const axis of [[0,0,1],[1,1,1],[-1,-2,-3]] as [number,number,number][])for(const reverse of [false,true]){
   const m=fixture(name),o={...options(),axis,reverse};
   for(const stops of [o.stops,[{position:0,filamentId:'blue'},{position:.2,filamentId:'white'},{position:.73,filamentId:'blue'},{position:1,filamentId:'red'}]]){
-   const step={...o,stops,mode:'step' as const},a=prior.assignPhysicalLinear3d(m,step),b=assignPhysicalLinear3d(m,step);expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+   const step={...o,stops,mode:'step' as const},b=assignPhysicalLinear3d(m,step);expect(b.recipes).toHaveLength(step.steps);
+   const pure={...step,steps:stops.length},pureBefore=prior.assignPhysicalLinear3d(m,pure),pureAfter=assignPhysicalLinear3d(m,pure);
+   expect(pureAfter.mesh).toEqual(pureBefore.mesh);expect(pureAfter.faceFilamentIds).toEqual(pureBefore.faceFilamentIds);expect(pureAfter.recipes).toEqual(pureBefore.recipes);
    const smooth={...o,stops},before=prior.assignPhysicalLinear3d(m,smooth),after=assignPhysicalLinear3d(m,smooth);
    expect(after.mesh.vertices).toEqual(before.mesh.vertices);expect(after.mesh.faces.map(f=>f.vertices)).toEqual(before.mesh.faces.map((f:{vertices:number[]})=>f.vertices));expect(after.recipes).toEqual(before.recipes);expect(after.filaments).toEqual(before.filaments);expect(after.pitch).toBe(before.pitch);
-   results.push({name,axis,reverse,stops,steppedByteIdentical:true,smoothGeometryByteIdentical:true,faces:after.mesh.faces.length});
+   results.push({name,axis,reverse,stops,steppedRecipeCount:true,smoothGeometryByteIdentical:true,faces:after.mesh.faces.length});
   }
  }
  save('slice-invariants.json',JSON.stringify(results,null,2));
 },30000);
-it('reverse, repeated/nonuniform explicit stops, same RGB and Stepped steps/pitch independence',()=>{
- const m=fixture('stepped');for(const reverse of [false,true])for(const mode of ['smooth','step'] as const){const o=options();o.reverse=reverse;o.mode=mode;o.axis=[1,1,1];o.stops=[{position:0,filamentId:'blue'},{position:.2,filamentId:'white'},{position:.73,filamentId:'blue'},{position:1,filamentId:'red'}];o.filaments.forEach(f=>f.color='#AAAAAA');const {r}=verify(m,o);if(mode==='step'){const b=assignPhysicalLinear3d(m,{...o,steps:29,ditherPitch:10000});expect(b).toEqual(r);}}
+it('reverse, repeated/nonuniform explicit stops, same RGB and requested Stepped mix counts',()=>{
+ const m=fixture('stepped');for(const reverse of [false,true])for(const mode of ['smooth','step'] as const){const o=options();o.reverse=reverse;o.mode=mode;o.axis=[1,1,1];o.stops=[{position:0,filamentId:'blue'},{position:.2,filamentId:'white'},{position:.73,filamentId:'blue'},{position:1,filamentId:'red'}];o.filaments.forEach(f=>f.color='#AAAAAA');const {r}=verify(m,o);if(mode==='step'){const b=assignPhysicalLinear3d(m,{...o,steps:o.steps+1});expect(b.recipes).toHaveLength(o.steps+1);expect(b.mesh).not.toEqual(r.mesh);}}
 });
 it('deterministic preview and export triangle IDs, worker dispatch and 16 slot export guard',async()=>{
  const o=options();o.filaments.forEach(f=>f.color='#AAAAAA');o.axis=[1,1,1];const m=fixture(),r=assignPhysicalLinear3d(m,o),preview=buildPhysicalPreview(r);
@@ -119,7 +121,7 @@ it.skipIf(!process.env.G52_XYZ_PREIMAGE_ROOT)('all accepted planar Dither paths 
  const root=process.env.G52_XYZ_PREIMAGE_ROOT;if(!root)throw Error('Preimage required');const prior=await import(root+'/src/lib/gradient/physicalDither.ts');
  // Flatten this TEST fixture only, to exercise the accepted extrusion route.
  const m=fixture();m.vertices=m.vertices.map(v=>[v[0],v[1],v[2]/9]);const results=[];
- for(const kind of ['linear','radial','circular'] as const)for(const mode of ['smooth','step'] as const)for(const reverse of [false,true]){const o={...options(),kind,mode,reverse,axis:(kind==='linear'?[1,.4,0]:[0,0,1]) as [number,number,number]};const a=prior.assignPhysicalDither(m,o),b=assignPhysicalDither(m,o);expect(JSON.stringify(b)).toBe(JSON.stringify(a));results.push({kind,mode,reverse,faces:b.mesh.faces.length,byteIdentical:true});}const beforeRings=await import(root+'/src/lib/gradient/physicalRings.ts'),beforeLines=await import(root+'/src/lib/gradient/physicalLines.ts');
+ for(const kind of ['linear','radial','circular'] as const)for(const mode of ['smooth'] as const)for(const reverse of [false,true]){const o={...options(),kind,mode,reverse,axis:(kind==='linear'?[1,.4,0]:[0,0,1]) as [number,number,number]};const a=prior.assignPhysicalDither(m,o),b=assignPhysicalDither(m,o);expect(JSON.stringify(b)).toBe(JSON.stringify(a));results.push({kind,mode,reverse,faces:b.mesh.faces.length,byteIdentical:true});}const beforeRings=await import(root+'/src/lib/gradient/physicalRings.ts'),beforeLines=await import(root+'/src/lib/gradient/physicalLines.ts');
  const ro={...options(),kind:'radial' as const,pattern:'rings' as const,steps:5},lr={...ro,kind:'linear' as const,pattern:'lines' as const,axis:[1,.4,0] as [number,number,number]};
  expect(JSON.stringify(assignPhysicalRings(m,ro))).toBe(JSON.stringify(beforeRings.assignPhysicalRings(m,ro)));expect(JSON.stringify(assignPhysicalLines(m,lr))).toBe(JSON.stringify(beforeLines.assignPhysicalLines(m,lr)));
  save('accepted-planar-preimage.json',JSON.stringify({dither:results,ringsByteIdentical:true,linesByteIdentical:true},null,2));

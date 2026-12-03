@@ -14,7 +14,7 @@ import {exportPhysicalMeshAsOrcaThreeMf} from '../../utils/orcaThreeMfExport';
 import type {ParsedOff} from './offParser';
 const evidence=process.env.G52_EVIDENCE;
 const save=(name:string,data:string|Uint8Array)=>{if(evidence)writeFileSync(evidence+'/'+name,data);};
-const options=():DitherOptions=>({kind:'radial',pattern:'dither',mode:'step',filaments:[{id:'real-blue',color:'#164FCA'},{id:'real-white',color:'#FFFFFF'},{id:'real-red',color:'#D73739'}],stops:[{position:0,filamentId:'real-blue'},{position:.5,filamentId:'real-white'},{position:1,filamentId:'real-red'}],steps:9,reverse:false,centerOffset:[0,0,0],ditherPitch:2,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}});
+const options=():DitherOptions=>({kind:'radial',pattern:'dither',mode:'step',filaments:[{id:'real-blue',color:'#164FCA'},{id:'real-white',color:'#FFFFFF'},{id:'real-red',color:'#D73739'}],stops:[{position:0,filamentId:'real-blue'},{position:.5,filamentId:'real-white'},{position:1,filamentId:'real-red'}],steps:3,reverse:false,centerOffset:[0,0,0],ditherPitch:2,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}});
 const wasm=()=>parsePhysicalOff(readFileSync(process.env.G52_STEPPED_OFF_FIXTURE!,'utf8'));
 function fixture(annulus=false):ParsedOff{
  const s=new Shape();
@@ -51,7 +51,7 @@ it.skipIf(!process.env.G52_STEPPED_OFF_FIXTURE)('actual WASM cylinder, same 80 x
  save('actual-wasm-cylinder.off',readFileSync(process.env.G52_STEPPED_OFF_FIXTURE!,'utf8'));
 });
 for(const annulus of [false,true])for(const reverse of [false,true])it(`true radial midpoint normalization, holes/annulus=${annulus}, reverse=${reverse}, repeat and nonuniform stops`,()=>{
- const o=options();o.reverse=reverse;o.centerOffset=annulus?[0,0,0]:[7,-4,0];o.filaments.pop();o.stops=[{position:0,filamentId:'real-blue'},{position:.2,filamentId:'real-white'},{position:.67,filamentId:'real-blue'},{position:1,filamentId:'real-white'}];const m=fixture(annulus),r=verify(m,o);
+ const o=options();o.reverse=reverse;o.centerOffset=annulus?[0,0,0]:[7,-4,0];o.filaments.pop();o.steps=4;o.stops=[{position:0,filamentId:'real-blue'},{position:.2,filamentId:'real-white'},{position:.67,filamentId:'real-blue'},{position:1,filamentId:'real-white'}];const m=fixture(annulus),r=verify(m,o);
  if(annulus){const minRadius=12*Math.cos(Math.PI/96),maxRadius=Math.max(...m.vertices.map(v=>Math.hypot(v[0],v[1])));expect(r.radial!.zones[0].lo).toBeCloseTo(minRadius,5);const positions=reverse?[0,.33,.8,1]:[0,.2,.67,1];for(let z=0;z<3;z++)expect(r.radial!.zones[z].hi).toBeCloseTo(minRadius+(maxRadius-minRadius)*(positions[z]+positions[z+1])/2,5);}
  save(`hole-${annulus}-reverse-${reverse}.json`,JSON.stringify({options:o,faces:r.mesh.faces.length,radial:r.radial,warnings:r.warnings},null,2));
 // The annulus repeats expensive exact mesh and disk-intersection checks.
@@ -64,24 +64,26 @@ it('center outside the footprint uses closest occupied radius, not zero or verte
  expect(r.radial!.zones[0].hi).toBeCloseTo(15+(maxRadius-15)/4,8);
 });
 
-it('pitch and gradient step count cannot alter pure radial mesh or IDs',()=>{
- const m=fixture(),o=options(),a=assignPhysicalDither(m,o),b=assignPhysicalDither(m,{...o,steps:29,ditherPitch:10000});expect(a.mesh).toEqual(b.mesh);expect(a.faceFilamentIds).toEqual(b.faceFilamentIds);expect(a.radial).toEqual(b.radial);expect(a.recipes).toEqual(b.recipes);
-});
+it('pure radial anchors retain geometry across pitch; extra steps create mix recipes',()=>{
+ const m=fixture(),o=options(),a=assignPhysicalDither(m,o),b=assignPhysicalDither(m,{...o,ditherPitch:10000});expect(a.mesh).toEqual(b.mesh);expect(a.faceFilamentIds).toEqual(b.faceFilamentIds);expect(a.radial).toEqual(b.radial);expect(a.recipes).toEqual(b.recipes);const small={...m,vertices:m.vertices.map(v=>v.map(x=>x/3) as [number,number,number])};const mixed=assignPhysicalDither(small,{...o,steps:4});expect(mixed.recipes).toHaveLength(4);expect(mixed.recipes.some(r=>Object.keys(r.weights).length===2)).toBe(true);
+},60000);
 it('explicit budget/unsupported states, no lost minimum features',()=>{
  const m=fixture(),o=options();for(const budget of [12,500,250001])expect(()=>assignPhysicalDither(m,o,budget)).toThrow(/budget/);
  for(const patch of [{centerOffset:[0,0,1]},{ditherPitch:.5}] as Partial<DitherOptions>[])expect(()=>assignPhysicalDither(m,{...o,...patch})).toThrow();expect(()=>assignPhysicalDither({...m,faces:m.faces.slice(1)},o)).toThrow();
- o.stops=[{position:0,filamentId:'real-blue'},{position:.01,filamentId:'real-white'},{position:.02,filamentId:'real-red'},{position:1,filamentId:'real-blue'}];const r=assignPhysicalDither(fixture(true),o);expect(r.warnings.some(w=>w.includes('minimum printable features are unresolved'))).toBe(true);
+ o.steps=4;o.stops=[{position:0,filamentId:'real-blue'},{position:.01,filamentId:'real-white'},{position:.02,filamentId:'real-red'},{position:1,filamentId:'real-blue'}];const r=assignPhysicalDither(fixture(true),o);expect(r.warnings.some(w=>w.includes('minimum printable features are unresolved'))).toBe(true);
 });
 it('exact duplicate-RGB preview/export IDs and worker dispatch with 16 slot guard',async()=>{
  const m=fixture(),o=options();o.filaments.forEach(f=>f.color='#AAAAAA');const r=verify(m,o),p=buildPhysicalPreview(r);
  for(const spool of p.children){const coords:number[][]=[];spool.traverse(obj=>{if(obj instanceof Mesh){const v=obj.geometry.getAttribute('position');for(let i=0;i<v.count;i+=3)coords.push([0,1,2].flatMap(k=>[v.getX(i+k),v.getY(i+k),v.getZ(i+k)]));}});expect(coords).toEqual(r.mesh.faces.filter((_,i)=>r.faceFilamentIds[i]===spool.userData.filamentId).map(f=>f.vertices.flatMap(i=>r.mesh.vertices[i].map(Math.fround))));}disposeColoredGroup(p);
  const data=new Uint8Array(await exportPhysicalMeshAsOrcaThreeMf(r.mesh,'Radial Stepped hole',r).arrayBuffer()),xml=new TextDecoder().decode(unzipSync(data)['3D/3dmodel.model']),ts=[...xml.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)" pid="2" p1="(\d+)"/g)];expect(ts).toHaveLength(r.mesh.faces.length);ts.forEach((t,i)=>{expect(t.slice(1,4).map(Number)).toEqual(r.mesh.faces[i].vertices);expect(Number(t[4])).toBe(o.filaments.findIndex(f=>f.id===r.faceFilamentIds[i]));});save('hole-radial-stepped-unsliced.3mf',data);
- const postMessage=vi.fn(),worker={postMessage,onmessage:null as unknown as (e:{data:{source:Blob;options:DitherOptions;title:string}})=>Promise<void>};vi.stubGlobal('self',worker);try{await import('./physicalRingsWorker');const source=new Blob(['OFF\n'+m.vertices.length+' '+m.faces.length+' 0\n'+m.vertices.map(v=>v.join(' ')).join('\n')+'\n'+m.faces.map(f=>'3 '+f.vertices.join(' ')).join('\n')]);await worker.onmessage({data:{source,options:o,title:'radial'}});expect(postMessage.mock.calls[0][0].result).toEqual(r);expect(postMessage.mock.calls[0][0].blob).toBeInstanceOf(Blob);postMessage.mockClear();await worker.onmessage({data:{source,options:{...o,filaments:Array.from({length:17},(_,i)=>({id:'f'+i,color:'#AAAAAA'})),stops:[{position:0,filamentId:'f0'},{position:1,filamentId:'f16'}]},title:'guard'}});expect(postMessage.mock.calls[0][0].blob).toBeNull();expect(postMessage.mock.calls[0][0].exportIssue).toMatch(/16/);}finally{vi.unstubAllGlobals();}
+ const postMessage=vi.fn(),worker={postMessage,onmessage:null as unknown as (e:{data:{source:Blob;options:DitherOptions;title:string}})=>Promise<void>};vi.stubGlobal('self',worker);try{await import('./physicalRingsWorker');const source=new Blob(['OFF\n'+m.vertices.length+' '+m.faces.length+' 0\n'+m.vertices.map(v=>v.join(' ')).join('\n')+'\n'+m.faces.map(f=>'3 '+f.vertices.join(' ')).join('\n')]);await worker.onmessage({data:{source,options:o,title:'radial'}});expect(postMessage.mock.calls[0][0].result).toEqual(r);expect(postMessage.mock.calls[0][0].blob).toBeInstanceOf(Blob);postMessage.mockClear();await worker.onmessage({data:{source,options:{...o,steps:2,filaments:Array.from({length:17},(_,i)=>({id:'f'+i,color:'#AAAAAA'})),stops:[{position:0,filamentId:'f0'},{position:1,filamentId:'f16'}]},title:'guard'}});expect(postMessage.mock.calls[0][0].blob).toBeNull();expect(postMessage.mock.calls[0][0].exportIssue).toMatch(/16/);}finally{vi.unstubAllGlobals();}
 });
 it.skipIf(!process.env.G52_STEPPED_PREIMAGE_ROOT)('accepted paths retain byte-identical full assignments against preimage',async()=>{
  const root=process.env.G52_STEPPED_PREIMAGE_ROOT!,before=await import(root+'/src/lib/gradient/physicalDither.ts'),rings=await import(root+'/src/lib/gradient/physicalRings.ts'),lines=await import(root+'/src/lib/gradient/physicalLines.ts'),m=fixture(),results=[];
  for(const kind of ['linear','circular','radial'] as const)for(const mode of ['smooth','step'] as const)for(const reverse of [false,true]){
-  if(kind==='radial'&&mode==='step')continue;const o={...options(),kind,mode,reverse,axis:(kind==='linear'?[1,.4,0]:[0,0,1]) as [number,number,number],steps:7,ditherPitch:1.68};const a=before.assignPhysicalDither(m,o),b=assignPhysicalDither(m,o);expect(JSON.stringify(b)).toBe(JSON.stringify(a));results.push({kind,mode,reverse,faces:b.mesh.faces.length,byteIdentical:true});
+  const o={...options(),kind,mode,reverse,axis:(kind==='linear'?[1,.4,0]:[0,0,1]) as [number,number,number],steps:mode==='step'?options().stops.length:7,ditherPitch:1.68};const a=before.assignPhysicalDither(m,o),b=assignPhysicalDither(m,o);
+  if(mode==='smooth')expect(JSON.stringify(b)).toBe(JSON.stringify(a));else {expect(b.mesh).toEqual(a.mesh);expect(b.faceFilamentIds).toEqual(a.faceFilamentIds);expect(b.recipes).toEqual(a.recipes);}
+  results.push({kind,mode,reverse,faces:b.mesh.faces.length,geometryAndPaintIdentical:true,fullPayloadByteIdentical:mode==='smooth'});
  }
  const ro={...options(),mode:'smooth' as const,pattern:'rings' as const,steps:5};expect(JSON.stringify(assignPhysicalRings(m,ro))).toBe(JSON.stringify(rings.assignPhysicalRings(m,ro)));
  const lo={...ro,kind:'linear' as const,pattern:'lines' as const,axis:[1,.4,0] as [number,number,number]};expect(JSON.stringify(assignPhysicalLines(m,lo))).toBe(JSON.stringify(lines.assignPhysicalLines(m,lo)));save('accepted-path-comparisons.json',JSON.stringify(results,null,2));

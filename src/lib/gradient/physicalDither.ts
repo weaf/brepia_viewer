@@ -14,7 +14,7 @@ export type DitherCell={x:number;y:number;zone:number;area:number;filamentId:str
 /** Global conforming planes partition actual occupied geometry. All triangles in
  * an occupied cell/zone share one spool; area debt, never triangle count, selects it. */
 export function assignPhysicalDither(input:ParsedOff,o:DitherOptions,budget=250_000):PhysicalAssignment & {cells:DitherCell[];pitch:number;angular?:AngularDitherInfo;radial?:{center:[number,number,number];positionError:number;zones:RadialDitherZone[]}} {
- // Keep every accepted flat XY request on its original byte-identical path.
+ // Keep accepted Smooth flat XY requests on their original byte-identical path.
  if(o.kind==='linear'&&o.pattern==='dither'){
   let acceptedFlat=false;
   if(o.axis?.length===3&&o.axis[2]===0&&o.axis.every(Number.isFinite)&&Math.hypot(...o.axis)>0&&Number.isFinite(Math.hypot(...o.axis))){try{flatMesh(input);acceptedFlat=true;}catch{/* General validation below fails closed. */}}
@@ -23,6 +23,13 @@ export function assignPhysicalDither(input:ParsedOff,o:DitherOptions,budget=250_
  if(o.kind==='radial'&&o.pattern==='dither'){
   let acceptedFlat=false;if(o.radialMetric===undefined){try{flatMesh(input);acceptedFlat=true;}catch{/* General closed surface validation below. */}}
   if(!acceptedFlat)return assignPhysicalRadial3d(input,o,budget);
+  if(o.mode==='step'&&o.steps>o.stops.length){
+   if(o.centerOffset.length!==3||o.centerOffset.some(x=>!Number.isFinite(x))||o.centerOffset[2]!==0)throw Error('Physical Dither does not support Z offsets.');
+   const r=assignPhysicalRadial3d(input,{...o,radialMetric:'cylindrical',axis:[0,0,1]},budget),d=r.radialSurface!;
+   const top=input.vertices.reduce((z,v)=>Math.max(z,v[2]),-Infinity);
+   const radial=radialDiagnostics(r.mesh,input,top,d.center,[d.lo,...d.cuts,d.hi],r.recipes,r.pitch,r.warnings,r.faceFilamentIds,d.positionError);
+   return {...r,radial};
+  }
  }
  if(o.kind==='circular'&&o.pattern==='dither'){
   let acceptedFlat=false;
@@ -42,7 +49,7 @@ export function assignPhysicalDither(input:ParsedOff,o:DitherOptions,budget=250_
  const {mesh:base,lo,hi}=flatMesh(input);
  if(!Number.isInteger(budget)||budget<base.faces.length||budget>250_000)throw Error('Dither exceeds 250000 triangle budget.');
  const ordered=o.reverse?o.stops.slice().reverse().map(s=>({...s,position:1-s.position})):o.stops;
- const recipes=filamentRecipes(o.filaments,ordered,o.mode==='step'?ordered.length:o.steps);
+ const recipes=filamentRecipes(o.filaments,ordered,o.steps);
  if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops.');
  const center:[number,number,number]=[(lo[0]+hi[0])/2+o.centerOffset[0],(lo[1]+hi[1])/2+o.centerOffset[1],0];
  const projected=radial?{vertices:base.vertices.map(v=>[v[0],v[1],0] as [number,number,number]),faces:base.faces.filter(f=>f.vertices.every(i=>base.vertices[i][2]===hi[2]))}:base;
@@ -52,7 +59,7 @@ export function assignPhysicalDither(input:ParsedOff,o:DitherOptions,budget=250_
  const zoneAt=(v:number[])=>{const t=scalar(v);const z=cuts.findIndex(c=>t<=c);return z<0?recipes.length-1:z;};
  const colors=Array.from({length:recipes.length},()=>[0,0,0,1] as [number,number,number,number]);
 
- // Pure radial midpoint zones need boundary resolution, not spatial mix cells.
+ // Reuse the accepted pure-anchor radial splitter when no mix recipe is requested.
  if(radial&&o.mode==='step')return radialStepped(base,o,budget,center,[field.lo,...cuts,field.lo+field.span],recipes,pitch,minimumNominalWidth);
 
  // Bound both plane count and cell work before allocating; budget is never raised.
@@ -82,7 +89,7 @@ export function assignPhysicalDither(input:ParsedOff,o:DitherOptions,budget=250_
   if(vs.every(p=>p[2]===hi[2])){const [a,b,c]=vs,area=((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2;const cell=occupied.get(id)??{x,y,zone,area:0,filamentId:''};cell.area+=area;occupied.set(id,cell);if(radial){const m=moments.get(id)??[0,0];m[0]+=v[0]*area;m[1]+=v[1]*area;moments.set(id,m);const r=radiusRange(vs.map(p=>[p[0]-center[0],p[1]-center[1]]));const old=ranges.get(id);ranges.set(id,old?[Math.min(old[0],r[0]),Math.max(old[1],r[1])]:r);}}return id;
  });
  const cells=[...occupied.values()],warnings:string[]=[];
- warnings.push(o.mode==='step'?'Stepped uses only explicit stop midpoint zones (same as Ideal Stepped); Gradient steps does not add mixes.':'Smooth samples interpolated spool recipes at Gradient steps positions; physical zones are piecewise constant, not continuous optical mixing.');
+ warnings.push(o.mode==='step'?'Stepped uses requested spool-mix recipes at midpoint boundaries; whole occupied print-aware cells retain selected spool identities.':'Smooth samples interpolated spool recipes at Gradient steps positions; physical zones are piecewise constant, not continuous optical mixing.');
  if(radial)for(const [id,c] of occupied){
   const m=moments.get(id)!,range=ranges.get(id)!;
   c.zone=zoneAt([m[0]/c.area,m[1]/c.area,0]);
@@ -162,7 +169,7 @@ function radialStepped(base:ParsedOff,o:DitherOptions,budget:number,center:[numb
   return Object.keys(recipes[zone].weights)[0];
  });
  for(let z=0;z<recipes.length;z++)if(!sampledZones.has(z))throw Error(`Radial Stepped zone ${z+1} has no sampled occupied top area at adaptive resolution; no export generated.`);
- const warnings=['Stepped uses only explicit stop midpoint zones (same as Ideal Stepped); Gradient steps does not add mixes.',
+ const warnings=['Stepped uses the requested pure anchor recipes at midpoint boundaries. Increase Gradient steps to add spool-mix recipes.',
   `Radial Stepped uses adaptive midpoint boundaries (tolerance ${tolerance.toFixed(3)} mm), without mix cells. Dither pitch does not affect this geometry or paint. Boundary triangles may straddle true circles; inspect native toolpaths.`,
   'Nominal radial width does not resolve narrow arms, holes or boundary fragments below printable width. No fragment is removed; inspect native toolpaths.'];
  const bands=recipes.map((r,z)=>({lo:bounds[z],hi:bounds[z+1],zone:z,filamentId:Object.keys(r.weights)[0]}));

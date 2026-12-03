@@ -21,10 +21,13 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
  if(Object.values(o.profile).some(x=>!Number.isFinite(x)||x<=0))throw Error('Enter positive print profile dimensions.');
  if(!Number.isInteger(o.steps)||o.steps<2||o.steps>30)throw Error('Invalid gradient step count.');
  const ordered=o.reverse?o.stops.slice().reverse().map(s=>({...s,position:1-s.position})):o.stops;
- const recipes=filamentRecipes(o.filaments,ordered,o.mode==='step'?ordered.length:o.steps);
+ const recipes=filamentRecipes(o.filaments,ordered,o.steps);
+ // Pure requested recipes need only the accepted midpoint splitter. Spatial
+ // cells are needed for Smooth and for Stepped recipes mixing real spools.
+ const spatial=o.mode==='smooth'||recipes.some(r=>Object.values(r.weights).filter(w=>w>0).length>1);
  if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops.');
  const base=closedSurface(input,budget),minimumNominalWidth=2*Math.max(o.profile.nozzle,o.profile.lineWidth,o.profile.layerHeight);
- const pitch=o.mode==='step'?minimumNominalWidth*2:o.ditherPitch??minimumNominalWidth*2;
+ const pitch=spatial?o.ditherPitch??minimumNominalWidth*2:minimumNominalWidth*2;
  if(!Number.isFinite(pitch)||pitch<minimumNominalWidth)throw Error(`Circular cell pitch must be at least ${minimumNominalWidth} mm (including layer height).`);
  assertEmbeddedSurface(base.mesh);
  const axis=o.axis,center=base.lo.map((x,k)=>x+(base.hi[k]-x)/2+o.centerOffset[k]) as Vec;
@@ -45,10 +48,10 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
  const zoneAt=(v:Vec)=>{const z=cuts.findIndex(c=>scalar(v)<=c);return z<0?recipes.length-1:z;};
  const warnings=['Circular uses the ideal angleFrame: t=wrap(atan2(dot(p-center,b),dot(p-center,a))/2π), +a seam t=0. Exact seam, orthogonal guard and midpoint ray planes precede all cell cuts. Axis points have no angle; incident wedges meet on shared zero-area boundaries. Exact midpoint ties belong to the preceding zone; the +a seam is t=0.',
   'Near-axis wedge widths approach zero. Clipped patches may be sub-pitch; no minimum printable angular width is claimed. Precision-unresolved triangles are rejected.',
-  o.mode==='step'?'Stepped uses explicit anchor midpoint rays and one real spool per zone; steps and pitch do not change geometry or paint.':'Smooth balances deterministic whole occupied patches by true 3D surface area within connected signed orientation strata in each angular zone.',
+  o.mode==='step'?(spatial?'Stepped uses requested spool-mix recipes at exact midpoint rays and deterministic whole occupied print-aware patches.':'Stepped uses requested pure recipes at exact midpoint rays; pitch does not change geometry or paint.'):'Smooth balances deterministic whole occupied patches by true 3D surface area within connected signed orientation strata in each angular zone.',
   'Surface paint does not establish internal volume fractions or print quality. Inspect actual native wall/infill propagation and layer quantization.'];
  const ns=base.hi.map((v,k)=>Math.max(1,Math.ceil((v-base.lo[k])/pitch)));
- if(o.mode==='smooth'){
+ if(spatial){
   if(ns.reduce((s,n)=>s+n,0)>1500||base.mesh.faces.length*(ns.reduce((s,n)=>s+n,0)+recipes.length)>10000000)throw Error('XYZ grid exceeds bounded clipping work budget; increase pitch.');
   for(let k=0;k<3;k++){const planes=Array.from({length:ns[k]-1},(_,i)=>base.lo[k]+(i+1)*pitch);mesh=clipScalar(mesh,mesh.vertices.map(v=>v[k]),planes,Array.from({length:ns[k]},()=>blank),budget);}
  }
@@ -72,7 +75,7 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
  const parent=mesh.faces.map((_,i)=>i),strataParent=parent.slice();
  const find=(parents:number[],i:number):number=>{let root=i;while(parents[root]!==root)root=parents[root];while(parents[i]!==i){const next=parents[i];parents[i]=root;i=next;}return root;};
  const edgeOwner=new Map<string,number>();
- if(o.mode==='smooth')mesh.faces.forEach((f,i)=>{for(let k=0;k<3;k++){
+ if(spatial)mesh.faces.forEach((f,i)=>{for(let k=0;k<3;k++){
   const a=f.vertices[k],b=f.vertices[(k+1)%3],key=Math.min(a,b)+','+Math.max(a,b),j=edgeOwner.get(key);
   if(j!==undefined){const x=samples[i],y=samples[j];
    if(x.zone===y.zone&&x.surface===y.surface&&x.orientation===y.orientation){
@@ -82,7 +85,7 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
   }else edgeOwner.set(key,i);
  }});
  const patches=new Map<number,{id:string;area:number;zone:number;surface:SurfaceZone['surface'];stratum:number;orientation:string;faces:number[]}>();
- samples.forEach((s,i)=>{const key=o.mode==='step'?i:find(parent,i),p=patches.get(key)??{id:'',area:0,zone:s.zone,surface:s.surface,stratum:find(strataParent,i),orientation:s.orientation,faces:[]};p.area+=s.area;p.faces.push(i);patches.set(key,p);});
+ samples.forEach((s,i)=>{const key=spatial?find(parent,i):i,p=patches.get(key)??{id:'',area:0,zone:s.zone,surface:s.surface,stratum:find(strataParent,i),orientation:s.orientation,faces:[]};p.area+=s.area;p.faces.push(i);patches.set(key,p);});
  const faceFilamentIds:string[]=Array(mesh.faces.length),surfaceZones:SurfaceZone[]=[],surfaceStrata:SurfaceStratum[]=[];
  const hash=(i:number)=>{let h=Math.imul(i+1,73856093);h^=h>>>16;return h>>>0;};
  for(let zone=0;zone<recipes.length;zone++){
@@ -90,14 +93,14 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
   for(const surface of ['top','bottom','side'] as const){
    const group=[...patches.entries()].filter(([,p])=>p.zone===zone&&p.surface===surface).sort(([a],[b])=>hash(a)-hash(b)||a-b);
    const area=group.reduce((s,[,p])=>s+p.area,0);if(!area)continue;occupied+=area;
-   // Stepped keeps the original loop/order and complete returned payload.
+   // Preserve the accepted pure Stepped loop/order; mixes use whole patches.
    const strata=new Map<number,typeof group>();
-   for(const entry of group){const key=o.mode==='step'?0:entry[1].stratum,g=strata.get(key)??[];g.push(entry);strata.set(key,g);}
+   for(const entry of group){const key=spatial?entry[1].stratum:0,g=strata.get(key)??[];g.push(entry);strata.set(key,g);}
    const used=new Map<string,number>();
    for(const entries of strata.values()){
     const localArea=entries.reduce((s,[,p])=>s+p.area,0),localUsed=new Map<string,number>();let traversed=0;
     for(const [,p] of entries){traversed+=p.area;const id=weights.reduce((best,w)=>w[1]*traversed-(localUsed.get(w[0])??0)>best[1]*traversed-(localUsed.get(best[0])??0)?w:best)[0];p.id=id;localUsed.set(id,(localUsed.get(id)??0)+p.area);}
-    if(o.mode==='smooth'&&weights.length===2){
+    if(weights.length===2){
      // Each interpolated recipe contains at most two real spools. Correct the
      // final area debt by moving only whole occupied patches, largest first.
      // Two bounded passes avoid an unbounded subset-sum search. Stable hashed
@@ -132,7 +135,7 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
      }
     }
     for(const [,p] of entries){used.set(p.id,(used.get(p.id)??0)+p.area);for(const i of p.faces)faceFilamentIds[i]=p.id;}
-    if(o.mode==='smooth'){
+    if(spatial){
      const shares=Object.fromEntries(o.filaments.map(f=>[f.id,(localUsed.get(f.id)??0)/localArea])),deviation=Math.max(...o.filaments.map(f=>Math.abs(shares[f.id]-(recipes[zone].weights[f.id]??0))));
      const maxPatchArea=entries.reduce((a,[,p])=>Math.max(a,p.area),0),orientation=entries[0][1].orientation;
      surfaceStrata.push({zone,surface,orientation,area:localArea,shares,deviation,patches:entries.length,maxPatchArea});
@@ -148,7 +151,7 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
 
  }
  for(const stop of ordered)if(!faceFilamentIds.includes(stop.filamentId))throw Error(`Missing pure anchor spool ${stop.filamentId}; no export generated.`);
- if(o.mode==='smooth')warnings.push(`Nominal XYZ pitch ${pitch.toFixed(3)} mm ≥ ${minimumNominalWidth.toFixed(3)} mm print-aware minimum. Clipped cells and curved or disconnected surface patches can contain arbitrarily narrow fragments; none are removed. Nominal pitch does not prove printable features.`);
+ if(spatial)warnings.push(`Nominal XYZ pitch ${pitch.toFixed(3)} mm ≥ ${minimumNominalWidth.toFixed(3)} mm print-aware minimum. Clipped cells and curved or disconnected surface patches can contain arbitrarily narrow fragments; none are removed. Nominal pitch does not prove printable features.`);
  const colors=new Map(o.filaments.map(f=>[f.id,[1,3,5].map(i=>parseInt(f.color.slice(i,i+2),16)/255).concat(1) as [number,number,number,number]]));
  mesh.faces=mesh.faces.map((f,i)=>({...f,color:colors.get(faceFilamentIds[i])!}));
  // Coordinate welding in the general validator must never conceal a seam
@@ -162,5 +165,5 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
  const check=closedSurface(mesh,budget);
  if(Math.abs(check.area-base.area)>base.area*1e-8||Math.abs(check.volume-base.volume)>base.volume*1e-8||check.lo.some((v,k)=>v!==base.lo[k])||check.hi.some((v,k)=>v!==base.hi[k]))throw Error('Circular clipping changed source bounds, surface area or volume; no export generated.');
  // Return original splitter indices; validation welding never renumbers export.
- return {cells:[],mesh,faceFilamentIds,filaments:o.filaments.map(f=>({...f})),recipes,bands:[],warnings,minimumNominalWidth,maxEdge:check.maxEdge,surfaceZones,pitch,patchCount:patches.size,...(o.mode==='smooth'?{surfaceStrata}:{}),angularSurface:{center,axis,rotation:o.rotation??0,cuts}};
+ return {cells:[],mesh,faceFilamentIds,filaments:o.filaments.map(f=>({...f})),recipes,bands:[],warnings,minimumNominalWidth,maxEdge:check.maxEdge,surfaceZones,pitch,patchCount:patches.size,...(spatial?{surfaceStrata}:{}),angularSurface:{center,axis,rotation:o.rotation??0,cuts}};
 }

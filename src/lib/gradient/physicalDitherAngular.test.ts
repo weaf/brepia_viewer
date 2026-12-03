@@ -61,11 +61,15 @@ for(const shape of ['annulus','sector','hole','rectangle'])for(const mode of ['s
  const o={...options(),mode,rotation:17,reverse:shape==='sector',centerOffset:(shape==='hole'?[1,-1,0]:[0,0,0]) as [number,number,number]};
  const m=fixture(shape),r=verify(m,o);if(shape==='annulus')for(const z of r.angular!.zones)expect(z.area).toBeCloseTo(topArea(m)*(z.hi-z.lo),5);save(shape+'-'+mode+'-input.off','OFF\n'+m.vertices.length+' '+m.faces.length+' 0\n'+m.vertices.map(v=>v.join(' ')).join('\n')+'\n'+m.faces.map(f=>'3 '+f.vertices.join(' ')).join('\n'));save(shape+'-'+mode+'-metrics.json',JSON.stringify({options:o,sourceFaces:m.faces.length,faces:r.mesh.faces.length,cells:r.cells.length,recipes:r.recipes,angular:r.angular,warnings:r.warnings},null,2));
 });
-it('Stepped matches ideal explicit-stop semantics, independent count; Smooth retains actual mix weights',()=>{
- for(const kind of ['linear','radial','circular'] as const){const o={...options(),kind,axis:(kind==='linear'?[1,.4,0]:[0,0,1]) as [number,number,number],mode:'step' as const};const m=fixture();const a=assignPhysicalDither(m,{...o,steps:3}),b=assignPhysicalDither(m,{...o,steps:29});expect(a).toEqual(b);expect(a.recipes).toHaveLength(3);expect(()=>assignPhysicalDither(m,{...o,ditherPitch:2})).not.toThrow();expect(a.recipes.every(r=>Object.keys(r.weights).length===1)).toBe(true);
- if(kind==='linear'){const palette=printPalette(o.stops.map((s,i)=>({position:s.position,color:[i/3,0,0,1] as [number,number,number,number]})),29,'step'),ref=linearGradientMesh(flatMesh(m).mesh,o.axis,palette);for(let i=0;i<3;i++)expect(topArea({vertices:a.mesh.vertices,faces:a.mesh.faces.filter((_,j)=>a.faceFilamentIds[j]===o.stops[i].filamentId)})).toBeCloseTo(topArea({vertices:ref.vertices,faces:ref.faces.filter(f=>f.color?.[0]===i/3)}),6);}
- const smooth=assignPhysicalDither(m,{...o,mode:'smooth'});expect(smooth.recipes).toHaveLength(7);expect(smooth.recipes.some(r=>Object.keys(r.weights).length===2)).toBe(true);}
-});
+it('Stepped uses requested recipes and preserves explicit pure anchors; Smooth retains mix weights',()=>{
+ for(const kind of ['linear','radial','circular'] as const){
+  const o={...options(),kind,axis:(kind==='linear'?[1,.4,0]:[0,0,1]) as [number,number,number],mode:'step' as const},m=fixture();
+  const a=assignPhysicalDither(m,{...o,steps:3}),b=assignPhysicalDither(m,{...o,steps:4});
+  expect(a.recipes).toHaveLength(3);expect(b.recipes).toHaveLength(4);expect(a.recipes.every(r=>Object.keys(r.weights).length===1)).toBe(true);expect(b.recipes.some(r=>Object.keys(r.weights).length===2)).toBe(true);expect(b.mesh).not.toEqual(a.mesh);
+  if(kind==='linear'){const palette=printPalette(o.stops.map((s,i)=>({position:s.position,color:[i/3,0,0,1] as [number,number,number,number]})),3,'step'),ref=linearGradientMesh(flatMesh(m).mesh,o.axis,palette);for(let i=0;i<3;i++)expect(topArea({vertices:a.mesh.vertices,faces:a.mesh.faces.filter((_,j)=>a.faceFilamentIds[j]===o.stops[i].filamentId)})).toBeCloseTo(topArea({vertices:ref.vertices,faces:ref.faces.filter(f=>f.color?.[0]===i/3)}),6);}
+  const smooth=assignPhysicalDither(m,{...o,mode:'smooth'});expect(smooth.recipes).toHaveLength(7);expect(smooth.recipes.some(r=>Object.keys(r.weights).length===2)).toBe(true);
+ }
+},60000);
 it('two spools, repeated stops, negative normal, reverse and full rotation equivalence',()=>{
  const o=options();o.filaments.pop();o.stops[2].filamentId='real-A';o.reverse=true;o.axis=[0,0,-2];o.rotation=31;
  verify(fixture(),o);const a=assignPhysicalDither(fixture(),o),b=assignPhysicalDither(fixture(),{...o,rotation:391});expect(b.angular!.zones.map(z=>z.area)).toEqual(expect.arrayContaining(a.angular!.zones.map(z=>expect.closeTo(z.area,6))));
