@@ -54,7 +54,7 @@ for(const [name,metric,axis,offset] of [
  expect(r.mesh.faces.length).toBeLessThanOrEqual(250000);expect(samples.reduce((s,z)=>s+z.area,0)).toBeCloseTo(before.area,5);
  for(const s of resolved)expect(s.deviation,JSON.stringify(s)).toBeLessThanOrEqual(.05);
  expect(new Set(r.faceFilamentIds).size).toBeGreaterThan(1);
- if(mode==='step'){const b=assignPhysicalRadial3d(m,{...o,steps:29,ditherPitch:10000});expect(b.mesh).toEqual(r.mesh);expect(b.faceFilamentIds).toEqual(r.faceFilamentIds);}
+ if(mode==='step'){const b=assignPhysicalRadial3d(m,{...o,steps:o.steps+1});expect(b.recipes).toHaveLength(o.steps+1);expect(b.mesh).not.toEqual(r.mesh);}
 },60000);
 it.skipIf(!dir)('worker, real duplicate RGB IDs, preview/export identity, 16-slot guard and deterministic output',async()=>{
  const m=fixture('cube'),o={...options(),mode:'step' as const,filaments:options().filaments.map(f=>({...f,color:'#AAAAAA'}))},r=assignPhysicalRadial3d(m,o);
@@ -67,9 +67,13 @@ it.skipIf(!dir)('worker, real duplicate RGB IDs, preview/export identity, 16-slo
 it.skipIf(!dir)('accepted planar and XYZ full payloads byte-identical to saved preimage, no reslice',async()=>{
  const root=dir+'/preimage/src/lib/gradient/',old=await import(root+'physicalDither.ts'),oldLinear=await import(root+'physicalLinear3d.ts'),oldRings=await import(root+'physicalRings.ts'),oldLines=await import(root+'physicalLines.ts'),m=fixture('cube'),results=[];
  const flat={...m,vertices:m.vertices.map(v=>[v[0],v[1],v[2]/9] as [number,number,number])};
- for(const kind of ['linear','radial','circular'] as const)for(const mode of ['smooth','step'] as const)for(const reverse of [false,true]){const o={...options(),radialMetric:undefined,kind,mode,reverse,axis:(kind==='linear'?[1,.4,0]:[0,0,1]) as [number,number,number]};expect(JSON.stringify(assignPhysicalDither(flat,o))).toBe(JSON.stringify(old.assignPhysicalDither(flat,o)));results.push({kind,mode,reverse,identical:true});}
- for(const axis of [[0,0,1],[1,1,1],[-1,-2,-3]] as [number,number,number][])for(const mode of ['smooth','step'] as const){const o={...options(),radialMetric:undefined,kind:'linear' as const,axis,mode};expect(JSON.stringify(assignPhysicalLinear3d(m,o))).toBe(JSON.stringify(oldLinear.assignPhysicalLinear3d(m,o)));results.push({kind:'xyz',mode,axis,identical:true});}
+ for(const kind of ['linear','radial','circular'] as const)for(const mode of ['smooth'] as const)for(const reverse of [false,true]){const o={...options(),radialMetric:undefined,kind,mode,reverse,axis:(kind==='linear'?[1,.4,0]:[0,0,1]) as [number,number,number]};expect(JSON.stringify(assignPhysicalDither(flat,o))).toBe(JSON.stringify(old.assignPhysicalDither(flat,o)));results.push({kind,mode,reverse,identical:true});}
+ for(const axis of [[0,0,1],[1,1,1],[-1,-2,-3]] as [number,number,number][])for(const mode of ['smooth'] as const){const o={...options(),radialMetric:undefined,kind:'linear' as const,axis,mode};expect(JSON.stringify(assignPhysicalLinear3d(m,o))).toBe(JSON.stringify(oldLinear.assignPhysicalLinear3d(m,o)));results.push({kind:'xyz',mode,axis,identical:true});}
  const ro={...options(),radialMetric:undefined,pattern:'rings' as const},lo={...ro,kind:'linear' as const,pattern:'lines' as const,axis:[1,.4,0] as [number,number,number]};
+ for(const axis of [[0,0,1],[1,1,1],[-1,-2,-3]] as [number,number,number][]){
+  const o={...options(),kind:'linear' as const,mode:'step' as const,steps:options().stops.length,axis},before=oldLinear.assignPhysicalLinear3d(m,o),after=assignPhysicalLinear3d(m,o);
+  expect(after.mesh).toEqual(before.mesh);expect(after.faceFilamentIds).toEqual(before.faceFilamentIds);expect(after.recipes).toEqual(before.recipes);
+ }
  expect(assignPhysicalRings(flat,ro)).toEqual(oldRings.assignPhysicalRings(flat,ro));expect(assignPhysicalLines(flat,lo)).toEqual(oldLines.assignPhysicalLines(flat,lo));save('preimage-comparison.json',{results,rings:true,lines:true});
 },60000);
 it.skipIf(!dir)('fail closed on invalid/open/inward meshes, unresolved anchors, work and triangle budget, invalid axes',()=>{

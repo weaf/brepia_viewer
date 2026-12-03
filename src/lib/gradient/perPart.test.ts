@@ -49,8 +49,10 @@ for(const mode of ['step','smooth'] as const)it('combined '+mode+' uses independ
    // Independent true centroid field checks for all Stepped triangles.
    if(mode==='step')for(let j=0;j<piece.faces.length;j++){
     const f=piece.faces[j],p=[0,1,2].map(k=>f.vertices.reduce((s,v)=>s+piece.vertices[v][k],0)/3) as [number,number,number];
-    const t=i===0?p[0]/24:1-angularValue(p,[46,11,7],[1,2,3],37);
-    const expected=t<=.25?'f1':t<=.75?'f2':'f3';expect(r.faceFilamentIds[range.start+j]).toBe(expected);
+    const t=i===0?p[0]/24:angularValue(p,[46,11,7],[1,2,3],37);
+    const index=direct.recipes.slice(1).findIndex((recipe,k)=>t<=(recipe.position+direct.recipes[k].position)/2);
+    const recipe=direct.recipes[index<0?direct.recipes.length-1:index];
+    expect(Object.keys(recipe.weights)).toContain(r.faceFilamentIds[range.start+j]);
    }
   }else{expect(piece.faces.map(f=>f.color)).toEqual(c.parts[i].mesh.faces.map(f=>f.color));expect(new Set(r.faceFilamentIds.slice(range.start))).toEqual(new Set(['f2']));}
   rows.push({id:range.id,range,before:old,after});

@@ -33,7 +33,7 @@ function reference(r:ReturnType<typeof assignPhysicalCircular3d>,o:DitherOptions
    const x=p.reduce((s,v,k)=>s+v*frame.a[k],0),y=p.reduce((s,v,k)=>s+v*frame.b[k],0),t=((Math.atan2(y,x)/(2*Math.PI))%1+1)%1;
    let zone=r.angularSurface.cuts.findIndex(c=>t<=c);if(zone<0)zone=r.recipes.length-1;zones.add(zone);
    const key=zone+':'+orientation+':component-'+find(index),g=groups.get(key)??{area:0,used:{}};g.area+=area/(n*n);const id=r.faceFilamentIds[index];g.used[id]=(g.used[id]??0)+area/(n*n);groups.set(key,g);
-   if(o.mode==='step')expect(r.faceFilamentIds[index],JSON.stringify({t,zone,index})).toBe(Object.keys(r.recipes[zone].weights)[0]);
+   expect(Object.keys(r.recipes[zone].weights),JSON.stringify({t,zone,index})).toContain(r.faceFilamentIds[index]);
   }
   if(zones.size>1)crossingArea+=area;
  }
@@ -53,17 +53,21 @@ for(const name of ['cube','cylinder','sphere','hole'])for(const axis of [[0,0,1]
  const raw=new Uint8Array(await exportPhysicalMeshAsOrcaThreeMf(r.mesh,label,r).arrayBuffer());writeFileSync(dir+'/'+label+'-unsliced.3mf',raw);
  save(label+'-metrics.json',{options:o,faces:r.mesh.faces.length,sourceFaces:m.faces.length,sourceSha256:createHash('sha256').update(readFileSync(dir+'/fixtures/'+name+'.off')).digest('hex'),sha256:createHash('sha256').update(raw).digest('hex'),before:{area:before.area,volume:before.volume,lo:before.lo,hi:before.hi},after:{area:after.area,volume:after.volume,lo:after.lo,hi:after.hi},angular:r.angularSurface,surfaceStrata:r.surfaceStrata,samples,resolved,tiny,warnings:r.warnings});
  if(name==='cube'){expect(assignPhysicalDither(m,o)).toEqual(r);expect(assignPhysicalCircular3d(m,o)).toEqual(r);}
- if(mode==='step'){const other=assignPhysicalCircular3d(m,{...o,steps:30,ditherPitch:10000});expect(other.mesh).toEqual(r.mesh);expect(other.faceFilamentIds).toEqual(r.faceFilamentIds);}
+ if(mode==='step'){const other=assignPhysicalCircular3d(m,{...o,steps:o.steps+1});expect(other.recipes).toHaveLength(o.steps+1);expect(other.mesh).not.toEqual(r.mesh);}
 },60000);
 it.skipIf(!dir)('accepted full planar and XYZ payloads byte-identical to preimage',async()=>{
  const old=await import(dir+'/preimage/src/lib/gradient/physicalDither.ts'),cube=fixture('cube'),flat={...cube,vertices:cube.vertices.map(v=>[v[0],v[1],v[2]/9] as [number,number,number])},rows=[];
- for(const kind of ['linear','radial','circular'] as const)for(const mode of ['smooth','step'] as const)for(const reverse of [false,true]){
+ for(const kind of ['linear','radial','circular'] as const)for(const mode of ['smooth'] as const)for(const reverse of [false,true]){
   const o={...options(),kind,mode,reverse,axis:(kind==='linear'?[1,.4,0]:[0,0,-1]) as [number,number,number]};
   expect(JSON.stringify(assignPhysicalDither(flat,o))).toBe(JSON.stringify(old.assignPhysicalDither(flat,o)));rows.push({kind,mode,reverse,identical:true});
  }
- for(const axis of [[0,0,1],[0,0,-2]] as [number,number,number][])for(const mode of ['smooth','step'] as const)for(const reverse of [false,true]){const o={...options(),axis,mode,reverse,rotation:37,centerOffset:[2,-1,0] as [number,number,number]};expect(JSON.stringify(assignPhysicalDither(flat,o))).toBe(JSON.stringify(old.assignPhysicalDither(flat,o)));rows.push({kind:'circular',mode,reverse,axis,rotation:37,identical:true});}
- for(const kind of ['linear','radial'] as const)for(const mode of ['smooth','step'] as const){const o={...options(),kind,mode,axis:[1,2,3] as [number,number,number],radialMetric:kind==='radial'?'cylindrical' as const:undefined};expect(JSON.stringify(assignPhysicalDither(cube,o))).toBe(JSON.stringify(old.assignPhysicalDither(cube,o)));rows.push({kind,mode,xyz:true,identical:true});}
+ for(const axis of [[0,0,1],[0,0,-2]] as [number,number,number][])for(const mode of ['smooth'] as const)for(const reverse of [false,true]){const o={...options(),axis,mode,reverse,rotation:37,centerOffset:[2,-1,0] as [number,number,number]};expect(JSON.stringify(assignPhysicalDither(flat,o))).toBe(JSON.stringify(old.assignPhysicalDither(flat,o)));rows.push({kind:'circular',mode,reverse,axis,rotation:37,identical:true});}
+ for(const kind of ['linear','radial'] as const)for(const mode of ['smooth'] as const){const o={...options(),kind,mode,axis:[1,2,3] as [number,number,number],radialMetric:kind==='radial'?'cylindrical' as const:undefined};expect(JSON.stringify(assignPhysicalDither(cube,o))).toBe(JSON.stringify(old.assignPhysicalDither(cube,o)));rows.push({kind,mode,xyz:true,identical:true});}
  save('preimage-comparison.json',rows);
+ for(const kind of ['linear','radial','circular'] as const)for(const reverse of [false,true]){
+  const o={...options(),kind,reverse,mode:'step' as const,steps:options().stops.length,axis:(kind==='linear'?[1,.4,0]:[0,0,-1]) as [number,number,number]},before=old.assignPhysicalDither(flat,o),after=assignPhysicalDither(flat,o);
+  expect(after.mesh).toEqual(before.mesh);expect(after.faceFilamentIds).toEqual(before.faceFilamentIds);expect(after.recipes).toEqual(before.recipes);
+ }
 },60000);
 it.skipIf(!dir)('seam rotation center reverse repeated stops and extreme finite XYZ axes',()=>{
  const m=fixture('cube');for(const axis of [[-1,-2,-3],[Number.MAX_VALUE,Number.MAX_VALUE,1],[Number.MIN_VALUE,Number.MIN_VALUE,0],[0,0,Number.MIN_VALUE]] as [number,number,number][]){const o={...options(),axis,mode:'step' as const,rotation:-413,centerOffset:[1,-2,3] as [number,number,number],reverse:true,stops:[{position:0,filamentId:'blue'},{position:.2,filamentId:'white'},{position:.7,filamentId:'blue'},{position:1,filamentId:'red'}]},r=assignPhysicalCircular3d(m,o);expect(reference(r,o).crossingArea).toBe(0);}

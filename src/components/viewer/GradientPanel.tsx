@@ -175,10 +175,9 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  const assessment=printField&&enabled&&previewMode==="ideal"?assessPrintResolution(printField,Math.max(count,stops.length),mode,profile):null;
  const previewCount=mode==="smooth"?0:Math.max(count,stops.length);
  const recipes=useMemo(()=>{
-  const physicalDither=pattern==="dither";
   const ordered=reverse?anchors.slice().reverse().map(s=>({...s,position:1-s.position})):anchors;
-  return filamentRecipes(filaments,ordered,physicalDither&&mode==="step"?anchors.length:Math.max(count,anchors.length));
- },[filaments,anchors,count,pattern,reverse,mode]);
+  return filamentRecipes(filaments,ordered,Math.max(count,anchors.length));
+ },[filaments,anchors,count,reverse]);
  useEffect(()=>{
   if(pickedPoints?.length!==2||!pickTarget.current)return;
   if(scope==='part'&&(!currentPart||pickedPoints.some(p=>p.some((v,i)=>v<currentPart.lo[i]-1e-5||v>currentPart.hi[i]+1e-5)))){cancelPick();setError('Pick both points on the selected original component.');return;}
@@ -332,14 +331,14 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  <details className="rounded border border-white/15 p-2" data-testid="gradient-advanced"><summary className="cursor-pointer py-1 font-medium">Advanced settings</summary><div className="mt-3 space-y-3">
  {kind!=="linear"&&<div className="flex flex-wrap items-center gap-2"><span>Center offset (mm)</span>{(["X","Y","Z"] as const).map((label,i)=><label key={label}>{label} <input className="w-14" aria-label={"Center offset "+label} type="number" step="0.5" value={centerOffset[i]} onChange={e=>setCenterOffset(v=>v.map((x,j)=>j===i?Number(e.target.value):x) as Vec)}/></label>)}</div>}
  {kind==="circular"&&<label>Rotation (°) <input className="w-20" aria-label="Gradient rotation" type="number" step="1" value={rotation} onChange={e=>setRotation(Number(e.target.value))}/></label>}
- {previewMode==="physical"&&<> <label hidden={pattern!=="dither"||kind==="radial"&&mode==="step"}>Dither pitch (mm) <input aria-label="Dither pitch" type="number" min={2*Math.max(profile.nozzle,profile.lineWidth)} step="0.1" value={ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} onChange={e=>setDitherPitch(Number(e.target.value))} className="w-20"/> (default: 4 × max nozzle/line width)</label> <p className="text-amber-300">Nominal band widths and geometric resolution do not establish printability. Layer height limits vertical resolution; inspect oblique transitions and slicer paint propagation. Verify actual toolpaths before printing.</p> <table className="w-full text-left" aria-label="Physical gradient support"><thead><tr><th>Pattern / field</th><th>Source geometry / direction</th><th>Transition</th></tr></thead><tbody>
+ {previewMode==="physical"&&<> <label hidden={pattern!=="dither"}>Dither pitch (mm) <input aria-label="Dither pitch" type="number" min={2*Math.max(profile.nozzle,profile.lineWidth)} step="0.1" value={ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} onChange={e=>setDitherPitch(Number(e.target.value))} className="w-20"/> (default: 4 × max nozzle/line width)</label> <p className="text-amber-300">Nominal band widths and geometric resolution do not establish printability. Layer height limits vertical resolution; inspect oblique transitions and slicer paint propagation. Verify actual toolpaths before printing.</p> <table className="w-full text-left" aria-label="Physical gradient support"><thead><tr><th>Pattern / field</th><th>Source geometry / direction</th><th>Transition</th></tr></thead><tbody>
  <tr><td>Rings / Radial</td><td>Closed flat XY extrusion</td><td>Smooth</td></tr>
  <tr><td>Lines / Linear</td><td>Closed flat XY extrusion / nonzero XY</td><td>Smooth</td></tr>
  <tr><td>Spatial Dither / Linear</td><td>Closed oriented 3D mesh / finite nonzero XYZ</td><td>Smooth, Stepped</td></tr>
  <tr><td>Spatial Dither / Radial</td><td>Closed oriented 3D mesh / spherical or cylindrical XYZ; legacy flat XY radius</td><td>Smooth, Stepped</td></tr>
  <tr><td>Spatial Dither / Circular</td><td>Closed oriented 3D mesh / XYZ axis</td><td>Smooth, Stepped</td></tr>
  </tbody></table>
- <p>Recipes describe surface paint area. Stepped uses explicit stop colors; Smooth adds mix recipes. Verify small features and transitions in the slicer.</p>
+ <p>Recipes describe surface paint area. Gradient steps sets the number of spool-mix recipes; explicit stops remain pure anchors. Whole occupied patches represent intermediate recipes. Verify small features and transitions in the slicer.</p>
 </>}
  {kind==='radial'&&<p>Existing default: ideal uses spherical distance; physical flat XY uses XY radius, general 3D Spatial Dither uses spherical distance. Rings requires legacy distance and a flat XY extrusion. Select an explicit distance for matching ideal and physical fields. Radial rotation has no effect.</p>}
  <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium">Print resolution (advisory)</summary>

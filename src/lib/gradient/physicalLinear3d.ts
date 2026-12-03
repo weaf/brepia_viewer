@@ -53,10 +53,13 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  if(Object.values(o.profile).some(x=>!Number.isFinite(x)||x<=0))throw Error('Enter positive print profile dimensions.');
  if(!Number.isInteger(o.steps)||o.steps<2||o.steps>30)throw Error('Invalid gradient step count.');
  const ordered=o.reverse?o.stops.slice().reverse().map(s=>({...s,position:1-s.position})):o.stops;
- const recipes=filamentRecipes(o.filaments,ordered,o.mode==='step'?ordered.length:o.steps);
+ const recipes=filamentRecipes(o.filaments,ordered,o.steps);
+ // Pure requested recipes need only the accepted midpoint splitter. Spatial
+ // cells are needed for Smooth and for Stepped recipes mixing real spools.
+ const spatial=o.mode==='smooth'||recipes.some(r=>Object.values(r.weights).filter(w=>w>0).length>1);
  if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops.');
  const base=closedSurface(input,budget),minimumNominalWidth=2*Math.max(o.profile.nozzle,o.profile.lineWidth,o.profile.layerHeight);
- const pitch=o.mode==='step'?minimumNominalWidth*2:o.ditherPitch??minimumNominalWidth*2;
+ const pitch=spatial?o.ditherPitch??minimumNominalWidth*2:minimumNominalWidth*2;
  if(!Number.isFinite(pitch)||pitch<minimumNominalWidth)throw Error(`XYZ cell pitch must be at least ${minimumNominalWidth} mm (including layer height).`);
  // Scale before normalization to accept every finite nonzero vector, including
  // values whose unscaled Euclidean norm over/underflows.
@@ -73,13 +76,13 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  const tolerance=minimumNominalWidth/8;
  const fine=radialField?refineRadialBoundaries(base.mesh,center,cuts,tolerance,budget,radialField):base.mesh;
  let mesh=clipScalar(fine,fine.vertices.map(scalar),cuts,recipes.map(()=>blank),budget,true);
- const warnings=[radial?(o.mode==='step'?'Stepped uses adaptive true radial explicit stop midpoint boundaries; steps and pitch do not change geometry or paint.':'Smooth uses real-spool whole occupied patches balanced by surface area in connected signed orientation strata within radial zones.') :o.mode==='step'?'Stepped uses exact explicit stop midpoint planes; steps and pitch do not change geometry or paint.':'Smooth uses piecewise constant real-spool recipes and deterministic occupied surface patches balanced within connected orientation strata in each true projection band by 3D surface area.',
+ const warnings=[radial?(o.mode==='step'?(spatial?'Stepped uses requested spool-mix recipes at true radial midpoint boundaries and deterministic whole occupied print-aware patches.':'Stepped uses requested pure recipes at adaptive true radial midpoint boundaries; pitch does not change geometry or paint.'):'Smooth uses real-spool whole occupied patches balanced by surface area in connected signed orientation strata within radial zones.') :o.mode==='step'?(spatial?'Stepped uses requested spool-mix recipes at exact midpoint planes and deterministic whole occupied print-aware patches.':'Stepped uses requested pure recipes at exact midpoint planes; pitch does not change geometry or paint.'):'Smooth uses piecewise constant real-spool recipes and deterministic occupied surface patches balanced within connected orientation strata in each true projection band by 3D surface area.',
   'Surface paint does not establish internal volume fractions. Slicer paint propagation into walls/infill must be checked in native toolpaths.',
   `Current XYZ print orientation is preserved. Layer height ${o.profile.layerHeight} mm limits Z transitions; oblique/vertical surfaces and layer quantization may change deposited proportions. No print settings are changed.`];
  if(radialField)warnings.push(`Radial ${radialField.metric} distance uses exact surface extrema; true boundary radius error ≤ ${tolerance.toFixed(5)} mm. Rotation about the radial axis has no effect. Legacy flat XY Radial remains its accepted XY-radius path. Surface paint is not internal volume mixing.`);
  const zoneAt=(v:Vec)=>{const z=cuts.findIndex(c=>scalar(v)<=c);return z<0?recipes.length-1:z;};
  const ns=base.hi.map((v,k)=>Math.max(1,Math.ceil((v-base.lo[k])/pitch)));
- if(o.mode==='smooth'){
+ if(spatial){
   if(ns.reduce((s,n)=>s+n,0)>1500||base.mesh.faces.length*(ns.reduce((s,n)=>s+n,0)+recipes.length)>10000000)throw Error('XYZ grid exceeds bounded clipping work budget; increase pitch.');
   for(let k=0;k<3;k++){const planes=Array.from({length:ns[k]-1},(_,i)=>base.lo[k]+(i+1)*pitch);mesh=clipScalar(mesh,mesh.vertices.map(v=>v[k]),planes,Array.from({length:ns[k]},()=>blank),budget,true);}
  }
@@ -95,7 +98,7 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  const parent=mesh.faces.map((_,i)=>i),strataParent=parent.slice();
  const find=(parents:number[],i:number):number=>{let root=i;while(parents[root]!==root)root=parents[root];while(parents[i]!==i){const next=parents[i];parents[i]=root;i=next;}return root;};
  const edgeOwner=new Map<string,number>();
- if(o.mode==='smooth')mesh.faces.forEach((f,i)=>{for(let k=0;k<3;k++){
+ if(spatial)mesh.faces.forEach((f,i)=>{for(let k=0;k<3;k++){
   const a=f.vertices[k],b=f.vertices[(k+1)%3],key=Math.min(a,b)+','+Math.max(a,b),j=edgeOwner.get(key);
   if(j!==undefined){const x=samples[i],y=samples[j];
    if(x.zone===y.zone&&x.surface===y.surface&&x.orientation===y.orientation){
@@ -105,7 +108,7 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
   }else edgeOwner.set(key,i);
  }});
  const patches=new Map<number,{id:string;area:number;zone:number;surface:SurfaceZone['surface'];stratum:number;orientation:string;faces:number[]}>();
- samples.forEach((s,i)=>{const key=o.mode==='step'?i:find(parent,i),p=patches.get(key)??{id:'',area:0,zone:s.zone,surface:s.surface,stratum:find(strataParent,i),orientation:s.orientation,faces:[]};p.area+=s.area;p.faces.push(i);patches.set(key,p);});
+ samples.forEach((s,i)=>{const key=spatial?find(parent,i):i,p=patches.get(key)??{id:'',area:0,zone:s.zone,surface:s.surface,stratum:find(strataParent,i),orientation:s.orientation,faces:[]};p.area+=s.area;p.faces.push(i);patches.set(key,p);});
  const faceFilamentIds:string[]=Array(mesh.faces.length),surfaceZones:SurfaceZone[]=[],surfaceStrata:SurfaceStratum[]=[];
  const hash=(i:number)=>{let h=Math.imul(i+1,73856093);h^=h>>>16;return h>>>0;};
  for(let zone=0;zone<recipes.length;zone++){
@@ -113,14 +116,14 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
   for(const surface of ['top','bottom','side'] as const){
    const group=[...patches.entries()].filter(([,p])=>p.zone===zone&&p.surface===surface).sort(([a],[b])=>hash(a)-hash(b)||a-b);
    const area=group.reduce((s,[,p])=>s+p.area,0);if(!area)continue;occupied+=area;
-   // Stepped keeps the original loop/order and complete returned payload.
+   // Preserve the accepted pure Stepped loop/order; mixes use whole patches.
    const strata=new Map<number,typeof group>();
-   for(const entry of group){const key=o.mode==='step'?0:entry[1].stratum,g=strata.get(key)??[];g.push(entry);strata.set(key,g);}
+   for(const entry of group){const key=spatial?entry[1].stratum:0,g=strata.get(key)??[];g.push(entry);strata.set(key,g);}
    const used=new Map<string,number>();
    for(const entries of strata.values()){
     const localArea=entries.reduce((s,[,p])=>s+p.area,0),localUsed=new Map<string,number>();let traversed=0;
     for(const [,p] of entries){traversed+=p.area;const id=weights.reduce((best,w)=>w[1]*traversed-(localUsed.get(w[0])??0)>best[1]*traversed-(localUsed.get(best[0])??0)?w:best)[0];p.id=id;localUsed.set(id,(localUsed.get(id)??0)+p.area);}
-    if(o.mode==='smooth'&&weights.length===2){
+    if(weights.length===2){
      // Each interpolated recipe contains at most two real spools. Correct the
      // final area debt by moving only whole occupied patches, largest first.
      // Two bounded passes avoid an unbounded subset-sum search. Stable hashed
@@ -155,7 +158,7 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
      }
     }
     for(const [,p] of entries){used.set(p.id,(used.get(p.id)??0)+p.area);for(const i of p.faces)faceFilamentIds[i]=p.id;}
-    if(o.mode==='smooth'){
+    if(spatial){
      const shares=Object.fromEntries(o.filaments.map(f=>[f.id,(localUsed.get(f.id)??0)/localArea])),deviation=Math.max(...o.filaments.map(f=>Math.abs(shares[f.id]-(recipes[zone].weights[f.id]??0))));
      const maxPatchArea=entries.reduce((a,[,p])=>Math.max(a,p.area),0),orientation=entries[0][1].orientation;
      surfaceStrata.push({zone,surface,orientation,area:localArea,shares,deviation,patches:entries.length,maxPatchArea});
@@ -172,7 +175,7 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
   if(width<minimumNominalWidth)warnings.push(`Zone ${zone+1} width ${width.toFixed(3)} mm is below print-aware minimum ${minimumNominalWidth.toFixed(3)} mm; orientation/layer resolution and minimum features are unresolved.`);
  }
  for(const stop of ordered)if(!faceFilamentIds.includes(stop.filamentId))throw Error(`Missing pure anchor spool ${stop.filamentId}; no export generated.`);
- if(o.mode==='smooth')warnings.push(`Nominal XYZ pitch ${pitch.toFixed(3)} mm ≥ ${minimumNominalWidth.toFixed(3)} mm print-aware minimum. Clipped cells and curved or disconnected surface patches can contain arbitrarily narrow fragments; none are removed. Nominal pitch does not prove printable features.`);
+ if(spatial)warnings.push(`Nominal XYZ pitch ${pitch.toFixed(3)} mm ≥ ${minimumNominalWidth.toFixed(3)} mm print-aware minimum. Clipped cells and curved or disconnected surface patches can contain arbitrarily narrow fragments; none are removed. Nominal pitch does not prove printable features.`);
  const colors=new Map(o.filaments.map(f=>[f.id,[1,3,5].map(i=>parseInt(f.color.slice(i,i+2),16)/255).concat(1) as [number,number,number,number]]));
  mesh.faces=mesh.faces.map((f,i)=>({...f,color:colors.get(faceFilamentIds[i])!}));
  const check=closedSurface(mesh,budget);
@@ -184,7 +187,7 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  // Source certification alone cannot prove binary64 interpolation is embedded.
  assertEmbeddedSurface(mesh);
  // Return original splitter indices; validation welding never renumbers export.
- return {cells:[],mesh,faceFilamentIds,filaments:o.filaments.map(f=>({...f})),recipes,bands:[],warnings,minimumNominalWidth,maxEdge:check.maxEdge,surfaceZones,pitch,patchCount:patches.size,...(o.mode==='smooth'?{surfaceStrata}:{}),...(radialField?{radialSurface:{metric:radialField.metric,center,axis:radialField.axis,lo:field.lo,hi:field.lo+field.span,positionError:tolerance,cuts}}:{})};
+ return {cells:[],mesh,faceFilamentIds,filaments:o.filaments.map(f=>({...f})),recipes,bands:[],warnings,minimumNominalWidth,maxEdge:check.maxEdge,surfaceZones,pitch,patchCount:patches.size,...(spatial?{surfaceStrata}:{}),...(radialField?{radialSurface:{metric:radialField.metric,center,axis:radialField.axis,lo:field.lo,hi:field.lo+field.span,positionError:tolerance,cuts}}:{})};
 }
 
 /** Keep the accepted Linear entrypoint and payload unchanged. */
