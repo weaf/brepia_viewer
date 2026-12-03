@@ -64,7 +64,7 @@ export function flatMesh(input: ParsedOff): {mesh: ParsedOff; lo: Vec; hi: Vec} 
 export function assignPhysicalRings(input: ParsedOff, options: PhysicalRingsOptions, faceBudget=250_000): PhysicalAssignment {
   const {filaments,stops,steps,profile,centerOffset,reverse}=options;
   if(options.radialMetric!==undefined)throw Error('Explicit radial distance requires Spatial Dither physical pattern.');
-  if(options.kind!=='radial'||options.pattern!=='rings'||options.mode!=='smooth') throw Error('Physical preview unavailable: this slice supports Radial / Rings / Smooth recipes only. Lines, Dither, other directions and Stepped recipes are not implemented.');
+  if(options.kind!=='radial'||options.pattern!=='rings'||options.mode!=='smooth') throw Error('Rings requires Radial type and Smooth transition.');
   if(centerOffset.length!==3||centerOffset.some(x=>!Number.isFinite(x))||centerOffset[2]!==0) throw Error('Physical Rings use XY radius; Z center offset is unavailable.');
   if(Object.values(profile).some(x=>!(x>0)||!Number.isFinite(x)))throw Error('Enter positive nozzle diameter, line width and layer height.');
   const ordered=reverse?stops.slice().reverse().map(s=>({...s,position:1-s.position})):stops;
@@ -80,7 +80,7 @@ export function assignPhysicalRings(input: ParsedOff, options: PhysicalRingsOpti
   const boundaries=[field.lo,...recipes.slice(1).map((r,i)=>field.lo+field.span*(r.position+recipes[i].position)/2),field.lo+field.span];
   for(let z=0;z<recipes.length;z++){
     const width=boundaries[z+1]-boundaries[z],parts=Object.keys(recipes[z].weights).length;
-    if(width<parts*minimumNominalWidth)throw Error(`Physical recipe zone ${z+1} needs ${(parts*minimumNominalWidth).toFixed(3)} mm nominal radial space (minimum band ${minimumNominalWidth.toFixed(3)} mm). Reduce steps, move stops, or review nozzle/line width; no filaments or anchors were dropped.`);
+    if(width<parts*minimumNominalWidth)throw Error(`Rings: zone ${z+1} is ${width.toFixed(3)} mm wide; it needs ${(parts*minimumNominalWidth).toFixed(3)} mm. Reduce steps or spread stops.`);
   }
   if(!Number.isInteger(faceBudget)||faceBudget<base.faces.length||faceBudget>1_000_000)throw Error('Physical mesh exceeds face budget (maximum 1,000,000).');
   const areaAt=occupiedRadialArea(base,center,hi[2]);

@@ -12,6 +12,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {filamentRecipes,type FilamentStop} from "@/lib/gradient/filamentRecipes";
 import {nozzlePresets,matchingNozzlePreset,withNozzlePreset} from '@/lib/gradient/printProfilePresets';
 import {bandWidthFactors,steppedBandSettings,type BandWidthFactor} from '@/lib/gradient/bandWidthFactor';
+import {physicalPatternIssue} from '@/lib/gradient/physicalPatternSupport';
 import {assessPrintResolution} from "@/lib/gradient/printResolution";
 import {Group} from "three";
 import {buildColoredGroupFromOff,disposeColoredGroup} from "@/utils/coloredOffMesh";
@@ -56,6 +57,20 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  const [rotation,setRotation]=configState('rotation');
  const [reverse,setReverse]=configState('reverse');
  const [count,setCount]=configState('count');
+ // The committed count remains valid while the user edits a partial number.
+ // In particular, clearing 8 and typing 1 then 5 must not coerce 1 to 2.
+ const [stepsDraft,setStepsDraft]=useState<{key:string;source:Blob|undefined;modelId:string|undefined;value:string}|null>(null);
+ const stepsDraftValue=stepsDraft?.key===configKey&&stepsDraft.source===source&&stepsDraft.modelId===modelId?stepsDraft.value:undefined;
+ useEffect(()=>setStepsDraft(null),[configKey,source,modelId]);
+ const updateSteps=(value:string)=>{
+  const n=Number(value);
+  if(value!==''&&Number.isInteger(n)&&n>=stops.length&&n<=30){
+   setStepsDraft(null);setCount(n);
+  }else{
+   setStepsDraft({key:configKey,source,modelId,value});
+  }
+ };
+
  const [mode,setMode]=configState('mode');
  const [enabled,setEnabled]=useState(false);
  const editingIntent=useRef(false);
@@ -138,10 +153,23 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  })),unassigned}:undefined,[scope,catalog,assigned,configs,filaments,profile,unassigned,freshConfig]);
  const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),options:{...steppedBandSettings({kind,pattern,mode,minimumBandWidthFactor}),filaments,stops:anchors,steps:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest,minimumBandWidthFactor]);
  const liveRequest=useRef(physicalRequest);liveRequest.current=physicalRequest;
+ const selectedPatternIssue=physicalPatternIssue(physicalRequest.options);
+ const physicalIssue=useMemo(()=>{
+  if(partRequest){
+   for(const [id,options] of Object.entries(partRequest.assignments)){
+    const message=physicalPatternIssue(options);
+    if(message)return {message:'Part '+((catalog?.parts.find(p=>p.id===id)?.index??0)+1)+': '+message,partId:id};
+   }
+   return null;
+  }
+  return scope==='whole'&&selectedPatternIssue?{message:selectedPatternIssue,partId:null}:null;
+ },[partRequest,scope,catalog,selectedPatternIssue]);
+ const shownPatternIssue=physicalIssue??(selectedPatternIssue?{message:selectedPatternIssue,partId:null}:null);
  const [physical,setPhysical]=useState<{request:typeof physicalRequest;result:PhysicalAssignment;blob:Blob|null;exportIssue:string|null}|null>(null);
- const currentPhysical=enabled&&previewMode==="physical"&&physical?.request===physicalRequest?physical:null;
+ const currentPhysical=enabled&&!physicalIssue&&previewMode==="physical"&&physical?.request===physicalRequest?physical:null;
  useEffect(()=>{
   if(!persistenceReady||!source||!enabled||previewMode!=="physical"||scope==='part'&&!partRequest)return;
+  if(physicalIssue){setPhysical(null);setError('');setPreviewStatus('');replacePreview(null);return;}
   let worker:Worker;
   try{worker=new Worker(new URL("../../lib/gradient/physicalRingsWorker.ts",import.meta.url),{type:"module"});}
   catch{setError("Physical preview worker could not start.");setPreviewStatus("");replacePreview(null);return;}
@@ -166,14 +194,14 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   };
   worker.onerror=worker.onmessageerror=()=>fail("Physical preview worker failed.");
   return()=>{active=false;clearTimeout(timer);clearTimeout(timeout);worker.terminate();};
- },[persistenceReady,source,enabled,previewMode,physicalRequest,onPreview,scope,partRequest,replacePreview]);
+ },[persistenceReady,source,enabled,previewMode,physicalRequest,onPreview,scope,partRequest,replacePreview,physicalIssue]);
  const [downloadStatus,setDownloadStatus]=useState("");
  const saveArchive=(blob:Blob,suffix:string)=>{
   try{downloadFile({content:blob,filename:gradientFilename(title,suffix),revokeDelayMs:60000});setDownloadStatus("Download requested. Check your browser downloads.");}
   catch{setError("Download could not start. Try downloading again.");}
  };
  const exportPhysical=()=>{
-  if(!currentPhysical?.blob||liveRequest.current!==currentPhysical.request)return;
+  if(stepsDraftValue!==undefined||physicalIssue||!currentPhysical?.blob||liveRequest.current!==currentPhysical.request)return;
   saveArchive(currentPhysical.blob,"physical-"+(scope==='part'?'parts':pattern));
  };
  const assessment=printField&&enabled&&previewMode==="ideal"?assessPrintResolution(printField,Math.max(count,stops.length),mode,profile):null;
@@ -224,13 +252,13 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  const exportJob=useRef<Worker|null>(null);
  const exportTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [readyExport,setReadyExport]=useState<{request:typeof physicalRequest;blob:Blob}|null>(null);
- const currentExport=enabled&&readyExport?.request===physicalRequest?readyExport:null;
+ const currentExport=enabled&&!physicalIssue&&readyExport?.request===physicalRequest?readyExport:null;
  useEffect(()=>{setReadyExport(null);setExporting(false);setDownloadStatus("");return()=>{
   if(exportTimer.current)clearTimeout(exportTimer.current);exportTimer.current=null;
   exportJob.current?.terminate();exportJob.current=null;
  };},[persistenceReady,physicalRequest,enabled,previewMode]);
  const exportFile=()=>{
-  if(!persistenceReady||!source||!enabled||exporting)return;
+  if(!persistenceReady||!source||!enabled||exporting||physicalIssue||stepsDraftValue!==undefined)return;
   setExporting(true);setReadyExport(null);setError("");setDownloadStatus("");
   let worker:Worker;
   try{worker=new Worker(new URL("../../lib/gradient/physicalRingsWorker.ts",import.meta.url),{type:"module"});}
@@ -274,6 +302,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  };
  const barRef=useRef<HTMLDivElement>(null);
  const exportRecipes=()=>{
+  if(stepsDraftValue!==undefined)return;
   const payload={format:"brepia-gradient-recipes-v1",...(partRequest?{scope:"per-part",perPart:partRequest}:{}),physicalFilaments:filaments,anchors,gradientSteps:recipes.length,recipes,kind,radialMetric,axis:kind==='radial'?radialAxis:axis,centerOffset,rotation,reverse,mode,profile,notice:"Illustrative proportions; not a slicer profile or verified physical mixing."};
   const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download=title+"-gradient-recipes.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -302,9 +331,16 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>
  <label className="flex items-center gap-2">Preview <select aria-label="Gradient preview" value={previewMode} onChange={e=>setPreviewMode(e.target.value as typeof previewMode)}><option value="physical">Physical</option><option value="ideal">Ideal · reference only</option></select></label>
  <div className="space-y-1" data-testid="physical-gradient-status" aria-live="polite">
- <label>Physical pattern <select aria-label="Physical pattern" value={pattern} onChange={e=>setPattern(e.target.value as typeof pattern)}><option value="rings">Rings</option><option value="lines">Physical Bands (Lines)</option><option value="dither">Spatial Dither</option></select></label>
- {kind==="radial"&&radialMetric!=="legacy"&&pattern!=="dither"&&<p role="alert" data-testid="radial-pattern-recovery">{pattern==="rings"?"Rings":"Lines"} does not support explicit {radialMetric} distance. Your distance is retained. Choose Spatial Dither for this metric, or explicitly select Legacy default for flat XY Rings.</p>}
- {enabled&&previewMode==="physical"&&!currentPhysical&&!error&&<p>Computing physical assignment…</p>}
+ <label>Physical pattern <select aria-label="Physical pattern" value={pattern} onChange={e=>setPattern(e.target.value as typeof pattern)}><option value="rings" disabled={!!physicalPatternIssue({...physicalRequest.options,pattern:'rings'})}>Rings</option><option value="lines" disabled={!!physicalPatternIssue({...physicalRequest.options,pattern:'lines'})}>Physical Bands (Lines)</option><option value="dither">Spatial Dither</option></select></label>
+ {shownPatternIssue&&<div data-testid="physical-pattern-recovery">
+ <p role="alert" data-testid={kind==='radial'&&radialMetric!=='legacy'&&pattern!=='dither'?'radial-pattern-recovery':undefined}>{shownPatternIssue.message}</p>
+ {physicalIssue?.partId&&physicalIssue.partId!==selectedPart?<button type="button" onClick={()=>{cancelPick();setSelectedPart(physicalIssue.partId!);setSelectedStop(0);}}>Select part with issue</button>:<div className="flex flex-wrap gap-2">
+ {pattern!=='rings'&&!physicalPatternIssue({...physicalRequest.options,pattern:'rings'})&&<button type="button" onClick={()=>setPattern('rings')}>Use Rings</button>}
+ {mode!=='smooth'&&!physicalPatternIssue({...physicalRequest.options,mode:'smooth'})&&<button type="button" onClick={()=>setMode('smooth')}>Use Smooth</button>}
+ <button type="button" onClick={()=>setPattern('dither')}>Use Spatial Dither</button>
+ </div>}
+ </div>}
+ {enabled&&previewMode==="physical"&&!physicalIssue&&!currentPhysical&&!error&&<p>Computing physical assignment…</p>}
  {currentPhysical&&<><p>{currentPhysical.result.mesh.faces.length.toLocaleString()} triangles · {currentPhysical.result.recipes.length} recipe zones · nominal minimum band {currentPhysical.result.minimumNominalWidth.toFixed(3)} mm · maximum mesh edge {currentPhysical.result.maxEdge.toFixed(3)} mm.</p>
  {currentPhysical.result.warnings.map((w,i)=><p key={i} className="text-amber-300" data-testid="physical-recipe-warning">{w}</p>)}
  {currentPhysical.exportIssue&&<p role="alert" className="text-amber-300">{currentPhysical.exportIssue}</p>}</>}
@@ -312,15 +348,15 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>
  {previewMode==="ideal"&&<p>Ideal is a visual reference. Print export always uses the selected physical pattern and real spools.</p>}
 
- {previewMode==="physical"&&pattern==="lines"&&<p>Aligned surface bands. Stepped supports Linear X with two filaments on a closed flat XY model. Band cuts follow recipe areas; this does not create separate material volumes. Contours and holes can leave fragments narrower than the nominal band width; inspect actual slicer toolpaths.</p>}
+ {previewMode==="physical"&&pattern==="lines"&&<p>Surface paint on a closed flat XY model, without separate material volumes. Stepped uses X and two filaments. Contours and holes can leave fragments narrower than the nominal width; check slicer toolpaths.</p>}
  <div className="space-y-1" data-testid="gradient-width-controls">
- <p>Viewer calculation presets · not printer or slicer profiles.</p>
+ <p>Calculation presets. Use your slicer’s actual line width.</p>
  <div className="flex flex-wrap items-center gap-2">
  <label>Nozzle preset <select aria-label="Nozzle preset" value={matchingNozzlePreset(profile)} onChange={e=>setProfile(old=>withNozzlePreset(old,e.target.value))}><option value="custom">Custom</option>{nozzlePresets.map(p=><option key={p.nozzle} value={p.nozzle.toFixed(2)}>{p.nozzle.toFixed(2)} mm · width {p.lineWidth.toFixed(2)} mm</option>)}</select></label>
  {([["nozzle","Nozzle diameter"],["lineWidth","Line width"]] as const).map(([key,label])=><label key={key}>{label} (mm) <input className="w-16 rounded border" type="number" aria-label={label} min="0.01" step="0.01" value={profile[key]||""} onChange={e=>setProfile(old=>({...old,[key]:Number(e.target.value)}))}/></label>)}
  </div>
  {steppedBands&&<><label>Minimum band <select aria-label="Minimum band factor" value={minimumBandWidthFactor??1} onChange={e=>setMinimumBandWidthFactor(Number(e.target.value) as BandWidthFactor)}>{bandWidthFactors.map(f=><option key={f} value={f}>{f.toFixed(2)}×{f===0.75?' · Experimental':f===1?' · Default':f===2?' · Conservative':''}</option>)}</select></label><p>Nominal minimum: {((minimumBandWidthFactor??1)*profile.lineWidth).toFixed(3)} mm · factor × actual extrusion line width. Actual slicing is still necessary.</p>{minimumBandWidthFactor===0.75&&<p role="alert">0.75× is experimental; nominal widths below one extrusion line do not establish printability. Inspect actual slicer toolpaths.</p>}</>}
- <p>{steppedBands?'Other patterns minimum':'Nominal minimum'}: {(2*Math.max(profile.nozzle,profile.lineWidth)).toFixed(3)} mm · default dither pitch: {(4*Math.max(profile.nozzle,profile.lineWidth)).toFixed(3)} mm. Custom line width is retained. Verify the width in your slicer.</p>
+ {!steppedBands&&<p>Nominal minimum: {(2*Math.max(profile.nozzle,profile.lineWidth)).toFixed(3)} mm{pattern==='dither'&&' · default pitch: '+(4*Math.max(profile.nozzle,profile.lineWidth)).toFixed(3)+' mm'}.</p>}
  {pattern==='dither'&&ditherPitch!==null&&ditherPitch<2*Math.max(profile.nozzle,profile.lineWidth)&&<p role="alert">Explicit dither pitch is below the nominal minimum for this width. Pitch is retained; choose a compatible pitch to generate a physical result.</p>}
  </div>
  {(kind!=="radial"||radialMetric==="cylindrical")&&<div className="flex flex-wrap items-center gap-2"><button type="button" aria-pressed={pickedPoints!==null&&pickedPoints.length<2} className={"rounded border px-2 py-1 "+(pickedPoints!==null&&pickedPoints.length<2?"border-adam-blue bg-adam-blue/20":"")} disabled={!source||scope==='part'&&(!currentPart||!!currentPart.issue)} onClick={startPick}>Pick direction</button>{pickedPoints!==null&&pickedPoints.length<2&&<button type="button" onClick={cancelPick}>Cancel</button>}<span role="status" data-testid="gradient-pick-status">{pickedPoints===null?"":pickedPoints.length===2?"2/2 points selected":pickedPoints.length===1?"1/2 — select second point":"0/2 — select first point"}</span></div>}
@@ -340,7 +376,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  <label>Filament <select aria-label="Stop filament" value={anchors[selectedStop].filamentId} onChange={e=>update(selectedStop,{filamentId:e.target.value})}>{filaments.map((f,i)=><option key={f.id} value={f.id}>F{i+1} {f.color}</option>)}</select></label>
  <label>Position % <input aria-label="Stop position percent" className="w-16" type="number" step="0.1" min="0" max="100" disabled={selectedStop===0||selectedStop===anchors.length-1} value={Number((anchors[selectedStop].position*100).toFixed(3))} onChange={e=>move(selectedStop,Number(e.target.value)/100)}/></label>
  <button type="button" aria-label="Remove selected stop" disabled={selectedStop===0||selectedStop===anchors.length-1} onClick={remove}>Remove stop</button></div>
- <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={stops.length>=30} onClick={add}>+ Stop</button><select aria-label="Gradient transition" value={mode} onChange={e=>setMode(e.target.value as "smooth"|"step")}><option value="smooth">Smooth</option><option value="step">Stepped</option></select><label>Gradient steps <input aria-label="Gradient steps" type="number" min={stops.length} max={30} value={Math.max(count,stops.length)} onChange={e=>setCount(Math.max(2,Math.min(30,Math.floor(Number(e.target.value)||2))))} className="w-12"/></label></div>
+ <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={stops.length>=30} onClick={add}>+ Stop</button><select aria-label="Gradient transition" value={mode} onChange={e=>setMode(e.target.value as "smooth"|"step")}><option value="smooth">Smooth</option><option value="step">Stepped</option></select><label>Gradient steps <input aria-label="Gradient steps" type="number" min={stops.length} max={30} value={stepsDraftValue??Math.max(count,stops.length)} onChange={e=>updateSteps(e.target.value)} onBlur={()=>setStepsDraft(null)} className="w-12"/></label></div>
  <p className="text-adam-neutral-300">{filaments.length} selected real spools · up to 16 archive slots. Printer capacity depends on your actual hardware/profile.</p>
  {assessment?.valid&&assessment.risk&&<p role="status" className="text-amber-300">Narrow color bands; check in slicer.</p>}
  <details className="rounded border border-white/15 p-2" data-testid="gradient-advanced"><summary className="cursor-pointer py-1 font-medium">Advanced settings</summary><div className="mt-3 space-y-3">
@@ -366,11 +402,11 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>:assessment&&!assessment.valid?<p className="text-red-400">Enter positive print dimensions.</p>:null}
  </details> <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium" data-testid="gradient-recipe-summary">{filaments.length} physical filaments · {recipes.length} recipe steps</summary>
  <div className="space-y-1">{recipes.map((r,i)=><div key={i} className="flex gap-2 items-center"><span className="inline-block h-4 w-4 rounded border" style={{background:"rgb("+r.estimatedRgb.map(Math.round).join(",")+")"}}/><span>{Math.round(r.position*100)}%: {Object.entries(r.weights).map(([id,w])=>"F"+(filaments.findIndex(f=>f.id===id)+1)+" "+(w*100).toFixed(1)+"%").join(" / ")}</span></div>)}</div>
- <button type="button" className="rounded border px-2 py-1" onClick={exportRecipes}>Export mix recipes JSON</button>
+ <button type="button" className="rounded border px-2 py-1" disabled={stepsDraftValue!==undefined} onClick={exportRecipes}>Export mix recipes JSON</button>
  <p>Surface paint proportions; not native filament mixing.</p></details>
  </div></details>
 
- <button className="rounded border px-2 py-1" type="button" disabled={!enabled||!source||exporting||previewMode==="physical"&&!currentPhysical?.blob} onClick={()=>currentPhysical?.blob?exportPhysical():currentExport?saveArchive(currentExport.blob,"physical-"+(scope==='part'?'parts':pattern)):exportFile()}>{exporting?"Exporting…":currentPhysical?.blob||currentExport?"Download physical 3MF":"Prepare physical 3MF"}</button>
+ <button className="rounded border px-2 py-1" type="button" disabled={!enabled||!source||exporting||!!physicalIssue||stepsDraftValue!==undefined||previewMode==="physical"&&!currentPhysical?.blob} onClick={()=>currentPhysical?.blob?exportPhysical():currentExport?saveArchive(currentExport.blob,"physical-"+(scope==='part'?'parts':pattern)):exportFile()}>{exporting?"Exporting…":currentPhysical?.blob||currentExport?"Download physical 3MF":"Prepare physical 3MF"}</button>
  <p>Import geometry and paint into your actual printer profile; keep your printer and filament settings. This archive contains no printer profile or printer G-code. Verify assigned tools and slice before printing.</p>
  {!source&&<p role="status">Color mesh unavailable. Disable Fast STL preview.</p>}
  </fieldset></section>;

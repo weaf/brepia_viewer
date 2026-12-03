@@ -104,6 +104,10 @@ describe('physical Rings product assignment',()=>{
   expect(()=>assignPhysicalRings({...f,faces:f.faces.slice(1)},o)).toThrow(/closed/);
   f.vertices[6][2]=3;expect(()=>assignPhysicalRings(f,o)).toThrow(/flat/);
  });
+ it('reports available and required radial width without relaxing the Rings minimum',()=>{
+  const o=options(true),stops=[{position:0,filamentId:'blue'},{position:1,filamentId:'white'}];
+  expect(()=>assignPhysicalRings(fixture(),{...o,stops,steps:30})).toThrow(/Rings: zone 1 is 0\.442 mm wide; it needs 0\.840 mm\. Reduce steps or spread stops\./);
+ });
  it('keeps duplicate RGB spool identities and blocks >16 export slots without changing 2–30 configuration',async()=>{
   const o=options(),r=assignPhysicalRings(fixture(),{...o,steps:3,filaments:o.filaments.map(f=>({...f,color:'#F9D72C'}))});
   const preview=buildPhysicalPreview(r);expect(preview.children.map(s=>s.userData.filamentId)).toEqual(o.filaments.map(f=>f.id));disposeColoredGroup(preview);
