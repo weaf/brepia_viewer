@@ -21,7 +21,7 @@ import {disposeColoredGroup} from '@/utils/coloredOffMesh';
 vi.mock('@/lib/gradient/physicalPreview',()=>({buildPhysicalPreview:vi.fn(()=>{const g=new Group();g.add(new Group());return g;})}));
 vi.mock('@/lib/gradient/smoothPreview',()=>({buildSmoothPreview:vi.fn(()=>{const g=new Group();g.add(new Group());return g;})}));
 vi.mock('@/utils/coloredOffMesh',()=>({disposeColoredGroup:vi.fn(),buildColoredGroupFromOff:vi.fn()}));
-type Node=ReactElement<{children?:unknown;onClick:()=>void;onChange:(e:{target:{value:string}})=>void;onToggle:(e:{currentTarget:{open:boolean}})=>void;[key:string]:unknown}>;
+type Node=ReactElement<{children?:unknown;onClick:()=>void;onBlur:()=>void;onChange:(e:{target:{value:string}})=>void;onToggle:(e:{currentTarget:{open:boolean}})=>void;[key:string]:unknown}>;
 function nodes(value:unknown):Node[]{if(Array.isArray(value))return value.flatMap(nodes);if(!value||typeof value!=='object'||!('props' in value))return [];const n=value as Node;return [n,...nodes(n.props.children)];}
 describe('GradientPanel Radial recovery and picker ownership',()=>{
  let pickedPoints:[number,number,number][]|null=null;
@@ -51,6 +51,18 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('minimumBandWidthFactor');expect(tree.some(n=>n.props['aria-label']==='Minimum band factor')).toBe(false);
   change('Physical pattern','dither');change('Gradient transition','step');vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('minimumBandWidthFactor');
  });
+ it('allows clearing and typing 15 without clamping intermediate text to 2',()=>{
+   open();change('Gradient type','radial');change('Gradient preview','physical');change('Physical pattern','rings');vi.advanceTimersByTime(125);
+   const requestCount=()=>workers.flatMap(w=>w.messages).filter(m=>m.options).length;
+   const before=requestCount();
+   change('Gradient steps','');expect(get('Gradient steps').props.value).toBe('');vi.advanceTimersByTime(150);expect(requestCount()).toBe(before);
+   expect(button('Prepare physical 3MF').props.disabled).toBe(true);expect(button('Export mix recipes JSON').props.disabled).toBe(true);
+   change('Gradient steps','1');expect(get('Gradient steps').props.value).toBe('1');vi.advanceTimersByTime(150);expect(requestCount()).toBe(before);
+   change('Gradient steps','15');expect(get('Gradient steps').props.value).toBe(15);vi.advanceTimersByTime(150);
+   expect(latestExport().messages.at(-1)).toMatchObject({options:{steps:15,kind:'radial',pattern:'rings'}});
+   change('Gradient steps','');get('Gradient steps').props.onBlur();render();expect(get('Gradient steps').props.value).toBe(15);
+   change('Gradient steps','31');get('Gradient steps').props.onBlur();render();expect(get('Gradient steps').props.value).toBe(15);
+  });
  it('changes only nozzle and width for presets, preserves custom values and explicit pitch',()=>{
   change('Gradient preview','physical');change('Layer height','0.13');change('Dither pitch','1.68');change('Gradient steps','12');change('Direction Y','2');
   for(const [preset,width] of [['0.20',.21],['0.40',.42],['0.60',.63],['0.80',.84]] as const){
@@ -81,7 +93,11 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(get('Gradient steps').props.value).toBe(13);expect(get('Physical pattern').props.value).toBe('rings');expect(get('Gradient preview').props.value).toBe('ideal');expect(button('Apply gradient')).toBeDefined();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(0);
   button('Apply gradient').props.onClick();render();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(1);
   expect(saveModelGradientSettings).toHaveBeenCalledWith('model-a',expect.objectContaining({enabled:true}));
-  button('Prepare physical 3MF').props.onClick();render();expect(workers.at(-1)!.messages.at(-1)).toEqual(expect.objectContaining({source,options:expect.objectContaining({steps:13,pattern:'rings'})}));expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);
+  expect(button('Prepare physical 3MF').props.disabled).toBe(true);const before=workers.length;
+  button('Prepare physical 3MF').props.onClick();render();expect(workers.length).toBe(before);
+  expect(get('Gradient type').props.value).toBe('linear');expect(get('Physical pattern').props.value).toBe('rings');
+  change('Gradient type','radial');expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+  button('Prepare physical 3MF').props.onClick();render();expect(workers.at(-1)!.messages.at(-1)).toEqual(expect.objectContaining({source,options:expect.objectContaining({steps:13,kind:'radial',pattern:'rings',filaments:defaultFilaments})}));expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);
  });
  it('ignores a model storage read after unmount rather than attaching it to another model',async()=>{
   let resolve!:(raw:unknown)=>void;vi.mocked(getModelGradientSettings).mockReturnValue(new Promise(r=>resolve=r));mountModel('model-a',false);for(const clean of hooks.cleanups)clean?.();const before=JSON.stringify(hooks.values);resolve(savedRecord());await Promise.resolve();expect(JSON.stringify(hooks.values)).toBe(before);
@@ -132,6 +148,52 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   workers.find(w=>w.messages.some(m=>m.catalogOnly))!.onmessage!({data:{catalog}});render();
   return catalog;
  };
+ it('discards an unfinished step edit on part, scope and source changes',()=>{
+  loadCatalog();change('Gradient steps','15');change('Gradient steps','1');
+  change('Gradient scope','part');render();expect(get('Gradient steps').props.value).toBe(8);
+  change('Gradient steps','');change('Gradient part','source-one:1');render();expect(get('Gradient steps').props.value).toBe(8);
+  change('Gradient part','source-one:0');expect(get('Gradient steps').props.value).toBe(8);
+  change('Gradient scope','whole');expect(get('Gradient steps').props.value).toBe(15);
+  change('Gradient steps','1');source=new Blob(['changed']);render();render();expect(get('Gradient steps').props.value).toBe(15);
+ });
+ it('retains Radial and the palette when Lines becomes incompatible and explicitly recovers to Rings',()=>{
+  open();change('Gradient preview','physical');change('Physical pattern','lines');vi.advanceTimersByTime(125);
+  const old=latestExport(),before=workers.length;
+  change('Gradient type','radial');render();vi.advanceTimersByTime(150);
+  expect(old.terminate).toHaveBeenCalled();expect(workers.length).toBe(before);expect(preview).toHaveBeenLastCalledWith(null);
+  expect(get('Physical pattern').props.value).toBe('lines');expect(get('Gradient type').props.value).toBe('radial');
+  expect(nodes(get('Physical pattern').props.children).find(n=>n.props.value==='lines')?.props.disabled).toBe(true);
+  expect(button('Prepare physical 3MF').props.disabled).toBe(true);
+  expect(tree.some(n=>n.props.children==='Computing physical assignment…')).toBe(false);
+  button('Use Rings').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{kind:'radial',pattern:'rings',steps:8,filaments:defaultFilaments}});
+ });
+ it('blocks incompatible physical export in Ideal while retaining the reference preview',()=>{
+  open();change('Gradient type','radial');change('Physical pattern','rings');change('Gradient transition','step');vi.advanceTimersByTime(125);
+  expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===false&&m.kind==='radial')).toBe(true);
+  expect(button('Prepare physical 3MF').props.disabled).toBe(true);
+  button('Use Smooth').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+  change('Gradient type','circular');expect(button('Prepare physical 3MF').props.disabled).toBe(true);
+  expect(nodes(get('Physical pattern').props.children).filter(n=>n.type==='option'&&n.props.disabled).map(n=>n.props.value)).toEqual(['rings','lines']);
+  button('Use Spatial Dither').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);expect(get('Gradient type').props.value).toBe('circular');
+ });
+ it('preflights Stepped Bands direction and palette without changing either',()=>{
+  open();change('Physical pattern','lines');change('Gradient transition','step');change('Direction Y','1');
+  expect(button('Prepare physical 3MF').props.disabled).toBe(true);expect(get('Direction Y').props.value).toBe(1);
+  button('Use Smooth').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+  change('Direction Y','0');change('Gradient transition','step');button('+ Filament').props.onClick();render();
+  expect(button('Prepare physical 3MF').props.disabled).toBe(true);expect(get('Filament 3 color')).toBeDefined();
+  button('Use Spatial Dither').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+ });
+ it('checks assigned parts only and locates an incompatible assignment on another part',()=>{
+  loadCatalog();open();change('Gradient scope','part');button('Assign selected gradient').props.onClick();render();
+  change('Gradient part','source-one:1');change('Physical pattern','rings');
+  expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+  button('Assign selected gradient').props.onClick();render();change('Gradient part','source-one:0');
+  expect(button('Prepare physical 3MF').props.disabled).toBe(true);expect(tree.some(n=>String(n.props.children).startsWith('Part 2: Rings requires Radial'))).toBe(true);
+  button('Select part with issue').props.onClick();render();expect(get('Gradient part').props.value).toBe('source-one:1');expect(get('Physical pattern').props.value).toBe('rings');
+  button('Use Spatial Dither').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+ });
  it('keeps per-part factors independent and omits the field from a Smooth part request',()=>{
   loadCatalog();open();change('Gradient preview','physical');change('Gradient scope','part');change('Gradient part','source-one:0');change('Physical pattern','lines');change('Gradient transition','step');change('Minimum band factor','1.5');button('Assign selected gradient').props.onClick();render();
   change('Gradient part','source-one:1');change('Physical pattern','lines');change('Gradient transition','step');expect(get('Minimum band factor').props.value).toBe(1);change('Minimum band factor','0.75');change('Gradient transition','smooth');button('Assign selected gradient').props.onClick();render();vi.advanceTimersByTime(125);
