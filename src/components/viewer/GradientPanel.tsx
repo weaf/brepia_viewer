@@ -10,6 +10,8 @@ import {buildSmoothPreview} from "@/lib/gradient/smoothPreview";
 import type {SmoothField} from "@/lib/gradient/smoothField";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {filamentRecipes,type FilamentStop} from "@/lib/gradient/filamentRecipes";
+import {nozzlePresets,matchingNozzlePreset,withNozzlePreset} from '@/lib/gradient/printProfilePresets';
+import {bandWidthFactors,steppedBandSettings,type BandWidthFactor} from '@/lib/gradient/bandWidthFactor';
 import {assessPrintResolution} from "@/lib/gradient/printResolution";
 import {Group} from "three";
 import {buildColoredGroupFromOff,disposeColoredGroup} from "@/utils/coloredOffMesh";
@@ -76,6 +78,8 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  useEffect(()=>()=>{replacePreview(null);},[persistenceReady,source,physicalStl,enabled,previewMode,scope,replacePreview]);
  const [pattern,setPattern]=configState('pattern');
  const [ditherPitch,setDitherPitch]=configState('ditherPitch');
+ const [minimumBandWidthFactor,setMinimumBandWidthFactor]=configState('minimumBandWidthFactor');
+ const steppedBands=kind==='linear'&&pattern==='lines'&&mode==='step'&&filaments.length===2&&Number.isFinite(axis[0])&&axis[0]!==0&&axis[1]===0&&axis[2]===0;
  const [error,setError]=useState("");
  const [exporting,setExporting]=useState(false);
  const [profile,setProfile]=useState({nozzle:0.4,lineWidth:0.42,layerHeight:0.2});
@@ -130,9 +134,9 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  },[modelId,editingStarted,persistenceReady,catalog,configs,filaments,assigned,unassigned,scope,selectedPart,previewMode,enabled,profile]);
  const partRequest=useMemo<PartRequest|undefined>(()=>scope==='part'&&catalog?{sourceKey:catalog.sourceKey,assignments:Object.fromEntries(assigned.filter(id=>catalog.parts.some(p=>p.id===id)).map(id=>{
   const c=configs[id]??freshConfig;
-  return [id,{filaments,stops:c.anchors,steps:Math.max(c.count,c.anchors.length),kind:c.kind,pattern:c.pattern,radialMetric:c.radialMetric==='legacy'?undefined:c.radialMetric,axis:c.kind==='radial'?c.radialAxis:c.axis,rotation:c.rotation,mode:c.mode,centerOffset:c.centerOffset,reverse:c.reverse,profile,ditherPitch:c.ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)}];
+  return [id,{...steppedBandSettings(c),filaments,stops:c.anchors,steps:Math.max(c.count,c.anchors.length),kind:c.kind,pattern:c.pattern,radialMetric:c.radialMetric==='legacy'?undefined:c.radialMetric,axis:c.kind==='radial'?c.radialAxis:c.axis,rotation:c.rotation,mode:c.mode,centerOffset:c.centerOffset,reverse:c.reverse,profile,ditherPitch:c.ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)}];
  })),unassigned}:undefined,[scope,catalog,assigned,configs,filaments,profile,unassigned,freshConfig]);
- const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),options:{filaments,stops:anchors,steps:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest]);
+ const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),options:{...steppedBandSettings({kind,pattern,mode,minimumBandWidthFactor}),filaments,stops:anchors,steps:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest,minimumBandWidthFactor]);
  const liveRequest=useRef(physicalRequest);liveRequest.current=physicalRequest;
  const [physical,setPhysical]=useState<{request:typeof physicalRequest;result:PhysicalAssignment;blob:Blob|null;exportIssue:string|null}|null>(null);
  const currentPhysical=enabled&&previewMode==="physical"&&physical?.request===physicalRequest?physical:null;
@@ -298,7 +302,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>
  <label className="flex items-center gap-2">Preview <select aria-label="Gradient preview" value={previewMode} onChange={e=>setPreviewMode(e.target.value as typeof previewMode)}><option value="physical">Physical</option><option value="ideal">Ideal · reference only</option></select></label>
  <div className="space-y-1" data-testid="physical-gradient-status" aria-live="polite">
- <label>Physical pattern <select aria-label="Physical pattern" value={pattern} onChange={e=>setPattern(e.target.value as typeof pattern)}><option value="rings">Rings</option><option value="lines">Lines</option><option value="dither">Spatial Dither</option></select></label>
+ <label>Physical pattern <select aria-label="Physical pattern" value={pattern} onChange={e=>setPattern(e.target.value as typeof pattern)}><option value="rings">Rings</option><option value="lines">Physical Bands (Lines)</option><option value="dither">Spatial Dither</option></select></label>
  {kind==="radial"&&radialMetric!=="legacy"&&pattern!=="dither"&&<p role="alert" data-testid="radial-pattern-recovery">{pattern==="rings"?"Rings":"Lines"} does not support explicit {radialMetric} distance. Your distance is retained. Choose Spatial Dither for this metric, or explicitly select Legacy default for flat XY Rings.</p>}
  {enabled&&previewMode==="physical"&&!currentPhysical&&!error&&<p>Computing physical assignment…</p>}
  {currentPhysical&&<><p>{currentPhysical.result.mesh.faces.length.toLocaleString()} triangles · {currentPhysical.result.recipes.length} recipe zones · nominal minimum band {currentPhysical.result.minimumNominalWidth.toFixed(3)} mm · maximum mesh edge {currentPhysical.result.maxEdge.toFixed(3)} mm.</p>
@@ -308,6 +312,17 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>
  {previewMode==="ideal"&&<p>Ideal is a visual reference. Print export always uses the selected physical pattern and real spools.</p>}
 
+ {previewMode==="physical"&&pattern==="lines"&&<p>Aligned surface bands. Stepped supports Linear X with two filaments on a closed flat XY model. Band cuts follow recipe areas; this does not create separate material volumes. Contours and holes can leave fragments narrower than the nominal band width; inspect actual slicer toolpaths.</p>}
+ <div className="space-y-1" data-testid="gradient-width-controls">
+ <p>Viewer calculation presets · not printer or slicer profiles.</p>
+ <div className="flex flex-wrap items-center gap-2">
+ <label>Nozzle preset <select aria-label="Nozzle preset" value={matchingNozzlePreset(profile)} onChange={e=>setProfile(old=>withNozzlePreset(old,e.target.value))}><option value="custom">Custom</option>{nozzlePresets.map(p=><option key={p.nozzle} value={p.nozzle.toFixed(2)}>{p.nozzle.toFixed(2)} mm · width {p.lineWidth.toFixed(2)} mm</option>)}</select></label>
+ {([["nozzle","Nozzle diameter"],["lineWidth","Line width"]] as const).map(([key,label])=><label key={key}>{label} (mm) <input className="w-16 rounded border" type="number" aria-label={label} min="0.01" step="0.01" value={profile[key]||""} onChange={e=>setProfile(old=>({...old,[key]:Number(e.target.value)}))}/></label>)}
+ </div>
+ {steppedBands&&<><label>Minimum band <select aria-label="Minimum band factor" value={minimumBandWidthFactor??1} onChange={e=>setMinimumBandWidthFactor(Number(e.target.value) as BandWidthFactor)}>{bandWidthFactors.map(f=><option key={f} value={f}>{f.toFixed(2)}×{f===0.75?' · Experimental':f===1?' · Default':f===2?' · Conservative':''}</option>)}</select></label><p>Nominal minimum: {((minimumBandWidthFactor??1)*profile.lineWidth).toFixed(3)} mm · factor × actual extrusion line width. Actual slicing is still necessary.</p>{minimumBandWidthFactor===0.75&&<p role="alert">0.75× is experimental; nominal widths below one extrusion line do not establish printability. Inspect actual slicer toolpaths.</p>}</>}
+ <p>{steppedBands?'Other patterns minimum':'Nominal minimum'}: {(2*Math.max(profile.nozzle,profile.lineWidth)).toFixed(3)} mm · default dither pitch: {(4*Math.max(profile.nozzle,profile.lineWidth)).toFixed(3)} mm. Custom line width is retained. Verify the width in your slicer.</p>
+ {pattern==='dither'&&ditherPitch!==null&&ditherPitch<2*Math.max(profile.nozzle,profile.lineWidth)&&<p role="alert">Explicit dither pitch is below the nominal minimum for this width. Pitch is retained; choose a compatible pitch to generate a physical result.</p>}
+ </div>
  {(kind!=="radial"||radialMetric==="cylindrical")&&<div className="flex flex-wrap items-center gap-2"><button type="button" aria-pressed={pickedPoints!==null&&pickedPoints.length<2} className={"rounded border px-2 py-1 "+(pickedPoints!==null&&pickedPoints.length<2?"border-adam-blue bg-adam-blue/20":"")} disabled={!source||scope==='part'&&(!currentPart||!!currentPart.issue)} onClick={startPick}>Pick direction</button>{pickedPoints!==null&&pickedPoints.length<2&&<button type="button" onClick={cancelPick}>Cancel</button>}<span role="status" data-testid="gradient-pick-status">{pickedPoints===null?"":pickedPoints.length===2?"2/2 points selected":pickedPoints.length===1?"1/2 — select second point":"0/2 — select first point"}</span></div>}
  {kind!=="radial"&&<div className="flex flex-wrap items-center gap-2"><span>Direction</span>{(["X","Y","Z"] as const).map((label,i)=><label key={label}>{label} <input className="w-14" aria-label={"Direction "+label} type="number" step="0.1" value={axis[i]} onChange={e=>{cancelPick();setAxis(v=>v.map((x,j)=>j===i?Number(e.target.value):x) as Vec);}}/></label>)}</div>}
  {kind==="radial"&&<><label>Radial distance <select aria-label="Radial distance" value={radialMetric} onChange={e=>{cancelPick();setRadialMetric(e.target.value as typeof radialMetric);}}><option value="legacy">Legacy default</option><option value="spherical">Spherical</option><option value="cylindrical">Cylindrical</option></select></label>{radialMetric==="cylindrical"&&<div>Radial axis {(["X","Y","Z"] as const).map((label,i)=><label key={label}>{label} <input className="w-14" aria-label={"Radial axis "+label} type="number" step="0.1" value={radialAxis[i]} onChange={e=>{cancelPick();setRadialAxis(v=>v.map((x,j)=>j===i?Number(e.target.value):x) as Vec);}}/></label>)}</div>}</>}
@@ -333,7 +348,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  {kind==="circular"&&<label>Rotation (°) <input className="w-20" aria-label="Gradient rotation" type="number" step="1" value={rotation} onChange={e=>setRotation(Number(e.target.value))}/></label>}
  {previewMode==="physical"&&<> <label hidden={pattern!=="dither"}>Dither pitch (mm) <input aria-label="Dither pitch" type="number" min={2*Math.max(profile.nozzle,profile.lineWidth)} step="0.1" value={ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} onChange={e=>setDitherPitch(Number(e.target.value))} className="w-20"/> (default: 4 × max nozzle/line width)</label> <p className="text-amber-300">Nominal band widths and geometric resolution do not establish printability. Layer height limits vertical resolution; inspect oblique transitions and slicer paint propagation. Verify actual toolpaths before printing.</p> <table className="w-full text-left" aria-label="Physical gradient support"><thead><tr><th>Pattern / field</th><th>Source geometry / direction</th><th>Transition</th></tr></thead><tbody>
  <tr><td>Rings / Radial</td><td>Closed flat XY extrusion</td><td>Smooth</td></tr>
- <tr><td>Lines / Linear</td><td>Closed flat XY extrusion / nonzero XY</td><td>Smooth</td></tr>
+ <tr><td>Physical Bands (Lines) / Linear</td><td>Closed flat XY extrusion / nonzero XY</td><td>Smooth; Stepped: X, two filaments</td></tr>
  <tr><td>Spatial Dither / Linear</td><td>Closed oriented 3D mesh / finite nonzero XYZ</td><td>Smooth, Stepped</td></tr>
  <tr><td>Spatial Dither / Radial</td><td>Closed oriented 3D mesh / spherical or cylindrical XYZ; legacy flat XY radius</td><td>Smooth, Stepped</td></tr>
  <tr><td>Spatial Dither / Circular</td><td>Closed oriented 3D mesh / XYZ axis</td><td>Smooth, Stepped</td></tr>
@@ -342,7 +357,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
 </>}
  {kind==='radial'&&<p>Existing default: ideal uses spherical distance; physical flat XY uses XY radius, general 3D Spatial Dither uses spherical distance. Rings requires legacy distance and a flat XY extrusion. Select an explicit distance for matching ideal and physical fields. Radial rotation has no effect.</p>}
  <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium">Print resolution (advisory)</summary>
- <div className="mt-2 flex flex-wrap gap-2">{([["nozzle","Nozzle diameter"],["lineWidth","Line width"],["layerHeight","Layer height"]] as const).map(([key,label])=><label key={key}>{label} (mm) <input className="w-16 rounded border" type="number" aria-label={label} min="0.01" step="0.01" value={profile[key]||""} onChange={e=>setProfile(old=>({...old,[key]:Number(e.target.value)}))}/></label>)}</div>
+ <details className="mt-2"><summary>Vertical calculation (optional)</summary><label>Layer height (mm) <input className="w-16 rounded border" type="number" aria-label="Layer height" min="0.01" step="0.01" value={profile.layerHeight||""} onChange={e=>setProfile(old=>({...old,layerHeight:Number(e.target.value)}))}/></label><p>Slicer sets the actual print layer height. This retained value informs vertical calculations; XY band geometry does not use it.</p></details>
  <p className="mt-1 text-adam-neutral-300">Assumes the model is printed in its current XYZ orientation. Slicer settings are not changed.</p>
  {assessment?.valid?<div data-testid="gradient-print-assessment" className="mt-1" aria-live="polite">
  <p>Palette: {assessment.paletteCount} colors. {assessment.minBand!==null&&"Narrowest nominal band: "+assessment.minBand.toFixed(3)+" mm. "}Reference: {assessment.reference.toFixed(3)} mm.</p>

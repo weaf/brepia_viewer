@@ -41,6 +41,30 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
  afterEach(()=>{for(const clean of hooks.cleanups)clean?.();vi.clearAllTimers();vi.useRealTimers();vi.restoreAllMocks();});
  const mountModel=(id:string,visible:boolean)=>{for(const clean of hooks.cleanups)clean?.();hooks.values=[];hooks.deps=[];hooks.cleanups=[];workers.length=0;modelId=id;active=visible;render();};
  const savedRecord=()=>{const sourceKey='a'.repeat(64);return {version:1,modelId:'model-a',sourceKey,configs:{whole:{...initialConfig,pattern:'rings',count:13}},filaments:defaultFilaments,assigned:[],unassigned:{},scope:'whole',selectedPart:sourceKey+':0',previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}};};
+ it('routes factor only to Stepped Bands, retains it on presets/Restore and omits it from old requests',()=>{
+  open();change('Gradient preview','physical');change('Physical pattern','lines');change('Gradient transition','step');
+  expect(get('Minimum band factor').props.value).toBe(1);change('Minimum band factor','0.75');vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{minimumBandWidthFactor:.75,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2},ditherPitch:1.68}});
+  change('Nozzle preset','0.60');expect(get('Minimum band factor').props.value).toBe(.75);
+  button('Restore original').props.onClick();render();expect(get('Minimum band factor').props.value).toBe(.75);expect(button('Download physical 3MF')).toBeUndefined();
+  button('Apply gradient').props.onClick();render();change('Gradient transition','smooth');vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('minimumBandWidthFactor');expect(tree.some(n=>n.props['aria-label']==='Minimum band factor')).toBe(false);
+  change('Physical pattern','dither');change('Gradient transition','step');vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('minimumBandWidthFactor');
+ });
+ it('changes only nozzle and width for presets, preserves custom values and explicit pitch',()=>{
+  change('Gradient preview','physical');change('Layer height','0.13');change('Dither pitch','1.68');change('Gradient steps','12');change('Direction Y','2');
+  for(const [preset,width] of [['0.20',.21],['0.40',.42],['0.60',.63],['0.80',.84]] as const){
+   change('Nozzle preset',preset);expect(get('Nozzle preset').props.value).toBe(preset);expect(get('Line width').props.value).toBe(width);expect(get('Layer height').props.value).toBe(.13);expect(get('Gradient steps').props.value).toBe(12);expect(get('Direction Y').props.value).toBe(2);expect(get('Dither pitch').props.value).toBe(1.68);
+  }
+  change('Line width','0.91');expect(get('Nozzle preset').props.value).toBe('custom');change('Nozzle preset','custom');expect(get('Line width').props.value).toBe(.91);expect(get('Nozzle diameter').props.value).toBe(.8);
+ });
+ it('hydrates old custom profile and persists it through preset selection and restore',async()=>{
+  vi.mocked(getModelGradientSettings).mockResolvedValue({...savedRecord(),profile:{nozzle:.35,lineWidth:.39,layerHeight:.13}});
+  mountModel('model-a',true);await Promise.resolve();render();render();const sourceKey='a'.repeat(64);workers.find(w=>w.messages.some(m=>m.catalogOnly))!.onmessage!({data:{catalog:{sourceKey,parts:[{id:sourceKey+':0',originalColors:['uncolored']}]}}});render();render();render();
+  expect(get('Nozzle preset').props.value).toBe('custom');expect(get('Line width').props.value).toBe(.39);
+  change('Nozzle preset','0.60');change('Line width','0.68');button('Apply gradient').props.onClick();render();button('Restore original').props.onClick();render();
+  expect(get('Line width').props.value).toBe(.68);expect(get('Layer height').props.value).toBe(.13);expect(saveModelGradientSettings).toHaveBeenLastCalledWith('model-a',expect.objectContaining({enabled:false,profile:{nozzle:.6,lineWidth:.68,layerHeight:.13}}));
+ });
  it('defaults to physical only on explicit entry and never offers target-color export',()=>{
   mountModel('',false);render();expect(get('Gradient preview').props.value).toBe('physical');
   vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.options)).toHaveLength(0);
@@ -108,6 +132,13 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   workers.find(w=>w.messages.some(m=>m.catalogOnly))!.onmessage!({data:{catalog}});render();
   return catalog;
  };
+ it('keeps per-part factors independent and omits the field from a Smooth part request',()=>{
+  loadCatalog();open();change('Gradient preview','physical');change('Gradient scope','part');change('Gradient part','source-one:0');change('Physical pattern','lines');change('Gradient transition','step');change('Minimum band factor','1.5');button('Assign selected gradient').props.onClick();render();
+  change('Gradient part','source-one:1');change('Physical pattern','lines');change('Gradient transition','step');expect(get('Minimum band factor').props.value).toBe(1);change('Minimum band factor','0.75');change('Gradient transition','smooth');button('Assign selected gradient').props.onClick();render();vi.advanceTimersByTime(125);
+  const payload=workers.flatMap(w=>w.messages).filter(m=>m.perPart).at(-1)!.perPart as {assignments:Record<string,Record<string,unknown>>};
+  expect(payload.assignments['source-one:0']).toMatchObject({minimumBandWidthFactor:1.5,mode:'step',profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}});expect(payload.assignments['source-one:1']).not.toHaveProperty('minimumBandWidthFactor');
+  change('Gradient part','source-one:0');expect(get('Minimum band factor').props.value).toBe(1.5);
+ });
  it('retains independent configs, whole settings, shared identities and resets only selected',()=>{
   loadCatalog();change('Direction X','7');change('Gradient scope','part');change('Gradient part','source-one:0');change('Direction Y','2');button('Assign selected gradient').props.onClick();render();
   change('Gradient part','source-one:1');expect(get('Direction Y').props.value).toBe(0);change('Gradient type','circular');change('Gradient rotation','37');change('Gradient preview','physical');change('Physical pattern','dither');
