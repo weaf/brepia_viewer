@@ -6,6 +6,8 @@ import {mappingKey,type PartCatalog,type PartRequest} from "@/lib/gradient/perPa
 import type {Dispatch,SetStateAction} from "react";
 import {buildPhysicalPreview} from "@/lib/gradient/physicalPreview";
 import type {PhysicalAssignment,PhysicalRingsOptions} from "@/lib/gradient/physicalRings";
+import type {HierarchicalRingsAssignment} from "@/lib/gradient/hierarchicalPaint/rings";
+type WorkerAssignment=PhysicalAssignment|HierarchicalRingsAssignment;
 import {buildSmoothPreview} from "@/lib/gradient/smoothPreview";
 import type {SmoothField} from "@/lib/gradient/smoothField";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
@@ -92,6 +94,8 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  const [previewMode,setPreviewMode]=useState<"ideal"|"physical">("physical");
  useEffect(()=>()=>{replacePreview(null);},[persistenceReady,source,physicalStl,enabled,previewMode,scope,replacePreview]);
  const [pattern,setPattern]=configState('pattern');
+ const [preciseRings,setPreciseRings]=configState('preciseRings');
+ const usePreciseRings=scope==='whole'&&pattern==='rings'&&preciseRings===true;
  const [ditherPitch,setDitherPitch]=configState('ditherPitch');
  const [minimumBandWidthFactor,setMinimumBandWidthFactor]=configState('minimumBandWidthFactor');
  const steppedBands=kind==='linear'&&pattern==='lines'&&mode==='step'&&filaments.length===2&&Number.isFinite(axis[0])&&axis[0]!==0&&axis[1]===0&&axis[2]===0;
@@ -151,7 +155,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   const c=configs[id]??freshConfig;
   return [id,{...steppedBandSettings(c),filaments,stops:c.anchors,steps:Math.max(c.count,c.anchors.length),kind:c.kind,pattern:c.pattern,radialMetric:c.radialMetric==='legacy'?undefined:c.radialMetric,axis:c.kind==='radial'?c.radialAxis:c.axis,rotation:c.rotation,mode:c.mode,centerOffset:c.centerOffset,reverse:c.reverse,profile,ditherPitch:c.ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)}];
  })),unassigned}:undefined,[scope,catalog,assigned,configs,filaments,profile,unassigned,freshConfig]);
- const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),options:{...steppedBandSettings({kind,pattern,mode,minimumBandWidthFactor}),filaments,stops:anchors,steps:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest,minimumBandWidthFactor]);
+ const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),options:{...steppedBandSettings({kind,pattern,mode,minimumBandWidthFactor}),...(usePreciseRings?{preciseRings:true}:{}),filaments,stops:anchors,steps:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest,minimumBandWidthFactor,usePreciseRings]);
  const liveRequest=useRef(physicalRequest);liveRequest.current=physicalRequest;
  const selectedPatternIssue=physicalPatternIssue(physicalRequest.options);
  const physicalIssue=useMemo(()=>{
@@ -165,7 +169,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   return scope==='whole'&&selectedPatternIssue?{message:selectedPatternIssue,partId:null}:null;
  },[partRequest,scope,catalog,selectedPatternIssue]);
  const shownPatternIssue=physicalIssue??(selectedPatternIssue?{message:selectedPatternIssue,partId:null}:null);
- const [physical,setPhysical]=useState<{request:typeof physicalRequest;result:PhysicalAssignment;blob:Blob|null;exportIssue:string|null}|null>(null);
+ const [physical,setPhysical]=useState<{request:typeof physicalRequest;result:WorkerAssignment;blob:Blob|null;exportIssue:string|null}|null>(null);
  const currentPhysical=enabled&&!physicalIssue&&previewMode==="physical"&&physical?.request===physicalRequest?physical:null;
  useEffect(()=>{
   if(!persistenceReady||!source||!enabled||previewMode!=="physical"||scope==='part'&&!partRequest)return;
@@ -179,7 +183,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   setError("");setPhysical(null);setPreviewStatus(ownedPreview.current?"Calculating… Showing last valid preview.":"Calculating…");
   const timer=setTimeout(()=>{try{worker.postMessage(physicalRequest);}catch{fail("Physical preview request failed.");}},120);
   const timeout=setTimeout(()=>fail("Physical preview exceeded 60 seconds; reduce mesh size or steps."),60000);
-  worker.onmessage=async(e:MessageEvent<{result?:PhysicalAssignment;blob:Blob|null;exportIssue:string|null;error?:string}>)=>{
+  worker.onmessage=async(e:MessageEvent<{result?:WorkerAssignment;blob:Blob|null;exportIssue:string|null;error?:string}>)=>{
    if(!current())return;
    try{
     if(e.data?.error)throw Error(e.data.error);
@@ -332,6 +336,8 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  <label className="flex items-center gap-2">Preview <select aria-label="Gradient preview" value={previewMode} onChange={e=>setPreviewMode(e.target.value as typeof previewMode)}><option value="physical">Physical</option><option value="ideal">Ideal · reference only</option></select></label>
  <div className="space-y-1" data-testid="physical-gradient-status" aria-live="polite">
  <label>Physical pattern <select aria-label="Physical pattern" value={pattern} onChange={e=>setPattern(e.target.value as typeof pattern)}><option value="rings" disabled={!!physicalPatternIssue({...physicalRequest.options,pattern:'rings'})}>Rings</option><option value="lines" disabled={!!physicalPatternIssue({...physicalRequest.options,pattern:'lines'})}>Physical Bands (Lines)</option><option value="dither">Spatial Dither</option></select></label>
+ {scope==='whole'&&pattern==='rings'&&<label>Ring precision <select aria-label="Ring precision" value={preciseRings?'high':'standard'} onChange={e=>setPreciseRings(e.target.value==='high'?true:undefined)}><option value="standard">Standard</option><option value="high">High · 0.05 mm (Orca)</option></select></label>}
+ {usePreciseRings&&<p>Orca facet paint; preserves the base mesh. Verify toolpaths in your slicer.</p>}
  {shownPatternIssue&&<div data-testid="physical-pattern-recovery">
  <p role="alert" data-testid={kind==='radial'&&radialMetric!=='legacy'&&pattern!=='dither'?'radial-pattern-recovery':undefined}>{shownPatternIssue.message}</p>
  {physicalIssue?.partId&&physicalIssue.partId!==selectedPart?<button type="button" onClick={()=>{cancelPick();setSelectedPart(physicalIssue.partId!);setSelectedStop(0);}}>Select part with issue</button>:<div className="flex flex-wrap gap-2">
@@ -341,7 +347,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>}
  </div>}
  {enabled&&previewMode==="physical"&&!physicalIssue&&!currentPhysical&&!error&&<p>Computing physical assignment…</p>}
- {currentPhysical&&<><p>{currentPhysical.result.mesh.faces.length.toLocaleString()} triangles · {currentPhysical.result.recipes.length} recipe zones · nominal minimum band {currentPhysical.result.minimumNominalWidth.toFixed(3)} mm · maximum mesh edge {currentPhysical.result.maxEdge.toFixed(3)} mm.</p>
+ {currentPhysical&&<><p>{currentPhysical.result.mesh.faces.length.toLocaleString()} triangles · {currentPhysical.result.recipes.length} recipe zones · nominal minimum band {currentPhysical.result.minimumNominalWidth.toFixed(3)} mm · {'facePaintCodes' in currentPhysical.result?'paint tolerance '+currentPhysical.result.paintTolerance.toFixed(3):'maximum mesh edge '+currentPhysical.result.maxEdge.toFixed(3)} mm.</p>
  {currentPhysical.result.warnings.map((w,i)=><p key={i} className="text-amber-300" data-testid="physical-recipe-warning">{w}</p>)}
  {currentPhysical.exportIssue&&<p role="alert" className="text-amber-300">{currentPhysical.exportIssue}</p>}</>}
 

@@ -3,6 +3,7 @@ import {assertEmbeddedSurface} from './surfaceIntersections';
 import {gradientPartCatalog,assignPhysicalParts,type PartRequest} from './perPart';
 import {physicalSourceMesh} from './precisionTransport';
 import {assignPhysicalRings, type PhysicalRingsOptions} from './physicalRings';
+import {assignHierarchicalRings} from './hierarchicalPaint/rings';
 import {assignPhysicalDither} from './physicalDither';
 import {assignPhysicalLines} from './physicalLines';
 import {exportPhysicalMeshAsOrcaThreeMf,physicalPaintExportIssue} from '../../utils/orcaThreeMfExport';
@@ -14,6 +15,14 @@ self.onmessage=async(event:MessageEvent<{source:Blob;physicalStl?:Blob|null;opti
     if(event.data.catalogOnly){self.postMessage({catalog:await gradientPartCatalog(text)});return;}
     const mesh=await physicalSourceMesh(source,event.data.physicalStl);
     if(event.data.physicalStl!==undefined)assertEmbeddedSurface(closedSurface(mesh).mesh);
+    if(options.preciseRings!==undefined&&typeof options.preciseRings!=='boolean')throw Error('Invalid Rings precision option.');
+    if(event.data.perPart&&(options.preciseRings||Object.values(event.data.perPart.assignments).some(o=>o.preciseRings)))throw Error('High precision Rings is available for whole model only.');
+    if(options.preciseRings){
+      const result=assignHierarchicalRings(mesh,options);
+      const exportIssue=physicalPaintExportIssue(result.filaments);
+      const blob=exportIssue?null:exportPhysicalMeshAsOrcaThreeMf(result.mesh,title,{filaments:result.filaments,faceFilamentIds:result.faceFilamentIds,facePaintCodes:result.facePaintCodes});
+      self.postMessage({result,blob,exportIssue});return;
+    }
     if(event.data.perPart){
       const result=assignPhysicalParts(await gradientPartCatalog(text,mesh),event.data.perPart,options.filaments);
       const exportIssue=result.exportIssue;

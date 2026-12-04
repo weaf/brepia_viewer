@@ -1,8 +1,11 @@
 import {Group} from 'three';
 import {buildColoredGroupFromOff} from '../../utils/coloredOffMesh';
 import type {PhysicalAssignment} from './physicalRings';
+import {buildHierarchicalRingsPreview} from './hierarchicalPaint/preview';
+import type {HierarchicalRingsAssignment} from './hierarchicalPaint/rings';
 /** Same triangles and identities as export. No interpolated/estimated RGBs. */
-export function buildPhysicalPreview(result: PhysicalAssignment): Group {
+export function buildPhysicalPreview(result: PhysicalAssignment|HierarchicalRingsAssignment): Group {
+  if('facePaintCodes' in result)return buildHierarchicalRingsPreview(result);
   const group=new Group();
   for(const filament of result.filaments){
     const faces=result.mesh.faces.filter((_,i)=>result.faceFilamentIds[i]===filament.id&&!result.originalFaceMask?.[i]);

@@ -9,7 +9,7 @@ type Vec = [number, number, number];
 export type PhysicalRingsOptions = {
   filaments: PhysicalFilament[]; stops: FilamentStop[]; steps: number;
   kind: 'linear' | 'radial' | 'circular'; pattern: 'rings' | 'lines' | 'dither';
-  radialMetric?: 'spherical' | 'cylindrical'; axis?: Vec; mode: 'smooth' | 'step'; centerOffset: Vec; reverse: boolean; profile: PrintProfile; minimumBandWidthFactor?: BandWidthFactor;
+  radialMetric?: 'spherical' | 'cylindrical'; axis?: Vec; mode: 'smooth' | 'step'; centerOffset: Vec; reverse: boolean; profile: PrintProfile; minimumBandWidthFactor?: BandWidthFactor; preciseRings?: boolean;
 };
 export type PhysicalBand = {lo: number; hi: number; filamentId: string; zone: number};
 export type PhysicalAssignment = {
