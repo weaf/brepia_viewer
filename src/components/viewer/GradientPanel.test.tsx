@@ -51,6 +51,15 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('minimumBandWidthFactor');expect(tree.some(n=>n.props['aria-label']==='Minimum band factor')).toBe(false);
   change('Physical pattern','dither');change('Gradient transition','step');vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('minimumBandWidthFactor');
  });
+ it('opts into precise Rings only for whole-model Rings and retains the explicit choice',()=>{
+  open();change('Gradient type','radial');change('Gradient preview','physical');change('Physical pattern','rings');vi.advanceTimersByTime(125);
+  expect(get('Ring precision').props.value).toBe('standard');expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
+  change('Ring precision','high');vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)?.options).toMatchObject({preciseRings:true,pattern:'rings'});
+  change('Physical pattern','dither');vi.advanceTimersByTime(125);expect(tree.some(n=>n.props['aria-label']==='Ring precision')).toBe(false);expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
+  change('Physical pattern','rings');vi.advanceTimersByTime(125);expect(get('Ring precision').props.value).toBe('high');expect(latestExport().messages.at(-1)?.options).toMatchObject({preciseRings:true});
+  change('Gradient preview','ideal');button('Prepare physical 3MF').props.onClick();render();expect(latestExport().messages.at(-1)?.options).toMatchObject({preciseRings:true});
+  change('Ring precision','standard');change('Gradient preview','physical');vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
+ });
  it('allows clearing and typing 15 without clamping intermediate text to 2',()=>{
    open();change('Gradient type','radial');change('Gradient preview','physical');change('Physical pattern','rings');vi.advanceTimersByTime(125);
    const requestCount=()=>workers.flatMap(w=>w.messages).filter(m=>m.options).length;

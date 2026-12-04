@@ -11,6 +11,12 @@ describe('versioned model gradient settings',()=>{
   raw.configs.whole.count=4;expect(saved.configs.whole.count).toBe(8);
  });
  it.each([null,{},'broken', {...settings(),version:2},{...settings(),modelId:'other'},{...settings(),sourceKey:'bad'}, {...settings(),filaments:[defaultFilaments[0],defaultFilaments[0]]}, {...settings(),filaments:[{id:'f1',color:'red'},defaultFilaments[1]]},{...settings(),configs:{whole:{...initialConfig,axis:[0,0,0]}}},{...settings(),configs:{whole:{...initialConfig,count:Infinity}}},{...settings(),configs:{whole:{...initialConfig,anchors:[{position:0,filamentId:'missing'},{position:1,filamentId:'f2'}]}}},{...settings(),assigned:['stale:0']},{...settings(),unassigned:{[id+'/uncolored']:'missing'}},{...settings(),profile:{nozzle:0,lineWidth:.42,layerHeight:.2}}])('rejects corrupt/unsupported record %#',raw=>expect(validateGradientSettings(raw,'model-a')).toBeNull());
+ it('persists the optional whole-model high precision choice without migrating legacy configs',()=>{
+  const old=settings();expect(validateGradientSettings(old,'model-a')).toEqual(old);
+  const v=settings();v.configs.whole.preciseRings=true;expect(validateGradientSettings(v,'model-a')).toEqual(v);
+  v.configs[id].preciseRings=true;expect(validateGradientSettings(v,'model-a')).toBeNull();
+  delete v.configs[id].preciseRings;expect(validateGradientSettings({...v,configs:{...v.configs,whole:{...v.configs.whole,preciseRings:'true'}}},'model-a')).toBeNull();
+ });
  it('restores only catalog-owned parts and original colors; changed geometry keeps only whole config',()=>{
   const saved=settings();const catalog={sourceKey:key,parts:[{id,originalColors:['uncolored']}]} as PartCatalog;
   expect(matchingGradientParts(saved,catalog)).toMatchObject({assigned:[id],scope:'part',selectedPart:id,unassigned:{[id+'/uncolored']:'f2'}});

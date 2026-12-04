@@ -1,4 +1,5 @@
 import { zipSync } from 'fflate';
+import {decodePaint,type PaintTree} from '../lib/gradient/hierarchicalPaint/paintTree';
 import { parseColoredOff, type ParsedOff } from './offParser';
 
 /**
@@ -83,6 +84,7 @@ export function exportColoredOffAsOrcaThreeMf(offText: string, title: string): B
 export type PhysicalPaintMapping = {
   filaments: { id: string; color: string }[];
   faceFilamentIds: string[];
+  facePaintCodes?: string[];
 };
 export function physicalPaintExportIssue(filaments: PhysicalPaintMapping['filaments']): string | null {
   if (filaments.length > MAX_SLICER_PAINT_FILAMENTS) return 'Physical export supports at most 16 paint slots; all configured filament identities must be retained. Reduce selected physical filaments explicitly; no target-color fallback is generated.';
@@ -93,6 +95,24 @@ export function exportPhysicalMeshAsOrcaThreeMf(mesh: ParsedOff, title: string, 
   const issue = physicalPaintExportIssue(mapping.filaments);
   if (issue) throw new Error(issue);
   if (mapping.faceFilamentIds.length !== mesh.faces.length) throw new Error('Physical face identity count does not match geometry.');
+  if(mapping.facePaintCodes){
+    if(mapping.facePaintCodes.length!==mesh.faces.length)throw Error('Physical paint code count does not match geometry.');
+    const slots=new Map(mapping.filaments.map((f,i)=>[f.id,i+1]));
+    let chars=0;
+    for(let i=0;i<mapping.facePaintCodes.length;i++){
+      const code=mapping.facePaintCodes[i];
+      if(typeof code!=='string'||(chars+=code.length)>4_000_000)throw Error('Physical paint code budget exceeded.');
+      const stack:PaintTree[]=[decodePaint(code)];let found=false;
+      while(stack.length){
+        const t=stack.pop()!;
+        if('state' in t){
+          if(t.state<1||t.state>mapping.filaments.length)throw Error('Invalid physical paint slot.');
+          if(t.state===slots.get(mapping.faceFilamentIds[i]))found=true;
+        }else stack.push(...t.children);
+      }
+      if(!found)throw Error('Representative filament does not occur in paint tree.');
+    }
+  }
   return exportParsedMesh(mesh, title, mapping);
 }
 function exportParsedMesh(parsed: ParsedOff, title: string, physical?: PhysicalPaintMapping): Blob {
@@ -149,7 +169,7 @@ function exportParsedMesh(parsed: ParsedOff, title: string, physical?: PhysicalP
       ? ` pid="2" p1="${slot - 1}" p2="${slot - 1}" p3="${slot - 1}"`
       : '';
     const paintColor = hasSlicerPainting && (physical || color !== null)
-      ? ` paint_color="${paintCode(slot)}"`
+      ? ` paint_color="${physical?.facePaintCodes?.[index]??paintCode(slot)}"`
       : '';
     return `<triangle v1="${v1}" v2="${v2}" v3="${v3}"${standardColor}${paintColor}/>`;
   }).join('');
