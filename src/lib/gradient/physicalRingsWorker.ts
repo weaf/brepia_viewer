@@ -6,6 +6,7 @@ import {assignPhysicalRings, type PhysicalRingsOptions} from './physicalRings';
 import {assignHierarchicalRings} from './hierarchicalPaint/rings';
 import {assignPhysicalDither} from './physicalDither';
 import {assignPhysicalLines} from './physicalLines';
+import {validFadeSettings} from './fadeBandPlan';
 import {exportPhysicalMeshAsOrcaThreeMf,physicalPaintExportIssue} from '../../utils/orcaThreeMfExport';
 self.onmessage=async(event:MessageEvent<{source:Blob;physicalStl?:Blob|null;options:PhysicalRingsOptions;title:string;perPart?:PartRequest;catalogOnly?:boolean}>)=>{
   try{
@@ -16,8 +17,9 @@ self.onmessage=async(event:MessageEvent<{source:Blob;physicalStl?:Blob|null;opti
     const mesh=await physicalSourceMesh(source,event.data.physicalStl);
     if(event.data.physicalStl!==undefined)assertEmbeddedSurface(closedSurface(mesh).mesh);
     if(options.preciseRings!==undefined&&typeof options.preciseRings!=='boolean')throw Error('Invalid Rings precision option.');
-    if(event.data.perPart&&(options.preciseRings||options.ringSpacing!==undefined||options.ringRange!==undefined||Object.values(event.data.perPart.assignments).some(o=>o.preciseRings||o.ringSpacing!==undefined||o.ringRange!==undefined)))throw Error('High precision Rings is available for whole model only.');
-    if((options.ringSpacing!==undefined||options.ringRange!==undefined)&&!options.preciseRings)throw Error('Progressive Rings requires high precision Rings.');
+    if(event.data.perPart&&(options.preciseRings||options.ringSpacing!==undefined||options.ringRange!==undefined||options.fadeSettings!==undefined||Object.values(event.data.perPart.assignments).some(o=>o.preciseRings||o.ringSpacing!==undefined||o.ringRange!==undefined||o.fadeSettings!==undefined)))throw Error('High precision Rings is available for whole model only.');
+    if(options.fadeSettings!==undefined&&(!validFadeSettings(options.fadeSettings)||options.mode!=='smooth'||!(options.pattern==='lines'&&options.kind==='linear'&&!options.preciseRings&&options.ringSpacing===undefined||options.pattern==='rings'&&options.kind==='radial'&&options.preciseRings===true&&options.ringSpacing==='progressive')))throw Error('Fade requires whole-model Smooth Rings or Lines.');
+    if((options.ringSpacing!==undefined||options.ringRange!==undefined)&&!options.preciseRings&&!(options.pattern==='lines'&&options.fadeSettings&&options.ringSpacing===undefined))throw Error('Progressive Rings requires high precision Rings.');
     if(options.preciseRings){
       const result=assignHierarchicalRings(mesh,options);
       const exportIssue=physicalPaintExportIssue(result.filaments);

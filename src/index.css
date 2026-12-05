@@ -1055,5 +1055,6 @@ input::placeholder {
   .gradient-controls :disabled { @apply cursor-not-allowed opacity-50; }
   .gradient-controls summary { @apply min-h-10; }
   .gradient-controls label.gradient-range-row { @apply grid w-full grid-cols-[2.4rem_minmax(0,1fr)_3rem] items-center gap-2; }
+  .gradient-controls [data-testid="gradient-fade-controls"] label.gradient-range-row { @apply grid-cols-[5.5rem_minmax(0,1fr)_3rem]; }
   .gradient-controls input[type="range"] { @apply w-full min-w-0 cursor-pointer border-0 bg-transparent px-0 accent-adam-blue; }
 }

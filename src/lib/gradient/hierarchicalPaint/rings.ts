@@ -5,13 +5,14 @@ import {occupiedRadialArea} from '../radialAdaptive';
 import {smoothField} from '../smoothField';
 import {radialRange,type Band} from './radial';
 import {progressiveRingBands,validRingRange} from '../progressiveRingBands';
+import {fadeBandPlan,validFadeSettings} from '../fadeBandPlan';
 import {adaptiveRadialPainter} from './adaptiveRadialPaint';
 import {encodePaint,visitPaint,type Tri} from './paintTree';
 
 export type HierarchicalRingsAssignment={
  mesh:ParsedOff; filaments:PhysicalFilament[]; recipes:MixRecipe[]; bands:PhysicalBand[];
  faceFilamentIds:string[]; facePaintCodes:string[]; leafCounts:number[];
- warnings:string[]; minimumNominalWidth:number; paintTolerance:number;
+ warnings:string[]; minimumNominalWidth:number; paintTolerance:number; fadeLineCount?:number;
  stats:{leaves:number;chars:number;visitedNodes:number;maxDepth:number;maxRadialExcursion:number};
 };
 const NODE_BUDGET=4_000_000,LEAF_BUDGET=1_500_000,CHAR_BUDGET=4_000_000;
@@ -31,16 +32,21 @@ export function assignHierarchicalRings(input:ParsedOff,options:PhysicalRingsOpt
  if(options.ringSpacing!==undefined&&options.ringSpacing!=='progressive')throw Error('Rings: invalid progressive spacing mode.');
  if(options.ringRange!==undefined&&(options.ringSpacing!=='progressive'||!validRingRange(options.ringRange)))throw Error('Rings: invalid range; progressive spacing is required.');
  const ordered=reverse?stops.slice().reverse().map(s=>({...s,position:1-s.position})):stops;
- const recipes=filamentRecipes(filaments,ordered,steps);
+ if(options.fadeSettings!==undefined&&(options.ringSpacing!=='progressive'||!validFadeSettings(options.fadeSettings)))throw Error('Rings: invalid Fade settings.');
+ const recipes=filamentRecipes(filaments,ordered,options.fadeSettings?ordered.length:steps);
  if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops at 0 and 100%.');
  const {mesh,lo,hi}=flatMesh(input);
  const center:[number,number,number]=[(lo[0]+hi[0])/2+centerOffset[0],(lo[1]+hi[1])/2+centerOffset[1],0];
  if(center.some(v=>!Number.isFinite(v)))throw Error('Invalid radial center.');
  const projected={vertices:mesh.vertices.map(v=>[v[0],v[1],0] as [number,number,number]),faces:mesh.faces.filter(f=>f.vertices.every(i=>mesh.vertices[i][2]===hi[2]))};
  const field=smoothField(projected,'radial',[0,0,1],center,0,[],false);
- const minimumNominalWidth=2*Math.max(profile.nozzle,profile.lineWidth);
+ const minimumNominalWidth=options.fadeSettings?profile.lineWidth*options.fadeSettings.thickness:2*Math.max(profile.nozzle,profile.lineWidth);
+ let fadeLineCount:number|undefined;
  const bands:PhysicalBand[]=[],warnings:string[]=[];
- if(options.ringSpacing==='progressive'){
+ if(options.fadeSettings){
+  const plan=fadeBandPlan(field.lo,field.lo+field.span,ordered,profile.lineWidth,options.fadeSettings,options.ringRange);
+  bands.push(...plan.bands);warnings.push(...plan.warnings);fadeLineCount=plan.cycles.length;
+ }else if(options.ringSpacing==='progressive'){
   const plan=progressiveRingBands(field.lo,field.lo+field.span,ordered,recipes,minimumNominalWidth,options.ringRange);
   bands.push(...plan.bands);warnings.push(...plan.warnings);
  }else{
@@ -87,5 +93,5 @@ export function assignHierarchicalRings(input:ParsedOff,options:PhysicalRingsOpt
   faceFilamentIds.push(filaments[primary].id);facePaintCodes.push(code);
  }
  for(const s of ordered)if(!leafCounts[slots.get(s.filamentId)!-1])throw Error('A physical stop filament has no paint leaves; no export.');
- return {mesh,filaments:filaments.map(f=>({...f})),recipes,bands,faceFilamentIds,facePaintCodes,leafCounts,warnings,minimumNominalWidth,paintTolerance,stats:{leaves,chars,visitedNodes:NODE_BUDGET-budget.remaining,maxDepth,maxRadialExcursion}};
+ return {mesh,filaments:filaments.map(f=>({...f})),recipes,bands,faceFilamentIds,facePaintCodes,leafCounts,warnings,minimumNominalWidth,paintTolerance,...(fadeLineCount!==undefined?{fadeLineCount}:{}),stats:{leaves,chars,visitedNodes:NODE_BUDGET-budget.remaining,maxDepth,maxRadialExcursion}};
 }

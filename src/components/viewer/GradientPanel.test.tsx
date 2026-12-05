@@ -40,7 +40,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
  beforeEach(()=>{vi.useFakeTimers();workers.length=0;active=false;modelId=undefined;physicalStl=undefined;source=new Blob();vi.stubGlobal('Worker',class {onmessage=null;onerror=null;messages:Record<string,unknown>[]=[];constructor(){workers.push(this);}postMessage(m:Record<string,unknown>){this.messages.push(m);}terminate=vi.fn();});hooks.values=[];hooks.deps=[];hooks.cleanups=[];pickedPoints=null;cancel.mockClear();start.mockClear();preview.mockClear();render();expect(get('Gradient preview').props.value).toBe('physical');change('Gradient preview','ideal');});
  afterEach(()=>{for(const clean of hooks.cleanups)clean?.();vi.clearAllTimers();vi.useRealTimers();vi.restoreAllMocks();});
  const mountModel=(id:string,visible:boolean)=>{for(const clean of hooks.cleanups)clean?.();hooks.values=[];hooks.deps=[];hooks.cleanups=[];workers.length=0;modelId=id;active=visible;render();};
- const savedRecord=()=>{const sourceKey='a'.repeat(64);return {version:1,modelId:'model-a',sourceKey,configs:{whole:{...initialConfig,pattern:'rings',count:13}},filaments:defaultFilaments,assigned:[],unassigned:{},scope:'whole',selectedPart:sourceKey+':0',previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}};};
+ const savedRecord=()=>{const sourceKey='a'.repeat(64);return {version:2,modelId:'model-a',sourceKey,configs:{whole:{...initialConfig,pattern:'rings',count:13}},filaments:defaultFilaments,assigned:[],unassigned:{},scope:'whole',selectedPart:sourceKey+':0',previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}};};
  it('routes factor only to Stepped Bands, retains it on presets/Restore and omits it from old requests',()=>{
   open();change('Gradient preview','physical');change('Physical pattern','lines');change('Gradient transition','step');
   expect(get('Minimum band factor').props.value).toBe(1);change('Minimum band factor','0.75');vi.advanceTimersByTime(125);
@@ -78,7 +78,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('ringSpacing');expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('ringRange');expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
   expect(tree.some(n=>n.props['aria-label']==='Gradient start')).toBe(false);
   get('Lines pattern').props.onClick();render();vi.advanceTimersByTime(125);
-  expect(latestExport().messages.at(-1)).toMatchObject({options:{kind:'linear',pattern:'lines',mode:'smooth'}});expect(get('Lines pattern').props['aria-pressed']).toBe(true);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{kind:'linear',pattern:'lines',mode:'smooth',fadeSettings:{thickness:1,fade:100},ringRange:{start:0,end:1}}});expect(get('Lines pattern').props['aria-pressed']).toBe(true);
   get('Dither pattern').props.onClick();render();vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)).toMatchObject({options:{pattern:'dither',kind:'linear'}});
  });
  it('retains explicit progressive options through saved hydration and Restore, and blocks incompatible edits',async()=>{
@@ -91,6 +91,16 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   button('Apply gradient').props.onClick();render();change('Radial distance','spherical');vi.advanceTimersByTime(125);
   expect(tree.some(n=>n.props['data-testid']==='radial-pattern-recovery')).toBe(true);expect(button('Prepare physical 3MF').props.disabled).toBe(true);
   get('Rings pattern').props.onClick();render();vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)).toMatchObject({options:{ringSpacing:'progressive',ringRange:{start:.15,end:.9},radialMetric:undefined}});
+ });
+ it('shares thickness and Fade between the main pattern tiles and disables manual steps',()=>{
+  open();get('Rings pattern').props.onClick();render();change('Line thickness','2');change('Fade','500');change('Gradient start','10');vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{fadeSettings:{thickness:2,fade:500},steps:2,ringRange:{start:.1,end:1},preciseRings:true}});
+  expect(tree.some(n=>n.props['aria-label']==='Gradient steps')).toBe(false);
+  get('Lines pattern').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{pattern:'lines',fadeSettings:{thickness:2,fade:500},ringRange:{start:.1,end:1}}});
+  expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
+  get('Dither pattern').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('fadeSettings');expect(tree.some(n=>n.props['aria-label']==='Fade')).toBe(false);expect(get('Gradient steps')).toBeDefined();
  });
  it('keeps new progressive options out of per-part requests',()=>{
   loadCatalog();open();change('Gradient scope','part');get('Rings pattern').props.onClick();render();button('Assign selected gradient').props.onClick();render();vi.advanceTimersByTime(125);

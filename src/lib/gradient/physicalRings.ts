@@ -5,18 +5,19 @@ import {smoothField} from './smoothField';
 import type {PrintProfile} from './printResolution';
 import type {BandWidthFactor} from './bandWidthFactor';
 import type {RingRange} from './progressiveRingBands';
+import type {FadeSettings} from './fadeBandPlan';
 
 type Vec = [number, number, number];
 export type PhysicalRingsOptions = {
   filaments: PhysicalFilament[]; stops: FilamentStop[]; steps: number;
   kind: 'linear' | 'radial' | 'circular'; pattern: 'rings' | 'lines' | 'dither';
-  radialMetric?: 'spherical' | 'cylindrical'; axis?: Vec; mode: 'smooth' | 'step'; centerOffset: Vec; reverse: boolean; profile: PrintProfile; minimumBandWidthFactor?: BandWidthFactor; preciseRings?: boolean; ringSpacing?: 'progressive'; ringRange?: RingRange;
+  radialMetric?: 'spherical' | 'cylindrical'; axis?: Vec; mode: 'smooth' | 'step'; centerOffset: Vec; reverse: boolean; profile: PrintProfile; minimumBandWidthFactor?: BandWidthFactor; preciseRings?: boolean; ringSpacing?: 'progressive'; ringRange?: RingRange; fadeSettings?: FadeSettings;
 };
 export type PhysicalBand = {lo: number; hi: number; filamentId: string; zone: number};
 export type PhysicalAssignment = {
   mesh: ParsedOff; faceFilamentIds: string[]; originalFaceMask?: boolean[]; filaments: PhysicalFilament[];
   recipes: MixRecipe[]; bands: PhysicalBand[]; warnings: string[];
-  minimumNominalWidth: number; maxEdge: number;
+  minimumNominalWidth: number; maxEdge: number; fadeLineCount?:number;
 };
 const cross = (a: Vec, b: Vec, c: Vec): Vec => {
   const u=b.map((x,i)=>x-a[i]), v=c.map((x,i)=>x-a[i]);

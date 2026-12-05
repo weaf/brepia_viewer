@@ -2,7 +2,7 @@ import {gradientPartCatalog,idealGradientParts,type PartRequest} from '../lib/gr
 import type {PhysicalFilament} from '../lib/gradient/filamentRecipes';
 import {smoothField} from "../lib/gradient/smoothField";
 import {physicalSourceMesh} from '../lib/gradient/precisionTransport';
-import {progressiveRingIdealField} from '../lib/gradient/progressiveRingIdeal';
+import {progressiveRingIdealField,progressiveLinearIdealField} from '../lib/gradient/progressiveRingIdeal';
 import type {RingRange} from '../lib/gradient/progressiveRingBands';
 import {parseColoredOff} from "../lib/gradient/offParser";
 import {radialGradient,circularGradient} from "../lib/gradient/gradientNonlinearPrototype";
@@ -16,9 +16,9 @@ self.onmessage = async (event: MessageEvent<{source:Blob; physicalStl?:Blob|null
  const {source,radialMetric,axis,kind,centerOffset,rotation,reverse,stops,count,mode,title,exportFile}=event.data;
  if(source.size>24*1024*1024) throw Error("Gradient input exceeds 24 MiB safety budget; original preview is unchanged.");
  if(event.data.ringRange!==undefined){
-  if(exportFile||event.data.perPart||kind!=='radial'||mode!=='smooth'||radialMetric!==undefined)throw Error('Progressive Rings reference requires whole-model Legacy Radial Smooth.');
+  if(exportFile||event.data.perPart||(kind!=='radial'&&kind!=='linear')||mode!=='smooth'||kind==='radial'&&radialMetric!==undefined)throw Error('Progressive reference requires whole-model Smooth Rings or Lines.');
   const mesh=await physicalSourceMesh(source,event.data.physicalStl);
-  const result=progressiveRingIdealField(mesh,centerOffset,stops,reverse,event.data.ringRange);
+  const result=kind==='linear'?progressiveLinearIdealField(mesh,axis,stops,reverse,event.data.ringRange):progressiveRingIdealField(mesh,centerOffset,stops,reverse,event.data.ringRange);
   self.postMessage({mesh:result.mesh,smooth:result.field});return;
  }
  if(event.data.perPart){if(exportFile)throw Error('Use physical export for combined per-part gradients.');self.postMessage({parts:idealGradientParts(await gradientPartCatalog(await source.text()),event.data.perPart,event.data.filaments!)});return;}
