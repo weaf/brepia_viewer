@@ -4,12 +4,13 @@ import {occupiedRadialArea,refineRadialBoundaries} from './radialAdaptive';
 import {smoothField} from './smoothField';
 import type {PrintProfile} from './printResolution';
 import type {BandWidthFactor} from './bandWidthFactor';
+import type {RingRange} from './progressiveRingBands';
 
 type Vec = [number, number, number];
 export type PhysicalRingsOptions = {
   filaments: PhysicalFilament[]; stops: FilamentStop[]; steps: number;
   kind: 'linear' | 'radial' | 'circular'; pattern: 'rings' | 'lines' | 'dither';
-  radialMetric?: 'spherical' | 'cylindrical'; axis?: Vec; mode: 'smooth' | 'step'; centerOffset: Vec; reverse: boolean; profile: PrintProfile; minimumBandWidthFactor?: BandWidthFactor; preciseRings?: boolean;
+  radialMetric?: 'spherical' | 'cylindrical'; axis?: Vec; mode: 'smooth' | 'step'; centerOffset: Vec; reverse: boolean; profile: PrintProfile; minimumBandWidthFactor?: BandWidthFactor; preciseRings?: boolean; ringSpacing?: 'progressive'; ringRange?: RingRange;
 };
 export type PhysicalBand = {lo: number; hi: number; filamentId: string; zone: number};
 export type PhysicalAssignment = {

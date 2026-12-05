@@ -56,6 +56,30 @@ describe('Hierarchical Rings candidate',()=>{
   expect(result.minimumNominalWidth).toBe(.84);
   await archiveAndPreview(result,base);
  },30000);
+ it('uses the same high precision paint and archive for a progressive partial range',async()=>{
+  const base=fixture(),before=JSON.stringify(base);
+  const result=assignHierarchicalRings(base,{...options,steps:9,preciseRings:true,ringSpacing:'progressive',ringRange:{start:.1,end:.9}});
+  expect(JSON.stringify(base)).toBe(before);
+  expect(result.stats.maxRadialExcursion).toBeLessThanOrEqual(.05+1e-8);
+  expect(result.leafCounts.every(n=>n>0)).toBe(true);
+  expect(result.filaments).toHaveLength(2);expect(result.recipes).toHaveLength(9);
+  expect(result.bands[0].filamentId).toBe('f1');expect(result.bands.at(-1)!.filamentId).toBe('f2');
+  await archiveAndPreview(result,base);
+ },30000);
+ it('rejects an invalid progressive range or a range without progressive mode',()=>{
+  expect(()=>assignHierarchicalRings(fixture(),{...options,ringSpacing:'progressive',ringRange:{start:.7,end:.2}})).toThrow(/invalid/);
+  expect(()=>assignHierarchicalRings(fixture(),{...options,ringRange:{start:.1,end:.9}})).toThrow(/progressive/);
+ });
+ it.runIf(Boolean(process.env.G55_OFF&&process.env.G55_STL&&process.env.G55_EVIDENCE))('exports progressive Rings for the retained exact 90mm snowflake',async()=>{
+  const e=process.env.G55_EVIDENCE!,base=correspondingPhysicalOff(readFileSync(process.env.G55_OFF!,'utf8'),readFileSync(process.env.G55_STL!,'utf8'));
+  const started=performance.now();
+  const result=assignHierarchicalRings(base,{...options,steps:15,preciseRings:true,ringSpacing:'progressive',ringRange:{start:0,end:1}});
+  const bytes=await archiveAndPreview(result,base);
+  writeFileSync(e+'/snowflake-progressive-rings.3mf',bytes);
+  const report={inputFaces:base.faces.length,exportFaces:result.mesh.faces.length,inputVertices:base.vertices.length,exportVertices:result.mesh.vertices.length,spools:result.filaments.length,recipes:result.recipes.length,bands:result.bands,minimumNominalWidth:result.minimumNominalWidth,leafCounts:result.leafCounts,archiveBytes:bytes.length,totalSeconds:(performance.now()-started)/1000,stats:result.stats,warnings:result.warnings,baseGeometryExact:true,archiveAndPreviewExact:true};
+  writeFileSync(e+'/progressive-native-result.json',JSON.stringify(report,null,2));
+  console.log('G55_NATIVE_GEOMETRY',JSON.stringify({...report,bands:report.bands.length}));
+ },180000);
  it('rejects invalid format, unsupported tolerances and overly narrow zones',()=>{
   expect(()=>assignHierarchicalRings(fixture(),{...options,kind:'linear'})).toThrow();
   expect(()=>assignHierarchicalRings(fixture(),options,.01)).toThrow();

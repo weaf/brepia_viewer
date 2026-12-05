@@ -15,11 +15,13 @@ import {filamentRecipes,type FilamentStop} from "@/lib/gradient/filamentRecipes"
 import {nozzlePresets,matchingNozzlePreset,withNozzlePreset} from '@/lib/gradient/printProfilePresets';
 import {bandWidthFactors,steppedBandSettings,type BandWidthFactor} from '@/lib/gradient/bandWidthFactor';
 import {physicalPatternIssue} from '@/lib/gradient/physicalPatternSupport';
+import {validRingRange,type RingRange} from '@/lib/gradient/progressiveRingBands';
 import {assessPrintResolution} from "@/lib/gradient/printResolution";
 import {Group} from "three";
 import {buildColoredGroupFromOff,disposeColoredGroup} from "@/utils/coloredOffMesh";
 import type {ParsedOff} from "@/utils/offParser";
 type Vec=[number,number,number];
+const fullRingRange:RingRange={start:0,end:1};
 export function GradientPanel({modelId,active=false,source,physicalStl,onPreview,title,pickedPoints,onStartPick,onCancelPick }:{modelId?:string;active?:boolean;source:Blob|undefined;physicalStl?:Blob|null;onPreview:(group:Group|null)=>void;title:string;pickedPoints:Vec[]|null;onStartPick:(bounds?:{lo:Vec;hi:Vec})=>void;onCancelPick:()=>void}){
  const [storageLoaded,setStorageLoaded]=useState(!modelId);
  const [editingStarted,setEditingStarted]=useState(false);
@@ -93,9 +95,43 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
 
  const [previewMode,setPreviewMode]=useState<"ideal"|"physical">("physical");
  useEffect(()=>()=>{replacePreview(null);},[persistenceReady,source,physicalStl,enabled,previewMode,scope,replacePreview]);
- const [pattern,setPattern]=configState('pattern');
- const [preciseRings,setPreciseRings]=configState('preciseRings');
+ const pattern=config.pattern;
+ const preciseRings=config.preciseRings;
+ const updateConfig=(fn:(before:Config)=>Partial<Config>)=>setConfigs(old=>{
+  const before=old[configKey]??freshConfig;
+  return {...old,[configKey]:{...before,...fn(before)}};
+ });
+ // Advanced choices retain legacy behavior. Explicitly choosing another pattern
+ // leaves progressive mode; hydration never invokes any of these handlers.
+ const setPattern=(next:Config['pattern'])=>updateConfig(()=>next==='rings'?{pattern:next}:{pattern:next,ringSpacing:undefined,ringRange:undefined});
+ const progressivePatch=(before:Config):Partial<Config>=>({pattern:'rings',kind:'radial',radialMetric:'legacy',mode:'smooth',centerOffset:[before.centerOffset[0],before.centerOffset[1],0],preciseRings:true,ringSpacing:'progressive',ringRange:before.ringRange??fullRingRange});
+ const selectPattern=(next:Config['pattern'])=>{
+  cancelPick();
+  updateConfig(before=>{
+   if(next==='rings')return scope==='whole'?progressivePatch(before):{pattern:next,kind:'radial',radialMetric:'legacy',mode:'smooth',centerOffset:[before.centerOffset[0],before.centerOffset[1],0],preciseRings:undefined,ringSpacing:undefined,ringRange:undefined};
+   if(next==='lines')return {pattern:next,kind:'linear',mode:'smooth',axis:before.axis[2]===0&&Math.hypot(before.axis[0],before.axis[1])>0?before.axis:[1,0,0],centerOffset:[before.centerOffset[0],before.centerOffset[1],0],ringSpacing:undefined,ringRange:undefined};
+   return {pattern:next,ringSpacing:undefined,ringRange:undefined};
+  });
+  setPreviewMode('physical');
+ };
+ const setRingPrecision=(next:string)=>{
+  cancelPick();
+  updateConfig(before=>next==='progressive'?progressivePatch(before):{preciseRings:next==='high'?true:undefined,ringSpacing:undefined,ringRange:undefined});
+ };
  const usePreciseRings=scope==='whole'&&pattern==='rings'&&preciseRings===true;
+ const useProgressiveRings=usePreciseRings&&config.ringSpacing==='progressive';
+ const progressiveRange=useProgressiveRings?(config.ringRange??fullRingRange):undefined;
+ const updateRange=(edge:keyof RingRange,value:string)=>{
+  const raw=Number(value)/100;
+  if(value===''||!Number.isFinite(raw))return;
+  const position=Math.max(0,Math.min(1,raw));
+  updateConfig(before=>{
+   const range=before.ringRange??fullRingRange;
+   const gap=Math.min(.001,(range.end-range.start)/2);
+   const next=edge==='start'?{start:Math.min(position,range.end-gap),end:range.end}:{start:range.start,end:Math.max(position,range.start+gap)};
+   return validRingRange(next)?{ringRange:next}:{};
+  });
+ };
  const [ditherPitch,setDitherPitch]=configState('ditherPitch');
  const [minimumBandWidthFactor,setMinimumBandWidthFactor]=configState('minimumBandWidthFactor');
  const steppedBands=kind==='linear'&&pattern==='lines'&&mode==='step'&&filaments.length===2&&Number.isFinite(axis[0])&&axis[0]!==0&&axis[1]===0&&axis[2]===0;
@@ -155,9 +191,10 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   const c=configs[id]??freshConfig;
   return [id,{...steppedBandSettings(c),filaments,stops:c.anchors,steps:Math.max(c.count,c.anchors.length),kind:c.kind,pattern:c.pattern,radialMetric:c.radialMetric==='legacy'?undefined:c.radialMetric,axis:c.kind==='radial'?c.radialAxis:c.axis,rotation:c.rotation,mode:c.mode,centerOffset:c.centerOffset,reverse:c.reverse,profile,ditherPitch:c.ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)}];
  })),unassigned}:undefined,[scope,catalog,assigned,configs,filaments,profile,unassigned,freshConfig]);
- const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),options:{...steppedBandSettings({kind,pattern,mode,minimumBandWidthFactor}),...(usePreciseRings?{preciseRings:true}:{}),filaments,stops:anchors,steps:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest,minimumBandWidthFactor,usePreciseRings]);
+ const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),options:{...steppedBandSettings({kind,pattern,mode,minimumBandWidthFactor}),...(usePreciseRings?{preciseRings:true}:{}),...(progressiveRange?{ringSpacing:'progressive' as const,ringRange:progressiveRange}:{}),filaments,stops:anchors,steps:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest,minimumBandWidthFactor,usePreciseRings,progressiveRange]);
  const liveRequest=useRef(physicalRequest);liveRequest.current=physicalRequest;
  const selectedPatternIssue=physicalPatternIssue(physicalRequest.options);
+ const patternOptions=(next:Config['pattern'])=>({...physicalRequest.options,pattern:next,...(next!=='rings'?{preciseRings:undefined,ringSpacing:undefined,ringRange:undefined}:{})});
  const physicalIssue=useMemo(()=>{
   if(partRequest){
    for(const [id,options] of Object.entries(partRequest.assignments)){
@@ -226,7 +263,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  },[pickedPoints]);
  useEffect(()=>{
   if(previewMode!=="ideal")return;
-  if(!persistenceReady||!source||!enabled||scope==='part'&&!partRequest){setPrintField(null);setPreviewStatus("");replacePreview(null);return;}
+  if(!persistenceReady||!source||!enabled||scope==='part'&&!partRequest||useProgressiveRings&&physicalIssue){setPrintField(null);setPreviewStatus("");replacePreview(null);return;}
   let worker:Worker;
   try{worker=new Worker(new URL("../../worker/gradientWorker.ts",import.meta.url),{type:"module"});}
   catch{setError("Gradient preview worker could not start.");setPreviewStatus("");replacePreview(null);return;}
@@ -235,7 +272,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   const fail=(message:string)=>{if(!current())return;active=false;clearTimeout(timeout);worker.terminate();setError(message);setPreviewStatus("");setPrintField(null);replacePreview(null);};
   setError("");setPrintField(null);setPreviewStatus(ownedPreview.current?"Calculating… Showing last valid preview.":"Calculating…");
   const timer=setTimeout(()=>{
-   try{worker.postMessage({source,...(partRequest?{perPart:partRequest,filaments}:{}),radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,kind,centerOffset,rotation,reverse,stops:stops.map(s=>({position:s.position,color:[parseInt(s.color.slice(1,3),16)/255,parseInt(s.color.slice(3,5),16)/255,parseInt(s.color.slice(5,7),16)/255,1]})),count:previewCount,mode,title,exportFile:false});}
+   try{worker.postMessage({source,...(progressiveRange?{ringRange:progressiveRange,...(physicalStl!==undefined?{physicalStl}:{})}:{}),...(partRequest?{perPart:partRequest,filaments}:{}),radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,kind,centerOffset,rotation,reverse,stops:stops.map(s=>({position:s.position,color:[parseInt(s.color.slice(1,3),16)/255,parseInt(s.color.slice(3,5),16)/255,parseInt(s.color.slice(5,7),16)/255,1]})),count:previewCount,mode,title,exportFile:false});}
    catch{fail("Gradient preview request failed.");}
   },120);
   const timeout=setTimeout(()=>fail("Gradient preview exceeded 60 seconds; reduce mesh size or steps."),60000);
@@ -252,7 +289,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   };
   worker.onerror=worker.onmessageerror=()=>fail("Gradient preview worker failed.");
   return()=>{active=false;clearTimeout(timer);clearTimeout(timeout);worker.terminate();};
- },[persistenceReady,source,axis,radialAxis,radialMetric,kind,centerOffset,rotation,reverse,stops,previewCount,mode,title,enabled,previewMode,onPreview,scope,partRequest,filaments,physicalRequest,replacePreview]);
+ },[persistenceReady,source,axis,radialAxis,radialMetric,kind,centerOffset,rotation,reverse,stops,previewCount,mode,title,enabled,previewMode,onPreview,scope,partRequest,filaments,physicalRequest,replacePreview,useProgressiveRings,progressiveRange,physicalIssue,physicalStl]);
  const exportJob=useRef<Worker|null>(null);
  const exportTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [readyExport,setReadyExport]=useState<{request:typeof physicalRequest;blob:Blob}|null>(null);
@@ -307,19 +344,71 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  const barRef=useRef<HTMLDivElement>(null);
  const exportRecipes=()=>{
   if(stepsDraftValue!==undefined)return;
-  const payload={format:"brepia-gradient-recipes-v1",...(partRequest?{scope:"per-part",perPart:partRequest}:{}),physicalFilaments:filaments,anchors,gradientSteps:recipes.length,recipes,kind,radialMetric,axis:kind==='radial'?radialAxis:axis,centerOffset,rotation,reverse,mode,profile,notice:"Illustrative proportions; not a slicer profile or verified physical mixing."};
+  const payload={format:"brepia-gradient-recipes-v1",...(partRequest?{scope:"per-part",perPart:partRequest}:{}),physicalFilaments:filaments,anchors,gradientSteps:recipes.length,recipes,kind,radialMetric,axis:kind==='radial'?radialAxis:axis,centerOffset,rotation,reverse,mode,profile,...(progressiveRange?{ringSpacing:'progressive',ringRange:progressiveRange}:{}),notice:"Illustrative proportions; not a slicer profile or verified physical mixing."};
   const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download=title+"-gradient-recipes.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
+ const displayStops=reverse?stops.slice().reverse().map(s=>({...s,position:1-s.position})):stops;
+ const range=progressiveRange??fullRingRange;
+ const colorStrip="linear-gradient(to right,"+displayStops.map(s=>s.color+" "+(range.start+(range.end-range.start)*s.position)*100+"%").join(",")+")";
+ const firstColor=displayStops[0].color,lastColor=displayStops.at(-1)!.color;
+ const colorAt=(position:number)=>displayStops.reduce((best,s)=>Math.abs(s.position-position)<Math.abs(best.position-position)?s:best).color;
+ const patternNames={rings:'Rings',lines:'Lines',dither:'Dither'} as const;
  return <section aria-label="Gradient controls" data-testid="gradient-panel" className="gradient-controls space-y-3 p-3 text-xs text-adam-text-primary">
  <fieldset disabled={!persistenceReady} className="min-w-0 space-y-3">
+ <div data-testid="gradient-colors" className="space-y-2">
+ <div className="flex items-center justify-between gap-2"><span className="font-medium">Colors</span><span className="text-adam-neutral-300">{filaments.length} filaments</span></div>
+ <div className="flex flex-wrap gap-2">{filaments.map((f,i)=><div key={f.id} className="flex items-center gap-1 rounded border px-1 py-1"><label>F{i+1} <input aria-label={"Filament "+(i+1)+" color"} type="color" className="h-10 w-12 cursor-pointer" value={f.color} onChange={e=>setFilaments(old=>old.map(x=>x.id===f.id?{...x,color:e.target.value}:x))}/></label><button type="button" aria-label={"Remove filament "+(i+1)} disabled={filaments.length<=2||anchors.some(a=>a.filamentId===f.id)||Object.values(configs).some(c=>c.anchors.some(a=>a.filamentId===f.id))||Object.values(unassigned).includes(f.id)} onClick={()=>setFilaments(old=>old.filter(x=>x.id!==f.id))}>×</button></div>)}</div>
+ <button type="button" className="rounded border px-2 py-1" disabled={filaments.length>=30} onClick={()=>{const id="f"+nextFilamentId.current++;setFilaments(old=>[...old,{id,color:"#ffffff"}]);}}>+ Filament</button>
+
+ <div aria-hidden="true" className="h-3 rounded-sm border border-white/10" style={{background:colorStrip}}/>
+ </div>
+ <div data-testid="gradient-pattern-tiles" className="space-y-2">
+ <div className="flex items-center justify-between gap-2"><span className="font-medium">Pattern</span>{scope==='part'&&<span className="text-adam-neutral-300">Part {(currentPart?.index??0)+1}</span>}</div>
+ <div className="grid min-w-0 grid-cols-3 gap-2">
+ {(['rings','lines','dither'] as const).map(next=><button type="button" key={next} aria-label={patternNames[next]+' pattern'} aria-pressed={pattern===next} onClick={()=>selectPattern(next)} className="flex min-w-0 flex-col items-center gap-1 px-1 py-2">
+ <svg viewBox="0 0 96 48" aria-hidden="true" focusable="false" className="h-10 w-full overflow-hidden rounded-sm">
+ <rect width="96" height="48" fill={lastColor}/>
+ {next==='rings'?<>{[26,19,13,8,4].map((r,i)=><circle key={r} cx="48" cy="24" r={r} fill="none" stroke={colorAt(i/6)} strokeWidth={2+i*.9}/>)}<circle cx="48" cy="24" r="2" fill={firstColor}/></>:next==='lines'?<>{Array.from({length:9},(_,i)=><rect key={i} x={i*11} y="0" width={Math.max(1,9-i)} height="48" fill={colorAt(i/9)}/>)}</>:<>{Array.from({length:72},(_,i)=>{const x=i%12,y=Math.floor(i/12),density=1-x/11;return <rect key={i} x={x*8} y={y*8} width="8" height="8" fill={((x*7+y*13)%17)/17<density?colorAt(x/18):lastColor}/>;})}</>}
+ </svg>
+ <span className="max-w-full truncate">{patternNames[next]}</span>
+ </button>)}
+ </div>
+ {pattern==='rings'&&<p className="text-adam-neutral-300">{useProgressiveRings?'Progressive · High precision':usePreciseRings?'High precision · Legacy':'Standard precision'}</p>}
+ </div>
+ {progressiveRange&&<div data-testid="gradient-ring-range" className="space-y-1">
+ <div className="flex items-center justify-between gap-2"><span className="font-medium">Gradient range</span><span className="tabular-nums">{Number((range.start*100).toFixed(1))}% – {Number((range.end*100).toFixed(1))}%</span></div>
+ {(['start','end'] as const).map(edge=><label key={edge} className="gradient-range-row"><span>{edge==='start'?'Start':'End'}</span><input aria-label={edge==='start'?'Gradient start':'Gradient end'} type="range" min="0" max="100" step="0.1" value={range[edge]*100} onChange={e=>updateRange(edge,e.target.value)}/><output className="w-12 text-right tabular-nums">{Number((range[edge]*100).toFixed(1))}%</output></label>)}
+ </div>}
+ <div className="flex flex-wrap gap-2"><button className="rounded border px-2 py-1" type="button" disabled={!source} onClick={()=>{cancelPick();setEnabled(v=>!v);}}>{enabled?"Restore original":"Apply gradient"}</button>
+ <button className="rounded border px-2 py-1" type="button" aria-pressed={reverse} onClick={()=>setReverse(v=>!v)}>Reverse</button>
+ </div>
+
+ {previewMode==='ideal'&&<p className="text-adam-neutral-300">Ideal reference · export uses the physical pattern.</p>}
  {error&&<p role="alert" className="text-red-400">{error}</p>}
+  {storageNotice&&<p role="status">{storageNotice}</p>}
+ {sourceNotice&&<p role="status">{sourceNotice}</p>}
+
  {downloadStatus&&<p role="status" aria-live="polite">{downloadStatus}</p>}
  {enabled&&<p role="status" aria-live="polite" data-testid="gradient-preview-status">{previewStatus}</p>}
+ <div className="space-y-1" data-testid="physical-gradient-status" aria-live="polite">
+ {shownPatternIssue&&<div data-testid="physical-pattern-recovery">
+ <p role="alert" data-testid={kind==='radial'&&radialMetric!=='legacy'&&pattern!=='dither'?'radial-pattern-recovery':undefined}>{shownPatternIssue.message}</p>
+ {physicalIssue?.partId&&physicalIssue.partId!==selectedPart?<button type="button" onClick={()=>{cancelPick();setSelectedPart(physicalIssue.partId!);setSelectedStop(0);}}>Select part with issue</button>:<div className="flex flex-wrap gap-2">
+ {pattern!=='rings'&&!physicalPatternIssue(patternOptions('rings'))&&<button type="button" onClick={()=>setPattern('rings')}>Use Rings</button>}
+ {mode!=='smooth'&&!physicalPatternIssue({...physicalRequest.options,mode:'smooth'})&&<button type="button" onClick={()=>setMode('smooth')}>Use Smooth</button>}
+ <button type="button" onClick={()=>setPattern('dither')}>Use Spatial Dither</button>
+ </div>}
+ </div>}
+
+ {currentPhysical&&currentPhysical.result.warnings.length>0&&<p className="text-amber-300" data-testid="physical-warning-summary">{currentPhysical.result.warnings.length} print-width adjustment{currentPhysical.result.warnings.length===1?'':'s'} · see Advanced settings.</p>}
+ {currentPhysical?.exportIssue&&<p role="alert" className="text-amber-300">{currentPhysical.exportIssue}</p>}
+ </div>
+ {assessment?.valid&&assessment.risk&&<p role="status" className="text-amber-300">Narrow color bands; check in slicer.</p>}
+ <button className="w-full rounded border border-adam-blue px-3 py-2 font-medium" type="button" disabled={!enabled||!source||exporting||!!physicalIssue||stepsDraftValue!==undefined||previewMode==="physical"&&!currentPhysical?.blob} onClick={()=>currentPhysical?.blob?exportPhysical():currentExport?saveArchive(currentExport.blob,"physical-"+(scope==='part'?'parts':pattern)):exportFile()}>{exporting?"Exporting…":currentPhysical?.blob||currentExport?"Download physical 3MF":"Prepare physical 3MF"}</button>
+ <details className="rounded border border-white/15 p-2" data-testid="gradient-advanced"><summary className="cursor-pointer py-1 font-medium">Advanced settings</summary><div className="mt-2 space-y-3 min-w-0">
  <label className="flex items-center gap-2">Type <select aria-label="Gradient type" value={kind} onChange={e=>{cancelPick();setKind(e.target.value as typeof kind);}}><option value="linear">Linear</option><option value="radial">Radial</option><option value="circular">Circular</option></select></label>
  <label>Scope <select aria-label="Gradient scope" value={scope} onChange={e=>{cancelPick();setScope(e.target.value as typeof scope);setSelectedStop(0);}}><option value="whole">Whole model</option><option value="part" disabled={!catalog}>Per part</option></select></label>
- {storageNotice&&<p role="status">{storageNotice}</p>}
- {sourceNotice&&<p role="status">{sourceNotice}</p>}
  {scope==='part'&&<div data-testid="per-part-controls">
  <p>Assign each component; unassigned parts keep original colors.</p>
  <label>Part <select aria-label="Gradient part" value={selectedPart} disabled={!catalog} onChange={e=>{cancelPick();setSelectedPart(e.target.value);setSelectedStop(0);}}>{catalog?.parts.map(p=><option key={p.id} value={p.id}>Part {p.index+1}{assigned.includes(p.id)?' — assigned':' — original'}</option>)}</select></label>
@@ -329,29 +418,32 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  <p>{assigned.length} assigned. Map each original color to a real filament for physical export.</p>
  {catalog?.parts.filter(p=>!assigned.includes(p.id)).flatMap(p=>p.originalColors.map((color,i)=><label className="block" key={mappingKey(p.id,color)}>Part {p.index+1} original {color==='uncolored'?'uncolored':color} <select aria-label={'Part '+(p.index+1)+' original color '+(i+1)+' filament'} value={unassigned[mappingKey(p.id,color)]??''} onChange={e=>setUnassigned(old=>({...old,[mappingKey(p.id,color)]:e.target.value}))}><option value="">Choose real filament</option>{filaments.map((f,i)=><option key={f.id} value={f.id}>F{i+1} {f.color}</option>)}</select></label>))}
  </div>}
- <div className="flex flex-wrap gap-2"><button className="rounded border px-2 py-1" type="button" disabled={!source} onClick={()=>{cancelPick();setEnabled(v=>!v);}}>{enabled?"Restore original":"Apply gradient"}</button>
- {kind!=="radial"&&(["X","Y","Z"] as const).map((a,i)=><button type="button" key={a} aria-pressed={axis[i]===1&&axis.every((n,j)=>j===i||n===0)} className="rounded border px-2 py-1" onClick={()=>{cancelPick();setAxis([i===0?1:0,i===1?1:0,i===2?1:0]);}}>{a}</button>)}
- <button className="rounded border px-2 py-1" type="button" aria-pressed={reverse} onClick={()=>setReverse(v=>!v)}>Reverse</button>
- </div>
+
+ <div className="flex flex-wrap gap-2"> {kind!=="radial"&&(["X","Y","Z"] as const).map((a,i)=><button type="button" key={a} aria-pressed={axis[i]===1&&axis.every((n,j)=>j===i||n===0)} className="rounded border px-2 py-1" onClick={()=>{cancelPick();setAxis([i===0?1:0,i===1?1:0,i===2?1:0]);}}>{a}</button>)}
+</div>
  <label className="flex items-center gap-2">Preview <select aria-label="Gradient preview" value={previewMode} onChange={e=>setPreviewMode(e.target.value as typeof previewMode)}><option value="physical">Physical</option><option value="ideal">Ideal · reference only</option></select></label>
- <div className="space-y-1" data-testid="physical-gradient-status" aria-live="polite">
- <label>Physical pattern <select aria-label="Physical pattern" value={pattern} onChange={e=>setPattern(e.target.value as typeof pattern)}><option value="rings" disabled={!!physicalPatternIssue({...physicalRequest.options,pattern:'rings'})}>Rings</option><option value="lines" disabled={!!physicalPatternIssue({...physicalRequest.options,pattern:'lines'})}>Physical Bands (Lines)</option><option value="dither">Spatial Dither</option></select></label>
- {scope==='whole'&&pattern==='rings'&&<label>Ring precision <select aria-label="Ring precision" value={preciseRings?'high':'standard'} onChange={e=>setPreciseRings(e.target.value==='high'?true:undefined)}><option value="standard">Standard</option><option value="high">High · 0.05 mm (Orca)</option></select></label>}
+ <label>Physical pattern <select aria-label="Physical pattern" value={pattern} onChange={e=>setPattern(e.target.value as typeof pattern)}><option value="rings" disabled={!!physicalPatternIssue(patternOptions('rings'))}>Rings</option><option value="lines" disabled={!!physicalPatternIssue(patternOptions('lines'))}>Physical Bands (Lines)</option><option value="dither">Spatial Dither</option></select></label>
+ {scope==='whole'&&pattern==='rings'&&<label>Ring precision <select aria-label="Ring precision" value={useProgressiveRings?'progressive':preciseRings?'high':'standard'} onChange={e=>setRingPrecision(e.target.value)}><option value="standard">Standard</option><option value="high">High · 0.05 mm (Orca)</option><option value="progressive">High · Progressive Rings</option></select></label>}
  {usePreciseRings&&<p>Orca facet paint; preserves the base mesh. Verify toolpaths in your slicer.</p>}
- {shownPatternIssue&&<div data-testid="physical-pattern-recovery">
- <p role="alert" data-testid={kind==='radial'&&radialMetric!=='legacy'&&pattern!=='dither'?'radial-pattern-recovery':undefined}>{shownPatternIssue.message}</p>
- {physicalIssue?.partId&&physicalIssue.partId!==selectedPart?<button type="button" onClick={()=>{cancelPick();setSelectedPart(physicalIssue.partId!);setSelectedStop(0);}}>Select part with issue</button>:<div className="flex flex-wrap gap-2">
- {pattern!=='rings'&&!physicalPatternIssue({...physicalRequest.options,pattern:'rings'})&&<button type="button" onClick={()=>setPattern('rings')}>Use Rings</button>}
- {mode!=='smooth'&&!physicalPatternIssue({...physicalRequest.options,mode:'smooth'})&&<button type="button" onClick={()=>setMode('smooth')}>Use Smooth</button>}
- <button type="button" onClick={()=>setPattern('dither')}>Use Spatial Dither</button>
- </div>}
- </div>}
- {enabled&&previewMode==="physical"&&!physicalIssue&&!currentPhysical&&!error&&<p>Computing physical assignment…</p>}
+
+ <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium">Color stops · {anchors.length}</summary>
+ <div className="px-3 py-1">
+ <div ref={barRef} data-testid="gradient-stop-bar" className="relative h-10 select-none">
+ <div className="absolute inset-x-0 top-2 h-4 rounded" style={{background:"linear-gradient(to right,"+stops.map(s=>s.color+" "+s.position*100+"%").join(",")+")"}}/>
+ {stops.map((s,i)=><button key={i} type="button" aria-label={"Select gradient stop "+(i+1)} aria-pressed={selectedStop===i} className="absolute top-4 h-6 w-5 touch-none rounded border-2 border-white shadow" style={{left:s.position*100+"%",transform:"translateX(-50%)",background:s.color,zIndex:selectedStop===i?3:1}} onPointerDown={e=>{setSelectedStop(i);e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId)||!barRef.current)return;const rect=barRef.current.getBoundingClientRect();if(rect.width>0)move(i,(e.clientX-rect.left)/rect.width);}} onClick={()=>setSelectedStop(i)} />)}
+ </div>
+ </div>
+ <div className="flex flex-wrap items-center gap-2"><label>Stop <select aria-label="Selected gradient stop" value={selectedStop} onChange={e=>setSelectedStop(Number(e.target.value))}>{anchors.map((s,i)=><option key={i} value={i}>{i+1} ({Math.round(s.position*100)}%)</option>)}</select></label>
+ <label>Filament <select aria-label="Stop filament" value={anchors[selectedStop].filamentId} onChange={e=>update(selectedStop,{filamentId:e.target.value})}>{filaments.map((f,i)=><option key={f.id} value={f.id}>F{i+1} {f.color}</option>)}</select></label>
+ <label>Position % <input aria-label="Stop position percent" className="w-16" type="number" step="0.1" min="0" max="100" disabled={selectedStop===0||selectedStop===anchors.length-1} value={Number((anchors[selectedStop].position*100).toFixed(3))} onChange={e=>move(selectedStop,Number(e.target.value)/100)}/></label>
+ <button type="button" aria-label="Remove selected stop" disabled={selectedStop===0||selectedStop===anchors.length-1} onClick={remove}>Remove stop</button></div>
+ <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={stops.length>=30} onClick={add}>+ Stop</button><select aria-label="Gradient transition" value={mode} onChange={e=>setMode(e.target.value as "smooth"|"step")}><option value="smooth">Smooth</option><option value="step">Stepped</option></select><label>Gradient steps <input aria-label="Gradient steps" type="number" min={stops.length} max={30} value={stepsDraftValue??Math.max(count,stops.length)} onChange={e=>updateSteps(e.target.value)} onBlur={()=>setStepsDraft(null)} className="w-12"/></label></div>
+
+ </details>
+ <p className="text-adam-neutral-300">{filaments.length} selected real spools · up to 16 archive slots. Printer capacity depends on your actual hardware/profile.</p>
  {currentPhysical&&<><p>{currentPhysical.result.mesh.faces.length.toLocaleString()} triangles · {currentPhysical.result.recipes.length} recipe zones · nominal minimum band {currentPhysical.result.minimumNominalWidth.toFixed(3)} mm · {'facePaintCodes' in currentPhysical.result?'paint tolerance '+currentPhysical.result.paintTolerance.toFixed(3):'maximum mesh edge '+currentPhysical.result.maxEdge.toFixed(3)} mm.</p>
  {currentPhysical.result.warnings.map((w,i)=><p key={i} className="text-amber-300" data-testid="physical-recipe-warning">{w}</p>)}
- {currentPhysical.exportIssue&&<p role="alert" className="text-amber-300">{currentPhysical.exportIssue}</p>}</>}
-
- </div>
+</>}
  {previewMode==="ideal"&&<p>Ideal is a visual reference. Print export always uses the selected physical pattern and real spools.</p>}
 
  {previewMode==="physical"&&pattern==="lines"&&<p>Surface paint on a closed flat XY model, without separate material volumes. Stepped uses X and two filaments. Contours and holes can leave fragments narrower than the nominal width; check slicer toolpaths.</p>}
@@ -368,24 +460,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  {(kind!=="radial"||radialMetric==="cylindrical")&&<div className="flex flex-wrap items-center gap-2"><button type="button" aria-pressed={pickedPoints!==null&&pickedPoints.length<2} className={"rounded border px-2 py-1 "+(pickedPoints!==null&&pickedPoints.length<2?"border-adam-blue bg-adam-blue/20":"")} disabled={!source||scope==='part'&&(!currentPart||!!currentPart.issue)} onClick={startPick}>Pick direction</button>{pickedPoints!==null&&pickedPoints.length<2&&<button type="button" onClick={cancelPick}>Cancel</button>}<span role="status" data-testid="gradient-pick-status">{pickedPoints===null?"":pickedPoints.length===2?"2/2 points selected":pickedPoints.length===1?"1/2 — select second point":"0/2 — select first point"}</span></div>}
  {kind!=="radial"&&<div className="flex flex-wrap items-center gap-2"><span>Direction</span>{(["X","Y","Z"] as const).map((label,i)=><label key={label}>{label} <input className="w-14" aria-label={"Direction "+label} type="number" step="0.1" value={axis[i]} onChange={e=>{cancelPick();setAxis(v=>v.map((x,j)=>j===i?Number(e.target.value):x) as Vec);}}/></label>)}</div>}
  {kind==="radial"&&<><label>Radial distance <select aria-label="Radial distance" value={radialMetric} onChange={e=>{cancelPick();setRadialMetric(e.target.value as typeof radialMetric);}}><option value="legacy">Legacy default</option><option value="spherical">Spherical</option><option value="cylindrical">Cylindrical</option></select></label>{radialMetric==="cylindrical"&&<div>Radial axis {(["X","Y","Z"] as const).map((label,i)=><label key={label}>{label} <input className="w-14" aria-label={"Radial axis "+label} type="number" step="0.1" value={radialAxis[i]} onChange={e=>{cancelPick();setRadialAxis(v=>v.map((x,j)=>j===i?Number(e.target.value):x) as Vec);}}/></label>)}</div>}</>}
- <details className="rounded border border-white/15 p-2" open><summary className="cursor-pointer font-medium">Color stops · {filaments.length} filaments</summary>
- <div className="flex flex-wrap gap-2 py-2">{filaments.map((f,i)=><div key={f.id} className="flex items-center gap-1 rounded border px-1 py-1"><label>F{i+1} <input aria-label={"Filament "+(i+1)+" color"} type="color" value={f.color} onChange={e=>setFilaments(old=>old.map(x=>x.id===f.id?{...x,color:e.target.value}:x))}/></label><button type="button" aria-label={"Remove filament "+(i+1)} disabled={filaments.length<=2||anchors.some(a=>a.filamentId===f.id)||Object.values(configs).some(c=>c.anchors.some(a=>a.filamentId===f.id))||Object.values(unassigned).includes(f.id)} onClick={()=>setFilaments(old=>old.filter(x=>x.id!==f.id))}>×</button></div>)}</div>
- <button type="button" className="rounded border px-2 py-1" disabled={filaments.length>=30} onClick={()=>{const id="f"+nextFilamentId.current++;setFilaments(old=>[...old,{id,color:"#ffffff"}]);}}>+ Filament</button>
- </details>
- <div className="px-3 py-1">
- <div ref={barRef} data-testid="gradient-stop-bar" className="relative h-10 select-none">
- <div className="absolute inset-x-0 top-2 h-4 rounded" style={{background:"linear-gradient(to right,"+stops.map(s=>s.color+" "+s.position*100+"%").join(",")+")"}}/>
- {stops.map((s,i)=><button key={i} type="button" aria-label={"Select gradient stop "+(i+1)} aria-pressed={selectedStop===i} className="absolute top-4 h-6 w-5 touch-none rounded border-2 border-white shadow" style={{left:s.position*100+"%",transform:"translateX(-50%)",background:s.color,zIndex:selectedStop===i?3:1}} onPointerDown={e=>{setSelectedStop(i);e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId)||!barRef.current)return;const rect=barRef.current.getBoundingClientRect();if(rect.width>0)move(i,(e.clientX-rect.left)/rect.width);}} onClick={()=>setSelectedStop(i)} />)}
- </div>
- </div>
- <div className="flex flex-wrap items-center gap-2"><label>Stop <select aria-label="Selected gradient stop" value={selectedStop} onChange={e=>setSelectedStop(Number(e.target.value))}>{anchors.map((s,i)=><option key={i} value={i}>{i+1} ({Math.round(s.position*100)}%)</option>)}</select></label>
- <label>Filament <select aria-label="Stop filament" value={anchors[selectedStop].filamentId} onChange={e=>update(selectedStop,{filamentId:e.target.value})}>{filaments.map((f,i)=><option key={f.id} value={f.id}>F{i+1} {f.color}</option>)}</select></label>
- <label>Position % <input aria-label="Stop position percent" className="w-16" type="number" step="0.1" min="0" max="100" disabled={selectedStop===0||selectedStop===anchors.length-1} value={Number((anchors[selectedStop].position*100).toFixed(3))} onChange={e=>move(selectedStop,Number(e.target.value)/100)}/></label>
- <button type="button" aria-label="Remove selected stop" disabled={selectedStop===0||selectedStop===anchors.length-1} onClick={remove}>Remove stop</button></div>
- <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={stops.length>=30} onClick={add}>+ Stop</button><select aria-label="Gradient transition" value={mode} onChange={e=>setMode(e.target.value as "smooth"|"step")}><option value="smooth">Smooth</option><option value="step">Stepped</option></select><label>Gradient steps <input aria-label="Gradient steps" type="number" min={stops.length} max={30} value={stepsDraftValue??Math.max(count,stops.length)} onChange={e=>updateSteps(e.target.value)} onBlur={()=>setStepsDraft(null)} className="w-12"/></label></div>
- <p className="text-adam-neutral-300">{filaments.length} selected real spools · up to 16 archive slots. Printer capacity depends on your actual hardware/profile.</p>
- {assessment?.valid&&assessment.risk&&<p role="status" className="text-amber-300">Narrow color bands; check in slicer.</p>}
- <details className="rounded border border-white/15 p-2" data-testid="gradient-advanced"><summary className="cursor-pointer py-1 font-medium">Advanced settings</summary><div className="mt-3 space-y-3">
+
  {kind!=="linear"&&<div className="flex flex-wrap items-center gap-2"><span>Center offset (mm)</span>{(["X","Y","Z"] as const).map((label,i)=><label key={label}>{label} <input className="w-14" aria-label={"Center offset "+label} type="number" step="0.5" value={centerOffset[i]} onChange={e=>setCenterOffset(v=>v.map((x,j)=>j===i?Number(e.target.value):x) as Vec)}/></label>)}</div>}
  {kind==="circular"&&<label>Rotation (°) <input className="w-20" aria-label="Gradient rotation" type="number" step="1" value={rotation} onChange={e=>setRotation(Number(e.target.value))}/></label>}
  {previewMode==="physical"&&<> <label hidden={pattern!=="dither"}>Dither pitch (mm) <input aria-label="Dither pitch" type="number" min={2*Math.max(profile.nozzle,profile.lineWidth)} step="0.1" value={ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} onChange={e=>setDitherPitch(Number(e.target.value))} className="w-20"/> (default: 4 × max nozzle/line width)</label> <p className="text-amber-300">Nominal band widths and geometric resolution do not establish printability. Layer height limits vertical resolution; inspect oblique transitions and slicer paint propagation. Verify actual toolpaths before printing.</p> <table className="w-full text-left" aria-label="Physical gradient support"><thead><tr><th>Pattern / field</th><th>Source geometry / direction</th><th>Transition</th></tr></thead><tbody>
@@ -410,10 +485,9 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  <div className="space-y-1">{recipes.map((r,i)=><div key={i} className="flex gap-2 items-center"><span className="inline-block h-4 w-4 rounded border" style={{background:"rgb("+r.estimatedRgb.map(Math.round).join(",")+")"}}/><span>{Math.round(r.position*100)}%: {Object.entries(r.weights).map(([id,w])=>"F"+(filaments.findIndex(f=>f.id===id)+1)+" "+(w*100).toFixed(1)+"%").join(" / ")}</span></div>)}</div>
  <button type="button" className="rounded border px-2 py-1" disabled={stepsDraftValue!==undefined} onClick={exportRecipes}>Export mix recipes JSON</button>
  <p>Surface paint proportions; not native filament mixing.</p></details>
+  <p>Import geometry and paint into your actual printer profile; keep your printer and filament settings. This archive contains no printer profile or printer G-code. Verify assigned tools and slice before printing.</p>
  </div></details>
 
- <button className="rounded border px-2 py-1" type="button" disabled={!enabled||!source||exporting||!!physicalIssue||stepsDraftValue!==undefined||previewMode==="physical"&&!currentPhysical?.blob} onClick={()=>currentPhysical?.blob?exportPhysical():currentExport?saveArchive(currentExport.blob,"physical-"+(scope==='part'?'parts':pattern)):exportFile()}>{exporting?"Exporting…":currentPhysical?.blob||currentExport?"Download physical 3MF":"Prepare physical 3MF"}</button>
- <p>Import geometry and paint into your actual printer profile; keep your printer and filament settings. This archive contains no printer profile or printer G-code. Verify assigned tools and slice before printing.</p>
  {!source&&<p role="status">Color mesh unavailable. Disable Fast STL preview.</p>}
  </fieldset></section>;
 }

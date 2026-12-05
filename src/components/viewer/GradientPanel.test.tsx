@@ -60,6 +60,45 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   change('Gradient preview','ideal');button('Prepare physical 3MF').props.onClick();render();expect(latestExport().messages.at(-1)?.options).toMatchObject({preciseRings:true});
   change('Ring precision','standard');change('Gradient preview','physical');vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
  });
+ it('selects progressive Rings atomically, wires range, and keeps legacy routes available',()=>{
+  open();change('Gradient type','circular');change('Center offset Z','2');
+  const before=workers.flatMap(w=>w.messages).filter(m=>m.options).length;
+  get('Rings pattern').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(get('Rings pattern').props['aria-pressed']).toBe(true);
+  expect(get('Ring precision').props.value).toBe('progressive');
+  expect(workers.flatMap(w=>w.messages).filter(m=>m.options)).toHaveLength(before+1);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{kind:'radial',pattern:'rings',mode:'smooth',centerOffset:[0,0,0],preciseRings:true,ringSpacing:'progressive',ringRange:{start:0,end:1},filaments:defaultFilaments}});
+  change('Gradient start','20');change('Gradient end','80');button('Reverse').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{reverse:true,ringRange:{start:.2,end:.8}}});
+  change('Gradient start','100');expect(Number(get('Gradient start').props.value)).toBeLessThan(Number(get('Gradient end').props.value));
+  change('Gradient start','20');change('Gradient preview','ideal');vi.advanceTimersByTime(125);
+  expect(latestPreview().messages.at(-1)).toMatchObject({ringRange:{start:.2,end:.8},reverse:true,kind:'radial',exportFile:false});
+  button('Prepare physical 3MF').props.onClick();render();expect(latestExport().messages.at(-1)).toMatchObject({options:{ringRange:{start:.2,end:.8},ringSpacing:'progressive'}});
+  change('Ring precision','standard');change('Gradient preview','physical');vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('ringSpacing');expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('ringRange');expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
+  expect(tree.some(n=>n.props['aria-label']==='Gradient start')).toBe(false);
+  get('Lines pattern').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{kind:'linear',pattern:'lines',mode:'smooth'}});expect(get('Lines pattern').props['aria-pressed']).toBe(true);
+  get('Dither pattern').props.onClick();render();vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)).toMatchObject({options:{pattern:'dither',kind:'linear'}});
+ });
+ it('retains explicit progressive options through saved hydration and Restore, and blocks incompatible edits',async()=>{
+  const saved=savedRecord();vi.mocked(getModelGradientSettings).mockResolvedValue({...saved,enabled:true,previewMode:'physical',configs:{whole:{...saved.configs.whole,kind:'radial',preciseRings:true,ringSpacing:'progressive',ringRange:{start:.15,end:.9}}}});
+  mountModel('model-a',true);await Promise.resolve();render();render();
+  const sourceKey='a'.repeat(64);workers.find(w=>w.messages.some(m=>m.catalogOnly))!.onmessage!({data:{catalog:{sourceKey,parts:[{id:sourceKey+':0',originalColors:['uncolored']}]}}});render();render();render();vi.advanceTimersByTime(125);
+  expect(get('Gradient start').props.value).toBe(15);expect(get('Gradient end').props.value).toBe(90);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{ringSpacing:'progressive',ringRange:{start:.15,end:.9}}});
+  button('Restore original').props.onClick();render();expect(saveModelGradientSettings).toHaveBeenLastCalledWith('model-a',expect.objectContaining({enabled:false,configs:expect.objectContaining({whole:expect.objectContaining({ringRange:{start:.15,end:.9}})})}));
+  button('Apply gradient').props.onClick();render();change('Radial distance','spherical');vi.advanceTimersByTime(125);
+  expect(tree.some(n=>n.props['data-testid']==='radial-pattern-recovery')).toBe(true);expect(button('Prepare physical 3MF').props.disabled).toBe(true);
+  get('Rings pattern').props.onClick();render();vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)).toMatchObject({options:{ringSpacing:'progressive',ringRange:{start:.15,end:.9},radialMetric:undefined}});
+ });
+ it('keeps new progressive options out of per-part requests',()=>{
+  loadCatalog();open();change('Gradient scope','part');get('Rings pattern').props.onClick();render();button('Assign selected gradient').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(tree.some(n=>n.props['aria-label']==='Gradient start')).toBe(false);
+  const req=workers.flatMap(w=>w.messages).filter(m=>m.perPart).at(-1)!;
+  const assignment=(req.perPart as {assignments:Record<string,Record<string,unknown>>}).assignments['source-one:0'];
+  expect(assignment).toMatchObject({kind:'radial',pattern:'rings'});expect(assignment).not.toHaveProperty('preciseRings');expect(assignment).not.toHaveProperty('ringRange');
+ });
  it('allows clearing and typing 15 without clamping intermediate text to 2',()=>{
    open();change('Gradient type','radial');change('Gradient preview','physical');change('Physical pattern','rings');vi.advanceTimersByTime(125);
    const requestCount=()=>workers.flatMap(w=>w.messages).filter(m=>m.options).length;

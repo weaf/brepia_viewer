@@ -17,6 +17,17 @@ describe('versioned model gradient settings',()=>{
   v.configs[id].preciseRings=true;expect(validateGradientSettings(v,'model-a')).toBeNull();
   delete v.configs[id].preciseRings;expect(validateGradientSettings({...v,configs:{...v.configs,whole:{...v.configs.whole,preciseRings:'true'}}},'model-a')).toBeNull();
  });
+ it('round-trips optional progressive range and copies only recognized range fields',()=>{
+  const v=settings();
+  v.configs.whole={...v.configs.whole,kind:'radial',pattern:'rings',preciseRings:true,ringSpacing:'progressive',ringRange:{start:.12,end:.88}};
+  const raw={...v,configs:{...v.configs,whole:{...v.configs.whole,ringRange:{start:.12,end:.88,ignored:'private'}}}};
+  const saved=validateGradientSettings(raw,'model-a')!;
+  expect(saved).toEqual(v);expect(saved.configs.whole.ringRange).not.toBe(raw.configs.whole.ringRange);
+  expect(validateGradientSettings({...v,configs:{...v.configs,whole:{...v.configs.whole,ringRange:{start:.8,end:.2}}}},'model-a')).toBeNull();
+  expect(validateGradientSettings({...v,configs:{...v.configs,whole:{...v.configs.whole,preciseRings:undefined}}},'model-a')).toBeNull();
+  expect(validateGradientSettings({...v,configs:{...v.configs,whole:{...v.configs.whole,ringSpacing:undefined}}},'model-a')).toBeNull();
+  expect(validateGradientSettings({...v,configs:{...v.configs,[id]:v.configs.whole}},'model-a')).toBeNull();
+ });
  it('restores only catalog-owned parts and original colors; changed geometry keeps only whole config',()=>{
   const saved=settings();const catalog={sourceKey:key,parts:[{id,originalColors:['uncolored']}]} as PartCatalog;
   expect(matchingGradientParts(saved,catalog)).toMatchObject({assigned:[id],scope:'part',selectedPart:id,unassigned:{[id+'/uncolored']:'f2'}});
