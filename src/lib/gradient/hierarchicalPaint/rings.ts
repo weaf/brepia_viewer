@@ -4,6 +4,7 @@ import {flatMesh,type PhysicalRingsOptions,type PhysicalBand} from '../physicalR
 import {occupiedRadialArea} from '../radialAdaptive';
 import {smoothField} from '../smoothField';
 import {radialRange,type Band} from './radial';
+import {progressiveRingBands,validRingRange} from '../progressiveRingBands';
 import {adaptiveRadialPainter} from './adaptiveRadialPaint';
 import {encodePaint,visitPaint,type Tri} from './paintTree';
 
@@ -27,6 +28,8 @@ export function assignHierarchicalRings(input:ParsedOff,options:PhysicalRingsOpt
  if(![profile.nozzle,profile.lineWidth,profile.layerHeight].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid physical print profile.');
  if(paintTolerance!==0.05&&paintTolerance!==0.025)throw Error('Unsupported hierarchical paint tolerance.');
  if(filaments.length>16)throw Error('Hierarchical export supports at most 16 physical paint slots.');
+ if(options.ringSpacing!==undefined&&options.ringSpacing!=='progressive')throw Error('Rings: invalid progressive spacing mode.');
+ if(options.ringRange!==undefined&&(options.ringSpacing!=='progressive'||!validRingRange(options.ringRange)))throw Error('Rings: invalid range; progressive spacing is required.');
  const ordered=reverse?stops.slice().reverse().map(s=>({...s,position:1-s.position})):stops;
  const recipes=filamentRecipes(filaments,ordered,steps);
  if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops at 0 and 100%.');
@@ -36,9 +39,13 @@ export function assignHierarchicalRings(input:ParsedOff,options:PhysicalRingsOpt
  const projected={vertices:mesh.vertices.map(v=>[v[0],v[1],0] as [number,number,number]),faces:mesh.faces.filter(f=>f.vertices.every(i=>mesh.vertices[i][2]===hi[2]))};
  const field=smoothField(projected,'radial',[0,0,1],center,0,[],false);
  const minimumNominalWidth=2*Math.max(profile.nozzle,profile.lineWidth);
+ const bands:PhysicalBand[]=[],warnings:string[]=[];
+ if(options.ringSpacing==='progressive'){
+  const plan=progressiveRingBands(field.lo,field.lo+field.span,ordered,recipes,minimumNominalWidth,options.ringRange);
+  bands.push(...plan.bands);warnings.push(...plan.warnings);
+ }else{
  const boundaries=[field.lo,...recipes.slice(1).map((r,i)=>field.lo+field.span*(r.position+recipes[i].position)/2),field.lo+field.span];
  const areaAt=occupiedRadialArea(mesh,center,hi[2]);
- const bands:PhysicalBand[]=[],warnings:string[]=[];
  for(let zone=0;zone<recipes.length;zone++){
   const a=boundaries[zone],b=boundaries[zone+1],weights=Object.entries(recipes[zone].weights);
   if(b-a<weights.length*minimumNominalWidth)throw Error('Rings: zone '+(zone+1)+' is '+(b-a).toFixed(3)+' mm wide; it needs '+(weights.length*minimumNominalWidth).toFixed(3)+' mm. Reduce steps or spread stops.');
@@ -50,6 +57,7 @@ export function assignHierarchicalRings(input:ParsedOff,options:PhysicalRingsOpt
   const cut=(l+h)/2,safe=Math.max(a+minimumNominalWidth,Math.min(b-minimumNominalWidth,cut));
   if(Math.abs(cut-safe)>1e-9)warnings.push('Zone '+(zone+1)+': minimum nominal band '+minimumNominalWidth.toFixed(3)+' mm changed the requested recipe proportions.');
   bands.push({lo:a,hi:safe,filamentId:weights[0][0],zone},{lo:safe,hi:b,filamentId:weights[1][0],zone});
+ }
  }
  const slots=new Map(filaments.map((f,i)=>[f.id,i+1]));
  const paintBands:Band[]=[];

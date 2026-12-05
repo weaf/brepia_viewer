@@ -1406,8 +1406,8 @@ export function ModelGalleryView() {
                 <Code2 className="h-4 w-4 shrink-0 text-adam-neutral-300" />
                 <span className="truncate" title="Source and parameters">Source and parameters</span>
               </span>}
-              <div className={cn("flex shrink-0 items-center gap-1", gradientActive && "hidden")}>
-                <button
+              <div className="flex shrink-0 items-center gap-1">
+                {!gradientActive && <button
                   type="button"
                   aria-label={savedVariantsVisible ? "Hide saved variants" : "Show saved variants"}
                   aria-pressed={savedVariantsVisible}
@@ -1424,7 +1424,7 @@ export function ModelGalleryView() {
                 >
                   <Bookmark className="h-4 w-4" />
                   <span>Presets</span>
-                </button>
+                </button>}
                 <button
                     type="button"
                     aria-label={layoutLocked ? "Unlock viewer and parameters layout" : "Lock viewer and parameters layout"}
