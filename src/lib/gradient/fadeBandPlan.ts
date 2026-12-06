@@ -11,14 +11,17 @@ export function validFadeSettings(v:unknown):v is FadeSettings {
  return typeof thickness==='number'&&Number.isFinite(thickness)&&thickness>=1&&thickness<=5&&
   typeof fade==='number'&&Number.isInteger(fade)&&fade>=0&&fade<=500;
 }
-export type FadeCycle={transition:number;index:number;start:number;end:number;gap:number};
+export type FadeCycle={transition:number;side:'start'|'end';index:number;start:number;end:number;gap:number};
 export type FadePlan={bands:PhysicalBand[];cycles:FadeCycle[];lineThickness:number;warnings:string[]};
 
-/** Shared physical-mm plan. Each adjacent stop pair has fixed first-color
- * thickness b and nominal gap b*(1+i*fade/500). Geometry determines count.
- * Reserve one full background width at the end; the terminal gap absorbs
- * the residual extent rather than stretching or truncating a colored stripe.
- * This is nominal surface paint, not calibrated optical mixing/printability. */
+/** Shared physical-mm plan. For each adjacent stop pair, work outwards
+ * from the transition midpoint in both directions. The minority filament
+ * has width b; the majority filament has width b*(1+i*fade/500).
+ * On the start half these are respectively the second and first filament;
+ * on the end half they are the first and second. Reserve the complete
+ * nominal gap before adding a stripe, and absorb the residual at the ends
+ * into the locally dominant filament. Fade=0 gives equal-width stripes
+ * except the terminal residual. Surface paint is not optical calibration. */
 export function fadeBandPlan(lo:number,hi:number,stops:readonly FilamentStop[],lineWidth:number,
  settings:FadeSettings,range:RingRange={start:0,end:1}):FadePlan {
  const span=hi-lo,b=lineWidth*settings?.thickness;
@@ -45,18 +48,35 @@ export function fadeBandPlan(lo:number,hi:number,stops:readonly FilamentStop[],l
   const a=stops[k],next=stops[k+1],boundary=k===stops.length-2?end:start+(end-start)*next.position;
   if(a.filamentId===next.filamentId){emit(boundary,a.filamentId,k);continue;}
   if(boundary-cursor<2*b-eps)throw Error('Fade: transition '+(k+1)+' is too short for the selected line thickness. Widen the range or reduce thickness.');
-  let i=0;
-  while(true){
-   if(cycles.length>=maxFadeCycles)throw Error('Fade: pattern exceeds 1024 lines. Increase thickness or Fade.');
-   const from=cursor,split=from+b;
-   if(!(split>from&&boundary-split>=b-eps))throw Error('Fade: cannot represent a full-width band.');
-   const nominalGap=b*(1+i*settings.fade/500),following=split+nominalGap;
-   const another=Number.isFinite(following)&&following+2*b<=boundary+eps;
-   const to=another?following:boundary;
-   if(!(to>split&&to<=boundary))throw Error('Fade: non-representable spacing.');
-   emit(split,a.filamentId,k);emit(to,next.filamentId,k);
-   cycles.push({transition:k,index:i++,start:from,end:split,gap:to-split});
-   if(!another)break;
+  const from=cursor,half=(boundary-from)/2,mid=from+half;
+  if(half<2*b-eps){
+   // A narrow range may still contain two full-width solid bands.
+   emit(mid,a.filamentId,k);emit(boundary,next.filamentId,k);
+   warnings.push('Fade: transition '+(k+1)+' is too short for alternating bands; two solid colors are used.');
+   continue;
+  }
+  const pairs:{index:number;start:number;end:number}[]=[];
+  let p=0;
+  for(let i=0;;i++){
+   const split=p+b,nominalGap=b*(1+i*settings.fade/500),following=split+nominalGap;
+   if(!Number.isFinite(following)||following>half+eps)break;
+   if(cycles.length+2*(pairs.length+1)>maxFadeCycles)throw Error('Fade: pattern exceeds 1024 lines. Increase thickness or Fade.');
+   if(!(split>p&&following>split))throw Error('Fade: cannot represent a full-width band.');
+   pairs.push({index:i,start:p,end:split});
+   p=following;
+  }
+  if(!pairs.length)throw Error('Fade: cannot construct alternating full-width bands.');
+  // Mirror the same sequence, but exchange the filament identities.
+  for(let i=pairs.length-1;i>=0;i--){
+   const pair=pairs[i],minorLo=mid-pair.end,minorHi=mid-pair.start,gap=minorLo-cursor;
+   emit(minorLo,a.filamentId,k);emit(minorHi,next.filamentId,k);
+   cycles.push({transition:k,side:'start',index:i,start:minorLo,end:minorHi,gap});
+  }
+  for(const [i,pair] of pairs.entries()){
+   const minorLo=cursor,minorHi=mid+pair.end;
+   const to=i+1<pairs.length?mid+pairs[i+1].start:boundary;
+   emit(minorHi,a.filamentId,k);emit(to,next.filamentId,k);
+   cycles.push({transition:k,side:'end',index:i,start:minorLo,end:minorHi,gap:to-minorHi});
   }
  }
  emit(hi,stops.at(-1)!.filamentId,stops.length-2);
