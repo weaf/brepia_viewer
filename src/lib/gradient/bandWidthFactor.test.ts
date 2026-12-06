@@ -14,9 +14,10 @@ function fixture():ParsedOff{
  for(let i=0;i<p.count;i++)m.vertices.push([p.getX(i),p.getY(i),p.getZ(i)]);
  for(let i=0;i<p.count;i+=3)m.faces.push({vertices:[i,i+1,i+2],color:null});g.dispose();return m;
 }
-it('round trips optional whole/part factors without adding fields to legacy settings or profiles',()=>{
- const key='a'.repeat(64),part=key+':0',raw={version:1,modelId:'a',sourceKey:key,configs:{whole:initialConfig,[part]:{...initialConfig,minimumBandWidthFactor:1.5}},filaments:defaultFilaments,assigned:[part],unassigned:{},scope:'part',selectedPart:part,previewMode:'physical',enabled:false,profile:options.profile};
+it('round trips optional whole/part factors without adding unrelated fields to current settings or profiles',()=>{
+ const key='a'.repeat(64),part=key+':0',raw={version:2,modelId:'a',sourceKey:key,configs:{whole:initialConfig,[part]:{...initialConfig,minimumBandWidthFactor:1.5}},filaments:defaultFilaments,assigned:[part],unassigned:{},scope:'part',selectedPart:part,previewMode:'physical',enabled:false,profile:options.profile};
  expect(validateGradientSettings(raw,'a')).toEqual(raw);
+ expect(validateGradientSettings({...raw,version:1},'a')).toBeNull();
  for(const f of bandWidthFactors)expect(validateGradientSettings({...raw,configs:{...raw.configs,whole:{...initialConfig,minimumBandWidthFactor:f}}},'a')?.configs.whole.minimumBandWidthFactor).toBe(f);
  for(const f of [null,0,-1,.5,1.1,'1',NaN,Infinity])expect(validateGradientSettings({...raw,configs:{...raw.configs,whole:{...initialConfig,minimumBandWidthFactor:f}}},'a')).toBeNull();
  expect(steppedBandSettings({...initialConfig,pattern:'lines',mode:'step'})).toEqual({minimumBandWidthFactor:1});

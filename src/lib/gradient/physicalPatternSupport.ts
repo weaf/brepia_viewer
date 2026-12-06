@@ -1,8 +1,11 @@
 import type {PhysicalRingsOptions} from './physicalRings';
+import {validFadeSettings} from './fadeBandPlan';
+import {validRingRange} from './progressiveRingBands';
 
 /** Configuration-only preflight. Geometry, widths and budgets stay with the worker. */
 export function physicalPatternIssue(options:PhysicalRingsOptions):string|null {
  const {kind,pattern,mode,radialMetric,axis,centerOffset,filaments}=options;
+ if(options.fadeSettings!==undefined&&(!validFadeSettings(options.fadeSettings)||!validRingRange(options.ringRange)||mode!=='smooth'||pattern==='dither'))return 'Fade requires a valid range and Smooth Rings or Lines.';
  if(pattern==='dither')return null;
  if(pattern==='rings'){
   if(kind!=='radial')return 'Rings requires Radial type. Choose Radial or Spatial Dither.';
