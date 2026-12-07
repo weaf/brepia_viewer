@@ -13,6 +13,7 @@ vi.mock('react',()=>({
  useCallback:(fn:unknown,deps:unknown[])=>{const i=hooks.index++;if(!hooks.deps[i]||deps.some((v,j)=>v!==hooks.deps[i][j])){hooks.deps[i]=deps;hooks.values[i]=fn;}return hooks.values[i];},
  useMemo:(fn:()=>unknown,deps:unknown[])=>{const i=hooks.index++;if(!hooks.deps[i]||deps.some((v,j)=>v!==hooks.deps[i][j])){hooks.deps[i]=deps;hooks.values[i]=fn();}return hooks.values[i];},
  useEffect:(fn:()=>unknown,deps:unknown[])=>{const i=hooks.index++;if(!hooks.deps[i]||deps.some((v,j)=>v!==hooks.deps[i][j])){hooks.deps[i]=deps;hooks.effects.push(()=>{hooks.cleanups[i]?.();hooks.cleanups[i]=fn() as (()=>void)|void;});}},
+ useLayoutEffect:(fn:()=>unknown,deps:unknown[])=>{const i=hooks.index++;if(!hooks.deps[i]||deps.some((v,j)=>v!==hooks.deps[i][j])){hooks.deps[i]=deps;hooks.effects.push(()=>{hooks.cleanups[i]?.();hooks.cleanups[i]=fn() as (()=>void)|void;});}},
 }));
 import {GradientPanel} from './GradientPanel';
 import {Group} from 'three';
@@ -31,13 +32,14 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
  let source=new Blob();
  let active=false;
  let modelId:string|undefined;
+ let shared:((state:import('@/lib/gradient/gradientDownload').GradientThreeMfExport|null)=>void)|undefined;
  const workers:{onmessage:((e:{data:unknown})=>void)|null;messages:Record<string,unknown>[];terminate:()=>void}[]=[];
  let tree:Node[]=[];
- function render(){hooks.index=0;hooks.effects=[];tree=nodes(GradientPanel({modelId,active,source,physicalStl,title:'cube',onPreview:preview,pickedPoints,onStartPick:start,onCancelPick:cancel}));for(const effect of hooks.effects)effect();}
+ function render(){hooks.index=0;hooks.effects=[];tree=nodes(GradientPanel({modelId,active,source,physicalStl,title:'cube',onPreview:preview,onThreeMfExportChange:shared,pickedPoints,onStartPick:start,onCancelPick:cancel}));for(const effect of hooks.effects)effect();}
  const get=(label:string)=>{const n=tree.find(n=>n.props['aria-label']===label);expect(n,label).toBeDefined();return n!;};
  const change=(label:string,value:string)=>{get(label).props.onChange({target:{value}});render();};
  const button=(name:string)=>tree.find(n=>n.type==='button'&&n.props.children===name)!;
- beforeEach(()=>{vi.useFakeTimers();workers.length=0;active=false;modelId=undefined;physicalStl=undefined;source=new Blob();vi.stubGlobal('Worker',class {onmessage=null;onerror=null;messages:Record<string,unknown>[]=[];constructor(){workers.push(this);}postMessage(m:Record<string,unknown>){this.messages.push(m);}terminate=vi.fn();});hooks.values=[];hooks.deps=[];hooks.cleanups=[];pickedPoints=null;cancel.mockClear();start.mockClear();preview.mockClear();render();expect(get('Gradient preview').props.value).toBe('physical');change('Gradient preview','ideal');});
+ beforeEach(()=>{vi.useFakeTimers();workers.length=0;active=false;modelId=undefined;shared=undefined;physicalStl=undefined;source=new Blob();vi.stubGlobal('Worker',class {onmessage=null;onerror=null;messages:Record<string,unknown>[]=[];constructor(){workers.push(this);}postMessage(m:Record<string,unknown>){this.messages.push(m);}terminate=vi.fn();});hooks.values=[];hooks.deps=[];hooks.cleanups=[];pickedPoints=null;cancel.mockClear();start.mockClear();preview.mockClear();render();expect(get('Gradient preview').props.value).toBe('physical');change('Gradient preview','ideal');});
  afterEach(()=>{for(const clean of hooks.cleanups)clean?.();vi.clearAllTimers();vi.useRealTimers();vi.restoreAllMocks();});
  const mountModel=(id:string,visible:boolean)=>{for(const clean of hooks.cleanups)clean?.();hooks.values=[];hooks.deps=[];hooks.cleanups=[];workers.length=0;modelId=id;active=visible;render();};
  const savedRecord=()=>{const sourceKey='a'.repeat(64);return {version:2,modelId:'model-a',sourceKey,configs:{whole:{...initialConfig,pattern:'rings',count:13}},filaments:defaultFilaments,assigned:[],unassigned:{},scope:'whole',selectedPart:sourceKey+':0',previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}};};
@@ -399,6 +401,28 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(tree.some(n=>n.props.children==='Gradient preview worker could not start.')).toBe(true);
   button('Prepare physical 3MF').props.onClick();render();expect(tree.some(n=>n.props.children==='Gradient export worker could not start. Try again.')).toBe(true);
   vi.stubGlobal('Worker',class {postMessage(){throw Error('clone failure');}terminate=vi.fn();});button('Prepare physical 3MF').props.onClick();render();expect(tree.some(n=>n.props.children==='Gradient export request failed. Try again.')).toBe(true);
+ });
+
+ it('routes a ready physical archive to the standard export and blocks stale settings',async()=>{
+  shared=vi.fn();render();open();change('Gradient preview','physical');vi.advanceTimersByTime(125);
+  const state=()=>vi.mocked(shared!).mock.calls.at(-1)?.[0];
+  expect(state()?.available).toBe(false);expect(button('Prepare physical 3MF')).toBeUndefined();
+  const blob=zipBlob();
+  latestExport().onmessage!({data:{result:{mesh:{faces:[]},recipes:[],warnings:[],minimumNominalWidth:.42,maxEdge:.1},blob,exportIssue:null}});await flush();
+  expect(state()?.available).toBe(true);
+  const accessor=state()!.getArchive;expect(await accessor()).toBe(blob);
+  change('Direction X','3');expect(state()?.available).toBe(false);await expect(accessor()).rejects.toThrow(/not ready/);
+  button('Restore original').props.onClick();render();expect(state()).toBeNull();await expect(accessor()).rejects.toThrow(/not ready/);
+ });
+ it('uses the same physical worker from Ideal and cancels an in-flight toolbar export',async()=>{
+  shared=vi.fn();render();open();
+  const state=()=>vi.mocked(shared!).mock.calls.at(-1)?.[0];
+  const pending=state()!.getArchive();render();const job=latestExport();const blob=zipBlob();
+  job.onmessage!({data:{blob}});await flush();expect(await pending).toBe(blob);
+  change('Direction X','2');
+  const stale=state()!.getArchive();const rejected=expect(stale).rejects.toThrow(/settings changed/i);render();const old=latestExport();
+  change('Direction X','4');await rejected;expect(old.terminate).toHaveBeenCalled();
+  old.onmessage!({data:{blob}});await flush();
  });
 
 });

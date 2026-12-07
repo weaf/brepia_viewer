@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { ActivityIndicator } from "@/components/brand";
 import { GradientPanel } from "@/components/viewer/GradientPanel";
+import { isThreeMfFormat, type GradientThreeMfExport } from "@/lib/gradient/gradientDownload";
 import { ThreeScene } from "@/components/viewer/ThreeScene";
 import { SourceMovePanel, type SelectedSourceMove } from "@/components/viewer/SourceMovePanel";
 import { describeOpenScadFailure } from "@/lib/openScadFeedback";
@@ -17,7 +18,7 @@ import type { DxfExporter } from "@/utils/downloadUtils";
 import { createDXFProjectionCode } from "@/utils/dxfUtils";
 import { type EnabledOpenScadExportFormat } from "@/lib/openScadExportFormats";
 import { AlertTriangle, RefreshCw, Expand, Shrink } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BufferGeometry, Group } from "three";
 import { parseColoredOff } from "@/utils/offParser";
 import { inspectParsedColoredOff, type OffColorInspection } from "@/utils/offColorInspector";
@@ -41,6 +42,7 @@ export type LocalOpenScadPreviewExportState = {
   isCompiling: boolean;
   exportDxf: DxfExporter;
   exportFormat: (format: EnabledOpenScadExportFormat) => Promise<Blob>;
+  gradientThreeMf: {available:boolean;nozzle:number;lineWidth:number}|null;
 };
 
 export function LocalOpenScadPreview({
@@ -105,6 +107,9 @@ export function LocalOpenScadPreview({
     worker: StlWorkerTimings;
     attachMs: number;
   } | null>(null);
+  const [gradientThreeMf,setGradientThreeMf]=useState<GradientThreeMfExport|null>(null);
+  const activeGradientThreeMf=gradientEnabled?gradientThreeMf:null;
+  const gradientThreeMfAvailable=!!activeGradientThreeMf?.available&&!isCompiling&&activeGradientThreeMf.source===offOutput&&activeGradientThreeMf.physicalStl===(output??null);
   const [gradientResult,setGradientResult] = useState<{source:Blob|undefined;group:Group|null}|null>(null);
   const setGradientGroup=useCallback((group:Group|null)=>setGradientResult({source:offOutput,group}),[offOutput]);
   // Never attach a previous model's preview while new geometry is compiling.
@@ -492,6 +497,10 @@ export function LocalOpenScadPreview({
 
   const exportFormat = useCallback(
     async (format: EnabledOpenScadExportFormat) => {
+      if(isThreeMfFormat(format)&&activeGradientThreeMf){
+        if(!gradientThreeMfAvailable)throw Error("The current physical gradient is not ready to export.");
+        return activeGradientThreeMf.getArchive();
+      }
       if (format === "3mf") {
         if (!output) throw new Error("Compile the model before exporting 3MF.");
         const modelName = getOpenScadEntrypoint(project).path.replace(/\.scad$/i, "") || "model";
@@ -522,12 +531,12 @@ export function LocalOpenScadPreview({
       }
       return exportProject(project, format);
     },
-    [exportDxf, exportProject, offOutput, output, project],
+    [exportDxf, exportProject, offOutput, output, project,activeGradientThreeMf,gradientThreeMfAvailable],
   );
 
-  useEffect(() => {
-    onExportStateChange?.({ project, output, isCompiling, exportDxf, exportFormat });
-  }, [exportDxf, exportFormat, isCompiling, onExportStateChange, output, project]);
+  useLayoutEffect(() => {
+    onExportStateChange?.({project,output,isCompiling,exportDxf,exportFormat,gradientThreeMf:activeGradientThreeMf?{available:gradientThreeMfAvailable,nozzle:activeGradientThreeMf.nozzle,lineWidth:activeGradientThreeMf.lineWidth}:null});
+  }, [exportDxf,exportFormat,isCompiling,onExportStateChange,output,project,activeGradientThreeMf,gradientThreeMfAvailable]);
 
   const entrypoint = getOpenScadEntrypoint(project);
   // Visual movement is a separate opt-in from STL-only rendering.
@@ -570,7 +579,7 @@ export function LocalOpenScadPreview({
           />
         </div>
       )}
-      {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} physicalStl={output??null} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
+      {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} physicalStl={output??null} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} onThreeMfExportChange={setGradientThreeMf} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
       {!viewerExpanded && sourceMoveEnabled && !fastStlOnly && onApplySourceMove && (
         <SourceMovePanel
           project={project} offOutput={offOutput} selected={sourceMoveSelected}
