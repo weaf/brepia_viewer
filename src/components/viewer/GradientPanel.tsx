@@ -414,6 +414,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </button>)}
  </div>
  {pattern==='rings'&&<p className="text-adam-neutral-300">{useProgressiveRings?'Progressive · High precision':usePreciseRings?'High precision · Legacy':'Standard precision'}</p>}
+ {(pattern==='rings'||fadeSettings)&&<p className="text-adam-neutral-300">Rings and Fade: flat XY models.</p>}
  </div>
  {progressiveRange&&<div data-testid="gradient-ring-range" className="space-y-1">
  <div className="flex items-center justify-between gap-2"><span className="font-medium">Gradient range</span><span className="tabular-nums">{Number((range.start*100).toFixed(1))}% – {Number((range.end*100).toFixed(1))}%</span></div>

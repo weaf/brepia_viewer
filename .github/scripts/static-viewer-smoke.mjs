@@ -104,6 +104,22 @@ try {
     });
     await page.getByText('Source and parameters',{exact:true}).first().waitFor({timeout:40000});
     await assertRepositoryLink('model editor');
+    // Standard Gradient tab must be discoverable without enabling experiments.
+    // Opening a model must not mount the gradient worker or activate a gradient.
+    const sourceTab=page.getByRole('tab',{name:'Source and parameters',exact:true});
+    const gradientTab=page.getByRole('tab',{name:'Gradient',exact:true});
+    if(!(await gradientTab.isVisible()) || await sourceTab.getAttribute('aria-selected')!=='true' ||
+       await gradientTab.getAttribute('aria-selected')!=='false' || await page.getByTestId('gradient-panel').count()) {
+      violations.push(device.name+' standard Gradient tab or inactive default is incorrect');
+    }
+    await page.getByRole('button',{name:'Experimental menu'}).click();
+    await page.getByRole('menuitemcheckbox',{name:'Enable fast STL-only preview'}).waitFor();
+    if(await page.getByRole('menuitemcheckbox',{name:'Enable Gradient Colors'}).count()) {
+      violations.push(device.name+' planar Gradient is still behind Experimental');
+    }
+    await page.keyboard.press('Escape');
+    await page.getByRole('menu').waitFor({state:'hidden',timeout:5000});
+    findings.push({type:'standard-gradient-tab',device:device.name,visible:await gradientTab.isVisible(),inactive:await page.getByTestId('gradient-panel').count()===0});
     // The model header is one row on desktop and at most two rows on mobile.
     const modelHeader=page.getByTestId('model-editor-header');
     const modelHeaderBounds=await modelHeader.boundingBox();

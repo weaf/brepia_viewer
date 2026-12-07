@@ -185,12 +185,23 @@ export function ModelGalleryView() {
   // Fast STL preview remains session-only and does not enable visual movement.
   const [fastPreviewEnabled, setFastPreviewEnabled] = useState(false);
   const [outputLimitMiB, setOutputLimitMiB] = useState<OpenScadOutputLimitMiB>(OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB);
-  // Independent opt-in: verified code writeback. Fast STL remains separate.
-  // Independent opt-in: verified code writeback. Fast STL remains separate.
-  const [gradientEnabled, setGradientEnabled] = useState(false);
-  const [controlTab, setControlTab] = useState<'source' | 'gradient'>('source');
+  // Gradient is a standard per-model tab. Mount its worker only after the
+  // user enters it; returning to Source keeps the active gradient and export.
+  const [modelControls, setModelControls] = useState<{
+    modelId: string; tab: 'source' | 'gradient'; gradientOpened: boolean;
+  } | null>(null);
+  const controlsForModel = modelControls?.modelId === activeRecord?.id ? modelControls : null;
+  const controlTab = controlsForModel?.tab ?? 'source';
+  const gradientEnabled = controlsForModel?.gradientOpened ?? false;
   const [gradientControlsHost, setGradientControlsHost] = useState<HTMLDivElement | null>(null);
-  useEffect(() => { setControlTab('source'); }, [activeRecord?.id, gradientEnabled]);
+  useEffect(() => { setModelControls(null); }, [activeRecord?.id]);
+  const selectControlTab = (tab: 'source' | 'gradient') => {
+    if (!activeRecord) return;
+    setModelControls(previous => ({
+      modelId: activeRecord.id, tab,
+      gradientOpened: tab === 'gradient' || (previous?.modelId === activeRecord.id && previous.gradientOpened),
+    }));
+  };
   const gradientActive = gradientEnabled && controlTab === 'gradient';
   const [sourceMoveEnabled, setSourceMoveEnabled] = useState(false);
   const [chainVisible, setChainVisible] = useState(false);
@@ -1226,8 +1237,6 @@ export function ModelGalleryView() {
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
               onSourceMoveChange={setSourceMoveEnabled}
-              gradientEnabled={gradientEnabled}
-              onGradientChange={setGradientEnabled}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />
@@ -1397,24 +1406,21 @@ export function ModelGalleryView() {
             layoutLocked ? "min-h-0" : "min-h-[32rem] lg:min-h-0",
           )}>
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-adam-neutral-700 px-3 py-1.5 text-xs font-semibold">
-              {gradientEnabled ? <div role="tablist" aria-label="Model controls" className="flex min-w-0 gap-1"
+              <div role="tablist" aria-label="Model controls" className="flex min-w-0 gap-1"
                 onKeyDown={event => {
                   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                   event.preventDefault();
                   const next = event.key === 'Home' ? 'source' : event.key === 'End' ? 'gradient' : controlTab === 'source' ? 'gradient' : 'source';
-                  setControlTab(next);
+                  selectControlTab(next);
                   document.getElementById(`model-${next}-tab`)?.focus();
                 }}>
                 {(['source', 'gradient'] as const).map(tab => <button key={tab} id={`model-${tab}-tab`}
                   type="button" role="tab" aria-selected={controlTab === tab} aria-controls={`model-${tab}-panel`}
-                  tabIndex={controlTab === tab ? 0 : -1} onClick={() => setControlTab(tab)}
+                  tabIndex={controlTab === tab ? 0 : -1} onClick={() => selectControlTab(tab)}
                   className={cn("min-h-11 rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
-                  {tab === 'source' ? 'Source & parameters' : 'Gradient'}
+                  {tab === 'source' ? 'Source and parameters' : 'Gradient'}
                 </button>)}
-              </div> : <span className="inline-flex min-w-0 items-center gap-2">
-                <Code2 className="h-4 w-4 shrink-0 text-adam-neutral-300" />
-                <span className="truncate" title="Source and parameters">Source and parameters</span>
-              </span>}
+              </div>
               <div className="flex shrink-0 items-center gap-1">
                 {!gradientActive && <button
                   type="button"
@@ -1453,8 +1459,8 @@ export function ModelGalleryView() {
               </div>
             </div>
             <div
-              id="model-source-panel" role={gradientEnabled ? "tabpanel" : undefined}
-              aria-labelledby={gradientEnabled ? "model-source-tab" : undefined}
+              id="model-source-panel" role="tabpanel"
+              aria-labelledby="model-source-tab"
               hidden={gradientActive}
               data-testid="model-parameters-scroll"
               className={cn(
@@ -1545,8 +1551,6 @@ export function ModelGalleryView() {
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
               onSourceMoveChange={setSourceMoveEnabled}
-              gradientEnabled={gradientEnabled}
-              onGradientChange={setGradientEnabled}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />

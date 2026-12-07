@@ -15,8 +15,6 @@ import {
 export function ExperimentalMenu({
   fastPreviewEnabled,
   onFastPreviewChange,
-  gradientEnabled,
-  onGradientChange,
   sourceMoveEnabled,
   onSourceMoveChange,
   outputLimitMiB,
@@ -24,8 +22,6 @@ export function ExperimentalMenu({
 }: {
   fastPreviewEnabled: boolean;
   onFastPreviewChange: (enabled: boolean) => void;
-  gradientEnabled: boolean;
-  onGradientChange: (enabled: boolean) => void;
   sourceMoveEnabled: boolean;
   onSourceMoveChange: (enabled: boolean) => void;
   outputLimitMiB: OpenScadOutputLimitMiB;
@@ -44,7 +40,7 @@ export function ExperimentalMenu({
         >
           <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden text-[11px] sm:inline">Experimental</span>
-          {(fastPreviewEnabled || gradientEnabled || sourceMoveEnabled || outputLimitMiB !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-label="An experimental tool is active" />}
+          {(fastPreviewEnabled || sourceMoveEnabled || outputLimitMiB !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-label="An experimental tool is active" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-1rem)] p-1">
@@ -75,7 +71,6 @@ export function ExperimentalMenu({
             </span>
           </span>
         </DropdownMenuCheckboxItem>
-        <DropdownMenuCheckboxItem checked={gradientEnabled} onCheckedChange={v => onGradientChange(v === true)} className="min-h-12" aria-label="Enable Gradient Colors">Gradient Colors</DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="px-3 py-2">Mesh output limit</DropdownMenuLabel>
         <DropdownMenuRadioGroup
