@@ -104,6 +104,43 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   get('Dither pattern').props.onClick();render();vi.advanceTimersByTime(125);
   expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('fadeSettings');expect(tree.some(n=>n.props['aria-label']==='Fade')).toBe(false);expect(get('Gradient steps')).toBeDefined();
  });
+ it('applies Fade presets atomically without changing any other physical options',()=>{
+  open();expect(tree.some(n=>n.props['aria-label']==='Fade preset')).toBe(false);
+  get('Rings pattern').props.onClick();render();
+  expect(get('Fade preset').props.value).toBe('fine');expect(get('Fade').props.value).toBe(100);
+  change('Gradient start','20');change('Gradient end','80');button('Reverse').props.onClick();render();
+  change('Nozzle preset','0.60');change('Filament 1 color','#123456');vi.advanceTimersByTime(125);
+  change('Fade','101');vi.advanceTimersByTime(125);expect(get('Fade preset').props.value).toBe('custom');
+  const original=latestExport().messages.at(-1)!.options as Record<string,unknown>;
+  for(const [id,thickness,fade] of [['fine',1,100],['balanced',1,175],['strong',1,350],['robust',1.2,175]] as const){
+   const count=workers.flatMap(w=>w.messages).filter(m=>m.options).length;
+   change('Fade preset',id);
+   expect(get('Fade preset').props.value).toBe(id);
+   expect(get('Line thickness').props.value).toBe(thickness);expect(get('Fade').props.value).toBe(fade);
+   vi.advanceTimersByTime(125);
+   expect(workers.flatMap(w=>w.messages).filter(m=>m.options)).toHaveLength(count+1);
+   expect(latestExport().messages.at(-1)!.options).toEqual({...original,fadeSettings:{thickness,fade}});
+  }
+  change('Fade','176');expect(get('Fade preset').props.value).toBe('custom');expect(get('Line thickness').props.value).toBe(1.2);
+  change('Fade','175');expect(get('Fade preset').props.value).toBe('robust');
+  get('Lines pattern').props.onClick();render();expect(get('Fade preset').props.value).toBe('robust');
+  change('Fade preset','fine');vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)!.options).toMatchObject({pattern:'lines',fadeSettings:{thickness:1,fade:100},ringRange:{start:.2,end:.8},reverse:true});
+  get('Dither pattern').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(tree.some(n=>n.props['aria-label']==='Fade preset')).toBe(false);
+  expect(latestExport().messages.at(-1)!.options).not.toHaveProperty('fadeSettings');
+ });
+ it('derives the preset from saved V2 values and persists only numeric Fade settings',async()=>{
+  const saved=savedRecord();vi.mocked(getModelGradientSettings).mockResolvedValue({...saved,enabled:true,previewMode:'physical',configs:{whole:{...saved.configs.whole,kind:'radial',preciseRings:true,ringSpacing:'progressive',ringRange:{start:.15,end:.9},fadeSettings:{thickness:1.2,fade:300}}}});
+  mountModel('model-a',true);await Promise.resolve();render();render();
+  const sourceKey='a'.repeat(64);workers.find(w=>w.messages.some(m=>m.catalogOnly))!.onmessage!({data:{catalog:{sourceKey,parts:[{id:sourceKey+':0',originalColors:['uncolored']}]}}});render();render();render();
+  expect(get('Fade preset').props.value).toBe('custom');expect(get('Line thickness').props.value).toBe(1.2);expect(get('Fade').props.value).toBe(300);
+  change('Fade preset','robust');expect(get('Fade').props.value).toBe(175);
+  change('Fade preset','fine');change('Fade','101');expect(get('Fade preset').props.value).toBe('custom');
+  expect(saveModelGradientSettings).toHaveBeenLastCalledWith('model-a',expect.objectContaining({version:2,configs:expect.objectContaining({whole:expect.objectContaining({fadeSettings:{thickness:1,fade:101},ringRange:{start:.15,end:.9}})})}));
+  const persisted=vi.mocked(saveModelGradientSettings).mock.calls.at(-1)![1] as unknown as {configs:{whole:Record<string,unknown>}};
+  expect(persisted.configs.whole).not.toHaveProperty('fadePreset');
+ });
  it('keeps new progressive options out of per-part requests',()=>{
   loadCatalog();open();change('Gradient scope','part');get('Rings pattern').props.onClick();render();button('Assign selected gradient').props.onClick();render();vi.advanceTimersByTime(125);
   expect(tree.some(n=>n.props['aria-label']==='Gradient start')).toBe(false);

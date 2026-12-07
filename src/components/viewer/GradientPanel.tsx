@@ -24,6 +24,13 @@ import {buildColoredGroupFromOff,disposeColoredGroup} from "@/utils/coloredOffMe
 import type {ParsedOff} from "@/utils/offParser";
 type Vec=[number,number,number];
 const fullRingRange:RingRange={start:0,end:1};
+// Editable starting points, not calibrated print profiles.
+const fadePresets=[
+ {id:'fine',label:'Fine',thickness:1,fade:100},
+ {id:'balanced',label:'Balanced',thickness:1,fade:175},
+ {id:'strong',label:'Strong',thickness:1,fade:350},
+ {id:'robust',label:'Robust',thickness:1.2,fade:175},
+] as const;
 export function GradientPanel({modelId,active=false,source,physicalStl,onPreview,onThreeMfExportChange,title,pickedPoints,onStartPick,onCancelPick }:{modelId?:string;active?:boolean;source:Blob|undefined;physicalStl?:Blob|null;onPreview:(group:Group|null)=>void;onThreeMfExportChange?:(state:GradientThreeMfExport|null)=>void;title:string;pickedPoints:Vec[]|null;onStartPick:(bounds?:{lo:Vec;hi:Vec})=>void;onCancelPick:()=>void}){
  const [storageLoaded,setStorageLoaded]=useState(!modelId);
  const [editingStarted,setEditingStarted]=useState(false);
@@ -413,6 +420,10 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  {(['start','end'] as const).map(edge=><label key={edge} className="gradient-range-row"><span>{edge==='start'?'Start':'End'}</span><input aria-label={edge==='start'?'Gradient start':'Gradient end'} type="range" min="0" max="100" step="0.1" value={range[edge]*100} onChange={e=>updateRange(edge,e.target.value)}/><output className="w-12 text-right tabular-nums">{Number((range[edge]*100).toFixed(1))}%</output></label>)}
  </div>}
  {fadeSettings&&<div data-testid="gradient-fade-controls" className="space-y-2">
+ <label className="w-full"><span className="shrink-0">Fade preset</span><select aria-label="Fade preset" className="min-w-0 flex-1" value={fadePresets.find(p=>p.thickness===fadeSettings.thickness&&p.fade===fadeSettings.fade)?.id??'custom'} onChange={e=>{
+  const preset=fadePresets.find(p=>p.id===e.target.value);
+  if(preset)updateConfig(()=>({fadeSettings:{thickness:preset.thickness,fade:preset.fade}}));
+ }}><option value="custom" disabled>Custom</option>{fadePresets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
  <label className="gradient-range-row"><span>Line thickness</span><input aria-label="Line thickness" type="range" min="1" max="5" step="0.1" value={fadeSettings.thickness} onChange={e=>{const thickness=Number(e.target.value);updateConfig(before=>({fadeSettings:{...(before.fadeSettings??defaultFadeSettings),thickness}}));}}/><output className="w-12 text-right tabular-nums">{fadeSettings.thickness.toFixed(1)}×</output></label>
  <label className="gradient-range-row"><span>Fade</span><input aria-label="Fade" type="range" min="0" max="500" step="1" value={fadeSettings.fade} onChange={e=>{const fade=Number(e.target.value);updateConfig(before=>({fadeSettings:{...(before.fadeSettings??defaultFadeSettings),fade}}));}}/><output className="w-12 text-right tabular-nums">{fadeSettings.fade}</output></label>
  <p className="text-adam-neutral-300 tabular-nums" data-testid="gradient-fade-summary">{(profile.lineWidth*fadeSettings.thickness).toFixed(2)} mm{currentPhysical?.result.fadeLineCount!==undefined?' · '+currentPhysical.result.fadeLineCount+(pattern==='rings'?' rings':' lines'):''}</p>
