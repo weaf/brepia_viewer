@@ -220,3 +220,43 @@ function exportParsedMesh(parsed: ParsedOff, title: string, physical?: PhysicalP
   const archive = zipSync(files, { level: 6 });
   return new Blob([archive], { type: 'model/3mf' });
 }
+
+/** A single build item with closed normal parts, one per used physical slot.
+ * All coordinates and face identities are from the physical preview result.
+ * No facet paint is present, and no virtual filament slots are introduced. */
+export function exportPhysicalVolumeThreeMf(result: import('../lib/gradient/fadeVolumes').FadeVolumeAssignment,title:string):Blob{
+ const issue=physicalPaintExportIssue(result.filaments);if(issue)throw Error(issue);
+ const palette=result.filaments.map(f=>f.color.toUpperCase()),slots=new Map(result.filaments.map((f,i)=>[f.id,i+1]));
+ const leaves:string[]=[],components:string[]=[],settings:string[]=[];const used=new Set<string>();
+ let nv=0,nf=0;
+ for(const part of result.materialVolumes){
+  const slot=slots.get(part.filamentId);
+  if(!slot||used.has(part.filamentId)||part.firstVertex!==nv||part.firstFace!==nf||!Number.isSafeInteger(part.vertexCount)||!Number.isSafeInteger(part.faceCount)||part.vertexCount<4||part.faceCount<4)throw Error('Invalid physical volume mapping.');
+  used.add(part.filamentId);
+  const id=slot+2,name=escapeXml(title+' – filament '+slot);
+  const vertices=result.mesh.vertices.slice(nv,nv+part.vertexCount);
+  const faces=result.mesh.faces.slice(nf,nf+part.faceCount);
+  if(vertices.length!==part.vertexCount||faces.length!==part.faceCount||vertices.some(v=>v.some(x=>!Number.isFinite(x))))throw Error('Invalid physical volume geometry.');
+  const vs=vertices.map(([x,y,z])=>'<vertex x="'+x+'" y="'+y+'" z="'+z+'"/>').join('');
+  const ts=faces.map((f,i)=>{
+   if(result.faceFilamentIds[nf+i]!==part.filamentId||f.vertices.some(v=>!Number.isInteger(v)||v<nv||v>=nv+part.vertexCount))throw Error('Invalid physical volume face mapping.');
+   const [a,b,c]=f.vertices.map(v=>v-nv);
+   return '<triangle v1="'+a+'" v2="'+b+'" v3="'+c+'" pid="2" p1="'+(slot-1)+'" p2="'+(slot-1)+'" p3="'+(slot-1)+'"/>';
+  }).join('');
+  leaves.push('<object id="'+id+'" type="model" name="'+name+'"><mesh><vertices>'+vs+'</vertices><triangles>'+ts+'</triangles></mesh></object>');
+  components.push('<component objectid="'+id+'"/>');
+  settings.push('<part id="'+id+'" subtype="normal_part"><metadata key="name" value="'+name+'"/><metadata key="extruder" value="'+slot+'"/></part>');
+  nv+=part.vertexCount;nf+=part.faceCount;
+ }
+ if(!leaves.length||nv!==result.mesh.vertices.length||nf!==result.mesh.faces.length||nf!==result.faceFilamentIds.length)throw Error('Incomplete physical volume mapping.');
+ const name=escapeXml(title),colors='<m:colorgroup id="2">'+palette.map(c=>'<m:color color="'+c+'FF"/>').join('')+'</m:colorgroup>';
+ const xml='<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:m="http://schemas.microsoft.com/3dmanufacturing/material/2015/02" requiredextensions="m"><metadata name="Title">'+name+'</metadata><metadata name="Application">Brepia Viewer</metadata><resources>'+colors+leaves.join('')+'<object id="1" type="model" name="'+name+'"><components>'+components.join('')+'</components></object></resources><build><item objectid="1"/></build></model>';
+ const config='<?xml version="1.0" encoding="UTF-8"?><config><object id="1"><metadata key="name" value="'+name+'"/><metadata key="extruder" value="1"/>'+settings.join('')+'</object></config>';
+ const files:Record<string,Uint8Array>={
+  '[Content_Types].xml':encoder.encode(contentTypes),'_rels/.rels':encoder.encode(relationships),'3D/3dmodel.model':encoder.encode(xml),
+  'Metadata/model_settings.config':encoder.encode(config),
+  'Metadata/project_settings.config':encoder.encode(JSON.stringify({filament_colour:palette,filament_type:palette.map(()=> 'PLA'),filament_settings_id:palette.map(()=> 'Generic PLA')})),
+  'Metadata/brepia_physical_filaments.json':encoder.encode(JSON.stringify({format:'brepia-physical-slots-v1',slots:result.filaments.map((f,i)=>({slot:i+1,filamentId:f.id,color:f.color.toUpperCase()})),notice:'Map these identities to actual spools and profiles in the slicer. No printability claim.'}))
+ };
+ return new Blob([zipSync(files,{level:6})],{type:'model/3mf'});
+}

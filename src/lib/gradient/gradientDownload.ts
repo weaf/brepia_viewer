@@ -16,3 +16,15 @@ export function gradientFilename(title:string,suffix:string):string {
  const base=title.normalize('NFKC').replace(/[\\/<>:"|?*\x00-\x1f\x7f]/g,'-').replace(/^[.\s]+|[.\s]+$/g,'').slice(0,100).replace(/[.\s]+$/g,'')||'model';
  return base+'-'+suffix+'.3mf';
 }
+
+export type GradientThreeMfExport = {
+ source: Blob | undefined;
+ physicalStl: Blob | null | undefined;
+ available: boolean;
+ nozzle: number;
+ lineWidth: number;
+ getArchive: () => Promise<Blob>;
+};
+export function isThreeMfFormat(format:string):boolean{
+ return format==='3mf'||format==='orca3mf'||format==='orcaparts3mf';
+}

@@ -27,7 +27,8 @@ import {
 import { downloadFile } from "@/utils/downloadUtils";
 import { createLocalProjectBackup, readLocalProjectBackup } from "@/lib/localProjectBackup";
 import { getOrcaPartsExportOutcome } from "@/utils/orcaSplitSafeThreeMf";
-import { adaptOrca3mfToSnapmakerU1, type SnapmakerU1Nozzle } from "@/utils/snapmakerU1ThreeMf";
+import { isThreeMfFormat } from "@/lib/gradient/gradientDownload";
+import { adaptOrca3mfToSnapmakerU1, matchesU1GradientProfile, type SnapmakerU1Nozzle } from "@/utils/snapmakerU1ThreeMf";
 import { getSafeFilename } from "@/utils/file-utils";
 import { generatePreview, generateColoredPreview } from "@/utils/meshUtils";
 import {
@@ -607,6 +608,7 @@ export function ModelGalleryView() {
     if (next.origin === "upload") await refreshLocalModels();
   };
 
+  const gradientThreeMf=gradientEnabled&&previewExportState?.project===activeRecord?.project?previewExportState?.gradientThreeMf??null:null;
   const exportFormatAvailable = (format: ModelExportFormat): boolean => {
     if (
       !activeRecord ||
@@ -617,6 +619,7 @@ export function ModelGalleryView() {
       return false;
     }
     if (format === "scad" || format === "dxf") return true;
+    if(isThreeMfFormat(format)&&gradientThreeMf)return gradientThreeMf.available;
     if (format === "stl" || format === "3mf" || format === "orca3mf" || format === "orcaparts3mf")
       return Boolean(previewExportState.output);
     return OPENSCAD_EXPORT_FORMATS.some(
@@ -657,6 +660,7 @@ export function ModelGalleryView() {
           (candidate) => candidate.id === format && candidate.enabled,
         );
         if (!metadata) throw new Error(`Unsupported export format: ${format}`);
+        if(u1Nozzle&&gradientThreeMf&&!matchesU1GradientProfile(u1Nozzle,gradientThreeMf))throw Error("Match the gradient nozzle and line width to the U1 profile, or use .3MF.");
         const baseExport = await previewExportState.exportFormat(format);
         const exported = u1Nozzle
           ? await adaptOrca3mfToSnapmakerU1(baseExport,u1Nozzle)
@@ -665,8 +669,11 @@ export function ModelGalleryView() {
           content: exported,
               filename: u1Nozzle ? filename + ".u1-" + u1Nozzle.replace(".","") + (format === "orcaparts3mf" ? "-parts.3mf" : "-single.3mf") : format === "orca3mf" ? `${filename}.orca.3mf` : format === "orcaparts3mf" ? `${filename}.orca-parts.3mf` : `${filename}.${format}`,
           mimeType: metadata.mimeType,
+          revokeDelayMs: gradientThreeMf&&isThreeMfFormat(format)?60000:0,
         });
-        if (format === "orcaparts3mf") {
+        if(gradientThreeMf&&isThreeMfFormat(format)){
+          toast({title:"Physical gradient 3MF exported",description:"The selected physical filament identities are retained. Verify material profiles and toolpaths in your slicer."});
+        }else if (format === "orcaparts3mf") {
           const outcome = getOrcaPartsExportOutcome(baseExport);
           const fallback = outcome?.mode === "color-only";
           const partial = outcome?.mode === "partial";
@@ -687,7 +694,7 @@ export function ModelGalleryView() {
             description,
           });
         }
-        if (format === "orca3mf") {
+        if (!gradientThreeMf&&format === "orca3mf") {
           toast({
             title: "Orca color 3MF exported",
             description: "The 3MF stores all model colors. Orca paint assignments are included for palettes of up to 16 colors; larger palettes retain RGB without automatic painting. Map colors to available printer slots and select actual material profiles before slicing.",
@@ -1264,12 +1271,13 @@ export function ModelGalleryView() {
                     >
                       <span>{format.label}</span>
                       <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">
-                        {format.description}
+                        {format.id==="3mf"&&gradientThreeMf?"Physical gradient":format.description}
                       </span>
                     </DropdownMenuItem>
                     {format.id === "3mf" && (
                       <>
                         <DropdownMenuSeparator className="mx-2" />
+                        {!gradientThreeMf&&<>
                         <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
                           Orca Color
                         </DropdownMenuLabel>
@@ -1292,21 +1300,22 @@ export function ModelGalleryView() {
                           </DropdownMenuItem>
                         ))}
                         <DropdownMenuSeparator className="mx-2" />
+                        </>}
                         <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
                           Snapmaker U1 3MF
                         </DropdownMenuLabel>
                         {(["0.2","0.4"] as const).map((nozzle) => (
                           <Fragment key={nozzle}>
-                            {(["orca3mf","orcaparts3mf"] as const).map((variant) => (
+                            {(gradientThreeMf?["orcaparts3mf"] as const:["orca3mf","orcaparts3mf"] as const).map((variant) => (
                               <DropdownMenuItem
                                 key={variant}
-                                aria-label={"Snapmaker U1: " + nozzle + " mm: " + (variant === "orca3mf" ? "Single Object" : "Parts")}
-                                disabled={!exportFormatAvailable(variant) || exportingFormat !== null}
+                                aria-label={"Snapmaker U1: " + nozzle + " mm: " + (gradientThreeMf?"Gradient":variant === "orca3mf" ? "Single Object" : "Parts")}
+                                disabled={!exportFormatAvailable(variant) || exportingFormat !== null || !!gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)}
                                 onSelect={() => void exportModel(variant,nozzle)}
                                 className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
                               >
-                                <span className="font-medium">{"U1 " + nozzle + " mm · " + (variant === "orca3mf" ? "Single Object" : "Parts")}</span>
-                                <span className="text-xs text-adam-neutral-400">Bed-centered 3MF with U1 profile</span>
+                                <span className="font-medium">{"U1 " + nozzle + " mm" + (gradientThreeMf?"":(" · "+(variant === "orca3mf" ? "Single Object" : "Parts")))}</span>
+                                <span className="text-xs text-adam-neutral-400">{gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)?"Match gradient nozzle / line width":"Bed-centered 3MF with U1 profile"}</span>
                               </DropdownMenuItem>
                             ))}
                           </Fragment>

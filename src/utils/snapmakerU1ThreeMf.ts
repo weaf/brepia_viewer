@@ -37,6 +37,11 @@ const u1StandardProcesses = {
   },
 } as const;
 
+/** The U1 shortcut must not silently change the width used to plan physical bands. */
+export function matchesU1GradientProfile(nozzle:SnapmakerU1Nozzle,profile:{nozzle:number;lineWidth:number}):boolean{
+  return Math.abs(profile.nozzle-Number(nozzle))<1e-9&&Math.abs(profile.lineWidth-Number(u1StandardProcesses[nozzle].line_width))<1e-9;
+}
+
 /** Add Snapmaker Orca 2.4.1 U1 project metadata and 3MF build-item
  * placement. Geometry, colors and component structure are untouched.
  * The number of virtual RGB entries is independent of four print heads.
