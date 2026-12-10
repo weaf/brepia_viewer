@@ -37,7 +37,7 @@ const cyclic=(ids:number[])=>{const k=ids.indexOf(Math.min(...ids));return [ids[
 /** Only for same-render paired SCAD outputs. No nearest neighbour lookup,
  * tolerance welding, reindexing, face sorting or color changes. Legacy
  * standalone OFF consumers keep their existing contract. */
-export function correspondingPhysicalOff(off:string,stl:string):ParsedOff {
+function pairedPhysicalOff(off:string,stl:string,nativeWitness:boolean):ParsedOff {
   if(off.length>24*1024*1024||stl.length>24*1024*1024)throw failure();
   const lines=off.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   let cursor=1;
@@ -62,7 +62,8 @@ export function correspondingPhysicalOff(off:string,stl:string):ParsedOff {
   }
   const polygons=rings.some(r=>r.length>3);
   let mesh:ParsedOff;
-  if(!polygons)mesh=parsePhysicalOff(off);
+  if(nativeWitness&&polygons)mesh={vertices:lines.slice(cursor,cursor+nv).map(s=>s.split(/\s+/).map(Number) as [number,number,number]),faces:[]};
+  else if(!polygons)mesh=parsePhysicalOff(off);
   else {
     // Reuse the established deterministic OFF proposal wherever available.
     // Rounded planarity cannot certify or veto the lifted geometry: if that
@@ -112,10 +113,20 @@ export function correspondingPhysicalOff(off:string,stl:string):ParsedOff {
   }
   if(vertices.filter(Boolean).length!==nv||!polygons&&[...counts.values()].some(n=>n!==0))throw failure();
   const result={vertices,faces:mesh.faces};
-  if(polygons)provePolygonRegions(result,rings,witness,proof);
+  if(polygons){const native=provePolygonRegions(result,rings,witness,proof,nativeWitness);if(nativeWitness){if(!native)throw failure();return native;}}
   return result;
 }
 
+/** Existing production contract remains strict and retains the OFF triangulation. */
+export function correspondingPhysicalOff(off:string,stl:string):ParsedOff {
+ return pairedPhysicalOff(off,stl,false);
+}
+/** Experimental whole-model source: native STL triangles, with bijective
+ * precision keys, OFF region ownership and exact projected coverage proved.
+ * The actual closed embedded surface is validated by the caller before CSG. */
+export function correspondingGeneral3dOff(off:string,stl:string):ParsedOff {
+ return pairedPhysicalOff(off,stl,true);
+}
 export async function physicalSourceMesh(source:Blob,physicalStl:Blob|null|undefined) {
   if(source.size>24*1024*1024)throw failure();
   const off=await source.text();

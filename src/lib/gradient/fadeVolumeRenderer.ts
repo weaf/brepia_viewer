@@ -19,12 +19,14 @@ export function parseFadeStl(text:string):ParsedOff{
  }
  return {vertices,faces};
 }
-export async function renderFadeVolume(script:string):Promise<ParsedOff>{
+export async function renderFadeVolumeWithBackend(script:string,backend:string):Promise<ParsedOff>{
  const {default:runtime}=await import('../../vendor/openscad-wasm/runtime');
  const errors:string[]=[];
  const instance=await runtime({noInitialRun:true,print:()=>{},printErr:s=>{if(errors.length<80)errors.push(s.slice(0,400));}});
  instance.FS.writeFile('/fade.scad',script);
- const rc=instance.callMain(['/fade.scad','-o','/fade.stl','--backend=manifold']);
+ const rc=instance.callMain(['/fade.scad','-o','/fade.stl','--backend='+backend]);
  if(rc!==0||errors.some(s=>/^ERROR:/i.test(s)))throw Error('Fade volume geometry failed: '+errors.filter(s=>/error/i.test(s)).slice(0,3).join(' '));
  return parseFadeStl(instance.FS.readFile('/fade.stl',{encoding:'utf8'}));
 }
+
+export async function renderFadeVolume(script:string):Promise<ParsedOff>{return renderFadeVolumeWithBackend(script,'manifold');}

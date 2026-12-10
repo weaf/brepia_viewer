@@ -49,7 +49,7 @@ const edgeKey=(a:number,b:number)=>Math.min(a,b)+','+Math.max(a,b);
 /** Single-loop OFF regions only. STL vertices must already have been mapped
  * bijectively to OFF IDs. Keep the OFF proposal; STL is only a geometry witness.
  * Conservative boundary: no inserted vertices, overlay, bridges or repairs. */
-export function provePolygonRegions(mesh:ParsedOff,rings:number[][],witness:Tri[],ctx=polygonProofContext()){
+export function provePolygonRegions(mesh:ParsedOff,rings:number[][],witness:Tri[],ctx=polygonProofContext(),nativeWitness=false):ParsedOff|undefined{
  const {vertices}=mesh,{orient2,orient3}=ctx.exact;
  const incident=new Map<number,number[]>();
  rings.forEach((ids,p)=>ids.forEach(id=>{ctx.spend();const list=incident.get(id)??[];list.push(p);incident.set(id,list);}));
@@ -59,8 +59,18 @@ export function provePolygonRegions(mesh:ParsedOff,rings:number[][],witness:Tri[
   let drop=-1,third=-1;
   for(let i=2;i<ids.length&&drop<0;i++)for(let k=0;k<3;k++){ctx.spend();if(orient2(project(ids[0],k),project(ids[1],k),project(ids[i],k))!==0){drop=k;third=i;break;}}
   if(drop<0)throw fail();
+  // In the experimental path, the native STL is the authoritative piecewise
+  // planar boundary. Select the most stable projection for each OFF region.
+  // This does not invent an OFF triangulation for a non-coplanar binary64 ring.
+  if(nativeWitness){
+   const areas=[0,1,2].map(k=>{
+    const ps=ids.map(id=>project(id,k)),a=ps[0];
+    return Math.abs(ps.slice(1,-1).reduce((s,b,i)=>{const c=ps[i+2];return s+(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);},0));
+   });
+   drop=areas.indexOf(Math.max(...areas));if(!(areas[drop]>0)||!Number.isFinite(areas[drop]))throw fail();
+  }
   const basis=[vertices[ids[0]],vertices[ids[1]],vertices[ids[third]]] as const;
-  for(const id of ids){ctx.spend();if(orient3(...basis,vertices[id])!==0)throw fail();}
+  for(const id of ids){ctx.spend();if(!nativeWitness&&orient3(...basis,vertices[id])!==0)throw fail();}
   const pts=ids.map(id=>project(id,drop));
   const ds=pts.flat().map(dyadic),exponent=Math.min(...ds.map(x=>x.e));
   const ns=ds.map(x=>x.n<<BigInt(x.e-exponent));
@@ -92,7 +102,7 @@ export function provePolygonRegions(mesh:ParsedOff,rings:number[][],witness:Tri[
   };
   const contains=(t:Tri)=>{
    if(t.some(id=>!ints.has(id)))return false;
-   if(t.some(id=>orient3(...basis,vertices[id])!==0)||o(...t)!==direction)return false;
+   if((!nativeWitness&&t.some(id=>orient3(...basis,vertices[id])!==0))||o(...t)!==direction)return false;
    for(let k=0;k<3;k++)for(let i=0;i<ids.length;i++)if(badEdges(t[k],t[(k+1)%3],ids[i],ids[(i+1)%ids.length]))return false;
    // A notch boundary may enter the triangle through a shared vertex. Reject
    // any other ring vertex in its open interior as well as boundary crossings.
@@ -127,9 +137,13 @@ export function provePolygonRegions(mesh:ParsedOff,rings:number[][],witness:Tri[
  }
  let cursor=0;
  for(let p=0;p<rings.length;p++){
-  const n=rings[p].length-2;regions[p].cover(mesh.faces.slice(cursor,cursor+n).map(f=>f.vertices));regions[p].cover(owned[p]);cursor+=n;
+  const n=rings[p].length-2;if(!nativeWitness)regions[p].cover(mesh.faces.slice(cursor,cursor+n).map(f=>f.vertices));regions[p].cover(owned[p]);cursor+=n;
  }
- if(cursor!==mesh.faces.length)throw fail();
+ if(!nativeWitness&&cursor!==mesh.faces.length)throw fail();
+ if(nativeWitness){
+  const result={vertices,faces:owned.flatMap(ts=>ts.map(vertices=>({vertices,color:null})))};
+  contacts(result,ctx);return result;
+ }
  // Independently certify both sets, globally: overlapping parent interiors
  // (even identical RGB), unindexed contacts and T junctions cannot hide behind
  // an ownership index or boundary/area cancellation. No shell guard replaced.
