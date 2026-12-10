@@ -58,6 +58,7 @@ export function LocalOpenScadPreview({
   gradientControlsHost,
   modelId,
   sourceMoveEnabled = false,
+  general3dGradientEnabled = false,
   onApplySourceMove,
 }: {
   project: OpenScadProject;
@@ -72,6 +73,7 @@ export function LocalOpenScadPreview({
   modelId?: string;
   gradientControlsHost?: HTMLDivElement | null;
   sourceMoveEnabled?: boolean;
+  general3dGradientEnabled?: boolean;
   onApplySourceMove?: (path: string, content: string) => Promise<void>;
 }) {
   const {
@@ -579,7 +581,7 @@ export function LocalOpenScadPreview({
           />
         </div>
       )}
-      {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} physicalStl={output??null} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} onThreeMfExportChange={setGradientThreeMf} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
+      {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} general3dGradientEnabled={general3dGradientEnabled} physicalStl={output??null} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} onThreeMfExportChange={setGradientThreeMf} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
       {!viewerExpanded && sourceMoveEnabled && !fastStlOnly && onApplySourceMove && (
         <SourceMovePanel
           project={project} offOutput={offOutput} selected={sourceMoveSelected}
