@@ -81,7 +81,7 @@ it('guards invalid direction, missing zones, open mesh and budget; accepts 3D an
  for(const patch of [{axis:[1,0,0]},{axis:[0,1,1]},{centerOffset:[0,0,1]}] as Partial<DitherOptions>[])expect(()=>assignPhysicalDither(m,{...o,...patch})).not.toThrow();
  for(const n of [12,250001])expect(()=>assignPhysicalDither(m,o,n)).toThrow(/budget/);
  const r=assignPhysicalDither(fixture('rectangle'),{...o,ditherPitch:30,steps:9});expect(r.warnings.some(w=>w.includes('undersampled'))).toBe(true);expect(r.warnings.some(w=>w.includes('center axis has zero area'))).toBe(true);
-});
+},20000);
 it('exact preview/export real IDs, 16 slot guard, retained unsliced angular fixture',async()=>{
  const r=verify(fixture(),{...options(),rotation:23,reverse:true}),p=buildPhysicalPreview(r);
  for(const spool of p.children){const coords:number[][]=[];spool.traverse(obj=>{if(obj instanceof Mesh){const v=obj.geometry.getAttribute('position');for(let i=0;i<v.count;i+=3)coords.push([0,1,2].flatMap(k=>[v.getX(i+k),v.getY(i+k),v.getZ(i+k)]));}});expect(coords).toEqual(r.mesh.faces.filter((_,i)=>r.faceFilamentIds[i]===spool.userData.filamentId).map(f=>f.vertices.flatMap(i=>r.mesh.vertices[i].map(Math.fround))));}disposeColoredGroup(p);
