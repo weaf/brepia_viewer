@@ -7,16 +7,19 @@ import {smoothField} from './smoothField';
 import {radialSurfaceField} from './radialSurfaceField';
 import {refineRadialBoundaries} from './radialAdaptive';
 import {filamentRecipes} from './filamentRecipes';
+import {pinchedEdges,splitTouchingSheets} from './manifoldSplit';
 type Vec=[number,number,number];
 export type SurfaceStratum={zone:number;surface:'top'|'bottom'|'side';orientation:string;area:number;shares:Record<string,number>;deviation:number;patches:number;maxPatchArea:number};
 export type SurfaceZone={zone:number;surface:'top'|'bottom'|'side';area:number;shares:Record<string,number>;deviation:number;patches:number;maxPatchArea:number};
 const normal=(a:Vec,b:Vec,c:Vec):Vec=>{const u=b.map((x,k)=>x-a[k]),v=c.map((x,k)=>x-a[k]);return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];};
 /** Exact position welding, closed oriented edges AND vertex links. No repairs,
  * simplification, rotation, flattening or discarded nondegenerate fragments. */
-export function closedSurface(input:ParsedOff,limit=250000){
+export function closedSurface(input:ParsedOff,limit=250000,weld=true,allowPinched=false){
  if(!input.vertices.length||!input.faces.length||input.faces.length>limit)throw Error('Physical surface exceeds triangle budget or is empty.');
  const vertices:Vec[]=[],lookup=new Map<string,number>();
- const remap=input.vertices.map(v=>{if(v.length!==3||v.some(x=>!Number.isFinite(x)))throw Error('Invalid surface coordinate.');const key=v.join(',');let id=lookup.get(key);if(id===undefined){id=vertices.length;vertices.push([...v]);lookup.set(key,id);}return id;});
+ // weld=false keeps deliberate vertex copies apart: two sheets that touch along
+ // one edge stay two shells after splitTouchingSheets.
+ const remap=input.vertices.map(v=>{if(v.length!==3||v.some(x=>!Number.isFinite(x)))throw Error('Invalid surface coordinate.');if(!weld){vertices.push([...v]);return vertices.length-1;}const key=v.join(',');let id=lookup.get(key);if(id===undefined){id=vertices.length;vertices.push([...v]);lookup.set(key,id);}return id;});
  const edges=new Map<string,{count:number;balance:number}>(),links=new Map<number,Map<number,number[]>>();
  let area=0,volume=0,maxEdge=0;const origin=vertices[0];
  const faces=input.faces.map(f=>{
@@ -32,8 +35,19 @@ export function closedSurface(input:ParsedOff,limit=250000){
   }
   return {...f,vertices:ids};
  });
- if([...edges.values()].some(e=>e.count!==2||e.balance!==0)||!(volume>0)||!Number.isFinite(volume))throw Error('Physical surface requires a closed outward oriented manifold with positive volume.');
- for(const link of links.values()){
+ const broken=[...edges.values()].filter(e=>e.count!==2||e.balance!==0);
+ // allowPinched accepts a surface that touches itself along an edge (four faces
+ // on one edge). Open edges and wrong winding stay fatal.
+ const blocking=allowPinched?broken.filter(e=>e.count<2||e.balance!==0):broken;
+ if(blocking.length||!(volume>0)||!Number.isFinite(volume)){
+  // Name the defect so the model, not the app, can be fixed.
+  const count=(n:number)=>(n===1?'1 edge':`${n} edges`),over=broken.filter(e=>e.count>2).length,open=broken.filter(e=>e.count===1).length,flipped=broken.filter(e=>e.count===2).length;
+  const defects=[over&&`${count(over)} shared by more than two faces`,open&&`${count(open)} open on one side`,flipped&&`${count(flipped)} with inconsistent winding`].filter(Boolean);
+  throw Error(`Physical surface requires a closed outward oriented manifold with positive volume.${defects.length?` This body has ${defects.join(', ')}.`:''}`);
+ }
+ // A self-touching edge also makes its two end vertices nonmanifold; that is
+ // accepted only when the caller asked for it.
+ for(const link of allowPinched?[]:links.values()){
   if([...link.values()].some(v=>v.length!==2))throw Error('Nonmanifold surface vertex.');
   const seen=new Set<number>(),pending=[link.keys().next().value!];while(pending.length){const v=pending.pop()!;if(seen.has(v))continue;seen.add(v);pending.push(...link.get(v)!.filter(n=>!seen.has(n)));}
   if(seen.size!==link.size)throw Error('Nonmanifold disconnected surface vertex link.');
@@ -43,6 +57,132 @@ export function closedSurface(input:ParsedOff,limit=250000){
  return {mesh:{vertices,faces},lo,hi,area,volume,maxEdge};
 }
 
+/** Separate printed bodies may touch or intersect each other; that does not
+ * change the paint of either body. Every body must still be its own closed,
+ * consistently oriented, embedded surface. Bodies are joined only across
+ * manifold edges (two incident faces), so two solids that share an edge stay
+ * separate shells instead of forming one nonmanifold edge. A single-body model
+ * keeps the exact whole-surface check. */
+export function assertEmbeddedParts(input:ParsedOff){
+ try{assertClosedParts(input,false);return {selfTouching:false};}
+ catch(error){
+  // A surface that only touches itself along an edge can still be painted; it
+  // cannot be cut, so the caller must keep the source triangles.
+  if(!(error instanceof Error)||!/shared by more than two faces/.test(error.message)||/open on one side|inconsistent winding/.test(error.message))throw error;
+  assertClosedParts(input,true);
+  return {selfTouching:true};
+ }
+}
+/** Strict form: every body must be a closed manifold. */
+export function assertClosedParts(input:ParsedOff,allowPinched=false){
+ const parent=input.faces.map((_,i)=>i);
+ const find=(i:number):number=>{let root=i;while(parent[root]!==root)root=parent[root];while(parent[i]!==i){const next=parent[i];parent[i]=root;i=next;}return root;};
+ const union=(a:number,b:number)=>{const x=find(a),y=find(b);if(x!==y)parent[y]=x;};
+ const byEdge=new Map<string,number[]>();
+ input.faces.forEach((f,i)=>{for(let k=0;k<3;k++){
+  const a=f.vertices[k],b=f.vertices[(k+1)%3],key=Math.min(a,b)+','+Math.max(a,b),list=byEdge.get(key);
+  if(list)list.push(i);else byEdge.set(key,[i]);
+ }});
+ for(const list of byEdge.values())if(list.length===2)union(list[0],list[1]);
+ const groups=new Map<number,number[]>();
+ input.faces.forEach((_,i)=>{const root=find(i);const ids=groups.get(root);if(ids)ids.push(i);else groups.set(root,[i]);});
+ const split=(mesh:ParsedOff)=>{const parts=pinchedEdges(mesh);return parts?splitTouchingSheets(mesh).mesh:mesh;};
+ if(groups.size<2){assertEmbeddedSurface(closedSurface(split(input),250000,false,allowPinched).mesh);return;}
+ for(const ids of groups.values()){
+  const remap=new Map<number,number>(),vertices:ParsedOff['vertices']=[],faces:ParsedOff['faces']=[];
+  for(const i of ids){
+   const face=input.faces[i];
+   faces.push({...face,vertices:face.vertices.map(id=>{
+    let next=remap.get(id);
+    if(next===undefined){next=vertices.length;remap.set(id,next);vertices.push(input.vertices[id]);}
+    return next;
+   }) as [number,number,number]});
+  }
+  assertEmbeddedSurface(closedSurface(split({vertices,faces}),250000,false,allowPinched).mesh);
+ }
+}
+
+const gridRetry = /budget|closed outward oriented manifold|self-intersects|unshared geometric contact|conforming shared boundaries|duplicate/i;
+/** Conforming XYZ cell cuts multiply triangles at fine pitch and can place a cut
+ * exactly on existing geometry. When the clipped surface cannot be certified
+ * within the fixed budget, keep the recipe cuts and let each source triangle
+ * take the cell of its centroid. Geometry is never simplified or repaired. */
+/** Cheap upper estimate of the emitted triangle count, so an obviously too fine
+ * grid is skipped before any clipping work. Each plane strictly inside a
+ * triangle's bounding box can add at most two returned fragments. */
+function estimateGrid(seed: ParsedOff, lo: Vec, hi: Vec, pitch: number) {
+ const boxes = seed.faces.map(f => ({
+  lo: [0, 1, 2].map(k => Math.min(...f.vertices.map(i => seed.vertices[i][k]))),
+  hi: [0, 1, 2].map(k => Math.max(...f.vertices.map(i => seed.vertices[i][k]))),
+ }));
+ const planes = [0, 1, 2].map(k => Array.from({length: Math.max(0, Math.ceil((hi[k] - lo[k]) / pitch) - 1)}, (_, i) => lo[k] + (i + 1) * pitch));
+ let total = 0;
+ for (const b of boxes) {
+  let crossings = 0;
+  for (let k = 0; k < 3; k++) for (const p of planes[k]) if (p > b.lo[k] && p < b.hi[k]) crossings++;
+  total += 1 + 2 * crossings;
+ }
+ return total;
+}
+/** One vertex reached from two different cutting planes rounds to two nearby
+ * binary64 values. The pair then reads as an edge with four faces and blocks the
+ * closed-surface proof, although the difference is below the model precision.
+ * Merge such points; coordinates move by no more than that precision, and a
+ * triangle that collapses to a segment has no area and is not geometry. */
+function weldPrecision(mesh: ParsedOff, tol: number) {
+ const cells = new Map<string, number[]>(), vertices: Vec[] = [];
+ const rep = mesh.vertices.map(p => {
+  const cx = Math.round(p[0] / tol), cy = Math.round(p[1] / tol), cz = Math.round(p[2] / tol);
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+   const list = cells.get((cx + dx) + ',' + (cy + dy) + ',' + (cz + dz));
+   if (!list) continue;
+   for (const id of list) if (Math.abs(vertices[id][0] - p[0]) <= tol && Math.abs(vertices[id][1] - p[1]) <= tol && Math.abs(vertices[id][2] - p[2]) <= tol) return id;
+  }
+  const id = vertices.length; vertices.push(p);
+  const key = cx + ',' + cy + ',' + cz, list = cells.get(key);
+  if (list) list.push(id); else cells.set(key, [id]);
+  return id;
+ });
+ const faces: ParsedOff['faces'] = [];
+ for (const f of mesh.faces) {
+  const ids = f.vertices.map(i => rep[i]) as [number, number, number];
+  if (ids[0] === ids[1] || ids[1] === ids[2] || ids[0] === ids[2]) continue;
+  faces.push({...f, vertices: ids});
+ }
+ const used = new Map<number, number>(), out: ParsedOff['vertices'] = [];
+ for (const f of faces) f.vertices = f.vertices.map(i => {
+  let next = used.get(i);
+  if (next === undefined) { next = out.length; used.set(i, next); out.push(vertices[i]); }
+  return next;
+ }) as [number, number, number];
+ return {vertices: out, faces} as ParsedOff;
+}
+export function clipXyzGrid(seed: ParsedOff, lo: Vec, hi: Vec, requested: number, blank: [number, number, number, number], budget: number, exact: boolean, recipeCount = 0) {
+ let pitch = requested, reason = '';
+ for (let attempt = 0; attempt < 3; attempt++, pitch *= 2) {
+  const ns = hi.map((v, k) => Math.max(1, Math.ceil((v - lo[k]) / pitch)));
+  const planes = ns.reduce((s, n) => s + n, 0);
+  if (planes > 1500 || seed.faces.length * (planes + recipeCount) > 10000000) { reason = 'XYZ grid exceeds bounded clipping work budget'; continue; }
+  if (estimateGrid(seed, lo, hi, pitch) > budget * 0.8) { reason = `Gradient exceeds triangle budget`; continue; }
+  try {
+   let mesh = seed;
+   for (let k = 0; k < 3; k++) {
+    const cuts = Array.from({length: ns[k] - 1}, (_, i) => lo[k] + (i + 1) * pitch);
+    mesh = clipScalar(mesh, mesh.vertices.map(v => v[k]), cuts, Array.from({length: ns[k]}, () => blank), budget, exact);
+   }
+   // Two cutting planes can reach one vertex from different sides; merge those
+   // precision-level duplicates before the closedness proof.
+   mesh = weldPrecision(mesh, 64 * Number.EPSILON * Math.max(...lo.map(Math.abs), ...hi.map(Math.abs)));
+   // Whole-surface proof: per part closedness, winding, volume and contacts.
+   assertClosedParts(mesh);
+   return {mesh, clipped: true, pitch, ns, reason: ''};
+  } catch (error) {
+   if (!(error instanceof Error) || !gridRetry.test(error.message)) throw error;
+   reason = error.message;
+  }
+ }
+ return {mesh: seed, clipped: false, pitch: requested, ns: hi.map((v, k) => Math.max(1, Math.ceil((v - lo[k]) / requested))), reason};
+}
 /** Shared general-surface Linear and Radial assignment. Shares describe paint area,
  * never internal volume mixing. Reuses ideal scalar planes and spool records. */
 export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=250000):PhysicalAssignment & {cells:DitherCell[];surfaceZones:SurfaceZone[];pitch:number;patchCount:number;surfaceStrata?:SurfaceStratum[];radialSurface?:{metric:string;center:Vec;axis:Vec;lo:number;hi:number;positionError:number;cuts:number[]}}{
@@ -57,14 +197,19 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  // Pure requested recipes need only the accepted midpoint splitter. Spatial
  // cells are needed for Smooth and for Stepped recipes mixing real spools.
  const spatial=o.mode==='smooth'||recipes.some(r=>Object.values(r.weights).filter(w=>w>0).length>1);
- if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops.');
- const base=closedSurface(input,budget),minimumNominalWidth=2*Math.max(o.profile.nozzle,o.profile.lineWidth,o.profile.layerHeight);
- const pitch=spatial?o.ditherPitch??minimumNominalWidth*2:minimumNominalWidth*2;
+ if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops at 0 and 100%.');
+ let selfTouching=false,base;
+ try{base=closedSurface(input,budget);}catch(error){
+  if(!(error instanceof Error)||!/shared by more than two faces/.test(error.message)||/open on one side|inconsistent winding/.test(error.message))throw error;
+  base=closedSurface(input,budget,true,true);selfTouching=true;
+ }
+ const minimumNominalWidth=2*Math.max(o.profile.nozzle,o.profile.lineWidth,o.profile.layerHeight);
+ let pitch=spatial?o.ditherPitch??minimumNominalWidth*2:minimumNominalWidth*2;
  if(!Number.isFinite(pitch)||pitch<minimumNominalWidth)throw Error(`XYZ cell pitch must be at least ${minimumNominalWidth} mm (including layer height).`);
  // Scale before normalization to accept every finite nonzero vector, including
  // values whose unscaled Euclidean norm over/underflows.
  const scale=Math.max(...(o.axis??[0,0,1]).map(Math.abs)),axis=(o.axis??[0,0,1]).map(x=>x/scale) as Vec;
- assertEmbeddedSurface(base.mesh);
+ selfTouching=assertEmbeddedParts(base.mesh).selfTouching||selfTouching;
  const center=base.lo.map((x,k)=>(x+base.hi[k])/2+o.centerOffset[k]) as Vec;
  const radialField=radial?radialSurfaceField(base.mesh,center,o.radialMetric,o.axis):undefined;
  const field=radialField??smoothField(base.mesh,'linear',axis,[0,0,0],0,[],false),scalar=radialField?.scalar??((v:Vec)=>v.reduce((s,x,k)=>s+x*field.axis[k],0));
@@ -81,10 +226,14 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
   `Current XYZ print orientation is preserved. Layer height ${o.profile.layerHeight} mm limits Z transitions; oblique/vertical surfaces and layer quantization may change deposited proportions. No print settings are changed.`];
  if(radialField)warnings.push(`Radial ${radialField.metric} distance uses exact surface extrema; true boundary radius error ≤ ${tolerance.toFixed(5)} mm. Rotation about the radial axis has no effect. Legacy flat XY Radial remains its accepted XY-radius path. Surface paint is not internal volume mixing.`);
  const zoneAt=(v:Vec)=>{const z=cuts.findIndex(c=>scalar(v)<=c);return z<0?recipes.length-1:z;};
- const ns=base.hi.map((v,k)=>Math.max(1,Math.ceil((v-base.lo[k])/pitch)));
- if(spatial){
-  if(ns.reduce((s,n)=>s+n,0)>1500||base.mesh.faces.length*(ns.reduce((s,n)=>s+n,0)+recipes.length)>10000000)throw Error('XYZ grid exceeds bounded clipping work budget; increase pitch.');
-  for(let k=0;k<3;k++){const planes=Array.from({length:ns[k]-1},(_,i)=>base.lo[k]+(i+1)*pitch);mesh=clipScalar(mesh,mesh.vertices.map(v=>v[k]),planes,Array.from({length:ns[k]},()=>blank),budget,true);}
+ let ns=base.hi.map((v,k)=>Math.max(1,Math.ceil((v-base.lo[k])/pitch)));
+ if(spatial&&selfTouching){
+  warnings.push(`The model touches itself along an edge, so cells follow the source triangles instead of cuts. No geometry is simplified.`);
+ }else if(spatial){
+  const grid=clipXyzGrid(mesh,base.lo,base.hi,pitch,blank,budget,true,recipes.length);mesh=grid.mesh;ns=grid.ns;
+  if(grid.clipped&&grid.pitch!==pitch)warnings.push(`Conforming cell cuts at ${pitch.toFixed(3)} mm exceed the ${budget.toLocaleString()} triangle budget; cells use ${grid.pitch.toFixed(3)} mm instead. Geometry and print settings are unchanged.`);
+  if(!grid.clipped)warnings.push(`Cells at ${pitch.toFixed(3)} mm cannot be cut within the ${budget.toLocaleString()} triangle budget (${grid.reason.replace(/\.$/,'').toLowerCase()}). Each source triangle keeps the cell of its centroid, so painted blocks can be coarser than the nominal pitch; no geometry is simplified.`);
+  pitch=grid.pitch;
  }
  const samples=mesh.faces.map(f=>{const vs=f.vertices.map(i=>mesh.vertices[i]),n=normal(...vs as [Vec,Vec,Vec]),area=Math.hypot(...n)/2,center=[0,1,2].map(k=>vs.reduce((s,v)=>s+v[k],0)/3) as Vec;
   const surface:SurfaceZone['surface']=n[2]/(2*area)>1-1e-10?'top':n[2]/(2*area)<-1+1e-10?'bottom':'side';
@@ -185,7 +334,7 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  // and vertex-link checks also certify the raw emitted indices.
  // Validate actual emitted indices/coordinates, not closedSurface's remap.
  // Source certification alone cannot prove binary64 interpolation is embedded.
- assertEmbeddedSurface(mesh);
+ assertEmbeddedParts(mesh);
  // Return original splitter indices; validation welding never renumbers export.
  return {cells:[],mesh,faceFilamentIds,filaments:o.filaments.map(f=>({...f})),recipes,bands:[],warnings,minimumNominalWidth,maxEdge:check.maxEdge,surfaceZones,pitch,patchCount:patches.size,...(spatial?{surfaceStrata}:{}),...(radialField?{radialSurface:{metric:radialField.metric,center,axis:radialField.axis,lo:field.lo,hi:field.lo+field.span,positionError:tolerance,cuts}}:{})};
 }

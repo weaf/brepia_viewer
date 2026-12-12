@@ -17,7 +17,9 @@ export function parsePhysicalOff(text:string):ParsedOff{
  const h=lines[0]==='OFF'?1:0;
  const counts=(h?lines[1]??'':lines[0].slice(3).trim()).split(/\s+/).map(Number);
  const [nv,nf]=counts;
- if(!Number.isInteger(nv)||!Number.isInteger(nf)||nv<=0||nf<=0||nv>300000||nf>100000||lines.length!==h+1+nv+nf)throw Error('Physical OFF has incomplete or excessive geometry.');
+ // Same ceiling as the physical pipeline budget: large multi-part models such
+ // as baloon (105k triangles) must reach validation instead of being refused.
+ if(!Number.isInteger(nv)||!Number.isInteger(nf)||nv<=0||nf<=0||nv>750000||nf>250000||lines.length!==h+1+nv+nf)throw Error('Physical OFF has incomplete or excessive geometry.');
  const vertices:V[]=lines.slice(h+1,h+1+nv).map(s=>{
   const p=s.split(/\s+/).map(Number);
   if(p.length!==3||p.some(x=>!Number.isFinite(x)))throw Error('Invalid physical OFF vertex.');
@@ -29,7 +31,7 @@ export function parsePhysicalOff(text:string):ParsedOff{
   const p=line.split(/\s+/).map(Number),n=p[0],ids=p.slice(1,n+1),color=p.slice(n+1);
   if(!Number.isInteger(n)||n<3||n>4096||ids.length!==n||new Set(ids).size!==n||ids.some(i=>!Number.isInteger(i)||i<0||i>=nv)||![0,3,4].includes(color.length)||color.some(c=>!Number.isFinite(c)||c<0||c>255))throw Error('Invalid physical OFF polygon; no faces may be skipped.');
   total+=n-2;checks+=n>3?n*n:0;
-  if(total>100000||checks>8000000)throw Error('Physical OFF triangulation budget exceeded.');
+  if(total>250000||checks>8000000)throw Error('Physical OFF triangulation budget exceeded.');
   if(n===3){polygons.push({ids});continue;}
   const origin=vertices[ids[0]],v=ids.map(i=>sub(vertices[i],origin));
   const scale=Math.max(...v.map(p=>Math.hypot(...p)));

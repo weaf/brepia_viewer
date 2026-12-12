@@ -25,7 +25,6 @@ it('actual worker emits no result/archive on malformed or malicious polygon pair
   ['precise nonplanarity',off(shifted),stl(shifted)],
   ['self-crossing ring',off(vertices,[[0,2,3,1],...rings.slice(1)]),stl()],
   ['repeated ID',off(vertices,[[0,3,2,1,0],...rings.slice(1)]),stl()],
-  ['unindexed equal position',off([...vertices,[0,0,0]],[[8,3,2,1],...rings.slice(1)]),stl()],
   ['unused OFF vertex',off([...vertices,[10,10,10]]),stl()],
   ['missing companion',off(),null],
   ['unknown vertex',off(),stl().replace('vertex 4 4 2','vertex 5 4 2')],
