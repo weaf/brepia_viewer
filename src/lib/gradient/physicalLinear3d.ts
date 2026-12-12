@@ -57,6 +57,16 @@ export function closedSurface(input:ParsedOff,limit=250000,weld=true,allowPinche
  return {mesh:{vertices,faces},lo,hi,area,volume,maxEdge};
 }
 
+/** Emitted-surface re-proof with the same allowance as the input surface: a
+ * body that only touches itself along an edge (four faces on one edge) is
+ * accepted, while open edges and wrong winding stay fatal. */
+export function recheckSurface(mesh:ParsedOff,budget:number){
+ try{return closedSurface(mesh,budget);}
+ catch(error){
+  if(!(error instanceof Error)||!/shared by more than two faces/.test(error.message)||/open on one side|inconsistent winding/.test(error.message))throw error;
+  return closedSurface(mesh,budget,true,true);
+ }
+}
 /** Separate printed bodies may touch or intersect each other; that does not
  * change the paint of either body. Every body must still be its own closed,
  * consistently oriented, embedded surface. Bodies are joined only across
@@ -327,7 +337,7 @@ export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=2
  if(spatial)warnings.push(`Nominal XYZ pitch ${pitch.toFixed(3)} mm ≥ ${minimumNominalWidth.toFixed(3)} mm print-aware minimum. Clipped cells and curved or disconnected surface patches can contain arbitrarily narrow fragments; none are removed. Nominal pitch does not prove printable features.`);
  const colors=new Map(o.filaments.map(f=>[f.id,[1,3,5].map(i=>parseInt(f.color.slice(i,i+2),16)/255).concat(1) as [number,number,number,number]]));
  mesh.faces=mesh.faces.map((f,i)=>({...f,color:colors.get(faceFilamentIds[i])!}));
- const check=closedSurface(mesh,budget);
+ const check=recheckSurface(mesh,budget);
  if(Math.abs(check.area-base.area)>base.area*1e-8||Math.abs(check.volume-base.volume)>base.volume*1e-8||check.lo.some((v,k)=>v!==base.lo[k])||check.hi.some((v,k)=>v!==base.hi[k]))throw Error('Linear clipping changed source bounds, surface area or volume; no export generated.');
  if(check.mesh.vertices.length!==mesh.vertices.length)throw Error('Generated physical surface has duplicate indexed positions; no repair applied.');
  // Distinct positions make closedSurface's remap the identity, so its edge

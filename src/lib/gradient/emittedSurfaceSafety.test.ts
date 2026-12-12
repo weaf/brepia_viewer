@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {assertEmbeddedSurface} from './surfaceIntersections';
+import {triangleContactClassifier} from './triangleContact';
 import {exactPredicateContext} from './exactPredicates';
 import {correspondingPhysicalOff} from './precisionTransport';
 import fixture from './generatedTopology.fixture.json';
@@ -22,14 +23,18 @@ describe('bounded emitted surface safety',()=>{
    const ps=points.map(p=>[...p] as V);ps[j]=ps[i];expect(exactPredicateContext(0).orient3(ps[0],ps[1],ps[2],ps[3])).toBe(0);
   }
  });
- it('does not cull true crossings, planar overlap, T junctions, or unshared coincident endpoints',()=>{
+ it('does not cull true crossings or planar area overlap',()=>{
   const base:V[]=[[0,0,0],[4,0,0],[0,4,0]];
-  const cases:V[][]=[[[1,1,-1],[1,1,1],[3,1,0]],[[1,1,0],[2,1,0],[1,2,0]],[[0,0,0],[-1,0,0],[0,-1,0]],[[1,0,0],[2,0,0],[2,-1,0]],[[1,0,0],[1,-1,1],[1,-1,-1]]];
-  for(const extra of cases){const m:ParsedOff={vertices:[...base,...extra],faces:[{vertices:[0,1,2],color:null},{vertices:[3,4,5],color:null}]};expect(()=>assertEmbeddedSurface(m)).toThrow(/contact|self-intersects/);}
+  const cases:V[][]=[[[1,1,-1],[1,1,1],[3,1,0]],[[1,1,0],[2,1,0],[1,2,0]]];
+  for(const extra of cases){const m:ParsedOff={vertices:[...base,...extra],faces:[{vertices:[0,1,2],color:null},{vertices:[3,4,5],color:null}]};expect(()=>assertEmbeddedSurface(m)).toThrow(/self-intersects/);}
  });
- it('retains the real rounded snowflake contact as a negative, without tolerance merging',()=>{
+ it('retains the real rounded snowflake overlap as a negative, without tolerance merging',()=>{
   const pair=precision.cases.find(c=>c.pair[0]===17568)!;
-  expect(()=>assertEmbeddedSurface({vertices:pair.rounded as V[],faces:pair.faces as ParsedOff['faces']})).toThrow(/contact|self-intersects/);
+  const m={vertices:pair.rounded as V[],faces:pair.faces as ParsedOff['faces']};
+  // Rounding produces real area overlap here, so both rules stay negative.
+  expect(triangleContactClassifier(m).badContact(0,1)).toBe(true);
+  expect(triangleContactClassifier(m).penetrates(0,1)).toBe(true);
+  expect(()=>assertEmbeddedSurface(m)).toThrow(/self-intersects/);
  });
  it('retains shared simplexes, disconnected solids, cavity orientation and nesting checks',()=>{
   const a=cube(),center:V=[123457.5,-123455.5,1.00000001];

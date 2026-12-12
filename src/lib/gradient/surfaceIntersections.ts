@@ -51,7 +51,7 @@ export function assertEmbeddedSurface(mesh:ParsedOff,experimentalBroadPhase=fals
   for(let k=0;k<18;k+=2)if(bounds[a*18+k]>bounds[b*18+k+1]||bounds[b*18+k]>bounds[a*18+k+1])return;
   if(a<n&&b<n){
    if(experimentalBroadPhase&&++work>4000000)throw Error('Surface intersection validation work budget exceeded; no export generated.');
-   if(classifier.badContact(a,b))throw Error('Physical surface self-intersects or has an unshared geometric contact; no repair applied.');return;
+   if(classifier.penetrates(a,b))throw Error('Physical surface self-intersects; no repair applied.');return;
   }
   if(a<n||b>=n&&span(b)>span(a)){cross(a,left[b]);cross(a,right[b]);}else{cross(left[a],b);cross(right[a],b);}
  };

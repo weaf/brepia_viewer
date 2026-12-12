@@ -3,7 +3,7 @@ import {flatMesh, type PhysicalAssignment, type PhysicalBand, type PhysicalRings
 import {filamentRecipes} from './filamentRecipes';
 import {smoothField} from './smoothField';
 import {clipScalar} from './gradientScalarPrototype';
-import {closedSurface,assertEmbeddedParts} from './physicalLinear3d';
+import {closedSurface,recheckSurface,assertEmbeddedParts} from './physicalLinear3d';
 import {assertEmbeddedSurface} from './surfaceIntersections';
 import {isBandWidthFactor} from './bandWidthFactor';
 import {fadeBandPlan,validFadeSettings} from './fadeBandPlan';
@@ -74,7 +74,7 @@ export function assignPhysicalLines3d(input:ParsedOff,options:PhysicalRingsOptio
   bands.push({lo:a,hi:cut,filamentId:weights[0][0],zone},{lo:cut,hi:b,filamentId:weights[1][0],zone});
  }
  const mesh=clipScalar(base.mesh,values,bands.slice(0,-1).map(b=>b.hi),bands.map((_,i)=>[i,0,0,1]),faceBudget,true);
- const check=closedSurface(mesh,faceBudget);
+    const check=recheckSurface(mesh,faceBudget);
  if(check.mesh.vertices.length!==mesh.vertices.length)throw Error('Physical Lines have duplicate indexed positions; no repair applied.');
  if(Math.abs(check.area-base.area)>base.area*1e-8||Math.abs(check.volume-base.volume)>base.volume*1e-8||check.lo.some((v,k)=>v!==base.lo[k])||check.hi.some((v,k)=>v!==base.hi[k]))throw Error('Physical Lines changed source bounds, surface area or volume; no export generated.');
  assertEmbeddedParts(mesh);
@@ -143,7 +143,7 @@ export function assignPhysicalLines(input:ParsedOff,options:PhysicalRingsOptions
  // after recovering physical IDs, so equal colors never collapse spool identity.
  const mesh=clipScalar(base,values,bands.slice(0,-1).map(b=>b.hi),bands.map((_,i)=>[i,0,0,1]),faceBudget,exactBoundary);
  if(sourceCheck){
-  const check=closedSurface(mesh,faceBudget);
+  const check=recheckSurface(mesh,faceBudget);
   if(check.mesh.vertices.length!==mesh.vertices.length)throw Error('Physical Bands have duplicate indexed positions; no repair applied.');
   if(Math.abs(check.area-sourceCheck.area)>sourceCheck.area*1e-8||Math.abs(check.volume-sourceCheck.volume)>sourceCheck.volume*1e-8||check.lo.some((v,k)=>v!==sourceCheck.lo[k])||check.hi.some((v,k)=>v!==sourceCheck.hi[k]))throw Error('Physical Bands changed source bounds, surface area or volume; no export generated.');
   assertEmbeddedSurface(mesh);
