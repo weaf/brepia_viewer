@@ -50,7 +50,12 @@ export function assignPhysicalLines3d(input:ParsedOff,options:PhysicalRingsOptio
  const ordered=options.reverse?options.stops.slice().reverse().map(s=>({...s,position:1-s.position})):options.stops;
  const recipes=filamentRecipes(options.filaments,ordered,options.steps);
  if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops at 0 and 100%.');
- const base=closedSurface(input,faceBudget);
+ let base;try{base=closedSurface(input,faceBudget);}catch(error){
+  // Sheets that touch along one edge are accepted like the other physical
+  // paths; each part must still be a closed oriented body.
+  if(!(error instanceof Error)||!/shared by more than two faces/.test(error.message)||/open on one side|inconsistent winding/.test(error.message))throw error;
+  base=closedSurface(input,faceBudget,true,true);
+ }
  if(!Number.isInteger(faceBudget)||faceBudget<base.mesh.faces.length||faceBudget>250_000)throw Error('Physical Lines exceed the 250000 face budget.');
  assertEmbeddedParts(base.mesh);
  const minimumNominalWidth=options.mode==='step'?factor*options.profile.lineWidth:2*Math.max(options.profile.nozzle,options.profile.lineWidth);

@@ -1,7 +1,8 @@
 import type {ParsedOff} from './offParser';
 import type {MixRecipe,PhysicalFilament} from './filamentRecipes';
 import {buildGeneral3dPrototype} from './general3dVolumes';
-import {closedSurface} from './physicalLinear3d';
+import {closedSurface,recheckSurface,assertEmbeddedParts} from './physicalLinear3d';
+import {pinchedEdges,splitTouchingSheets} from './manifoldSplit';
 import {assertEmbeddedSurface} from './surfaceIntersections';
 import {assignVolumeCells} from './general3dDitherDebt';
 type V=[number,number,number];
@@ -10,7 +11,8 @@ const fail=(s:string):never=>{throw Error('General 3D Dither: '+s);};
 /** Bounded experimental X-oriented cell partition. Recipe boundaries are
  * exact grid planes, not centroid classification across a recipe boundary. */
 export function planDitherCells(input:ParsedOff,recipes:readonly MixRecipe[],pitch:number){
- const checked=closedSurface(input);assertEmbeddedSurface(checked.mesh);
+ const checked=recheckSurface(input,250000);assertEmbeddedParts(checked.mesh);
+ const source=pinchedEdges(checked.mesh)?closedSurface(splitTouchingSheets(checked.mesh).mesh,250000,false).mesh:checked.mesh;
  if(!Number.isFinite(pitch)||pitch<=0||recipes.length<2||recipes.length>30||recipes[0].position!==0||recipes.at(-1)!.position!==1||recipes.some((r,i)=>!Number.isFinite(r.position)||(i>0&&r.position<=recipes[i-1].position)))fail('invalid grid or recipes');
  const origin=checked.lo.map((x,k)=>x+(checked.hi[k]-x)/2) as V;
  const lo=checked.lo.map((x,k)=>x-origin[k]) as V,hi=checked.hi.map((x,k)=>x-origin[k]) as V;
@@ -30,8 +32,8 @@ export function planDitherCells(input:ParsedOff,recipes:readonly MixRecipe[],pit
   const zone=cuts.filter(c=>c<=(a[0]+b[0])/2).length;
   cells.push({id:`${x},${y},${z}`,zone,lo:a,hi:b});
  }
- const source='module source(){polyhedron(points='+JSON.stringify(checked.mesh.vertices.map(v=>v.map((q,k)=>q-origin[k])))+',faces='+JSON.stringify(checked.mesh.faces.map(f=>f.vertices.slice().reverse()))+',convexity=10);}\n';
- return {source,sourceMesh:checked.mesh,origin,sourceVolume:checked.volume,span,cells,recipes,tolerance:Math.min(.0003,Math.max(1e-6,span*2e-6))};
+ const script='module source(){polyhedron(points='+JSON.stringify(source.vertices.map(v=>v.map((q,k)=>q-origin[k])))+',faces='+JSON.stringify(source.faces.map(f=>f.vertices.slice().reverse()))+',convexity=10);}\n';
+ return {source:script,sourceMesh:source,origin,sourceVolume:checked.volume,span,cells,recipes,tolerance:Math.min(.0003,Math.max(1e-6,span*2e-6))};
 }
 /** Render source intersection per cell, including empty cells via a distant
  * sentinel. Retain the actual occupied geometry; no approximation by area. */
