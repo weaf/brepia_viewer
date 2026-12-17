@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2026-12-17 (Standard Gradient and General 3D)
+
+- Promote Gradient to a standard feature. General 3D Gradient for Rings, Lines and Dither no longer needs the Experimental toggle.
+- Add through-volume material regions on general 3D models; Låda V4 Rings works with General 3D and physical 3MF export.
+- Raise generated STL limits to 128 MiB and 1 000 000 facets, and allow up to 180 seconds for large physical previews and 3MF exports.
+- Allow separate printed bodies to overlap in General 3D proofs while keeping closed-surface, orientation and volume checks.
+- Keep existing planar, stepped and per-part Gradient routes where General 3D does not apply.
+
+Verify material regions, filament mapping and toolpaths in your slicer before printing.
+
 ## 0.5.0 - 2026-11-19 (Part Move, mobile fullscreen and OpenSCAD tools)
 
 - Select and move individual model parts directly in 3D using touch or mouse. Switch between Selected Part and Whole Model, choose X/Y/Z and reset positions.
