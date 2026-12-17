@@ -1,0 +1,21 @@
+import {beforeAll,afterAll,it,expect,vi} from 'vitest';
+import {sixDigitCoordinate} from './precisionTransport';
+type V=[number,number,number];type T=[number,number,number];
+let handle:(e:{data:unknown})=>Promise<void>,reply:Record<string,unknown>;
+const vertices:V[]=[[0,0,0],[120,0,0],[120,80,0],[0,80,0],[0,0,2],[120,0,2],[120,80,2],[0,80,2]];
+const rings=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+const triangles:T[]=rings.flatMap(r=>[[r[1],r[2],r[3]],[r[1],r[3],r[0]]] as T[]);
+const off=()=>['OFF 8 6 0',...vertices.map(p=>p.map(sixDigitCoordinate).join(' ')),...rings.map(r=>r.length+' '+r.join(' '))].join('\n');
+const stl=()=>['solid OpenSCAD_Model',...triangles.flatMap(t=>['facet normal 0 0 1','outer loop',...t.map(i=>'vertex '+vertices[i].join(' ')),'endloop','endfacet']),'endsolid OpenSCAD_Model'].join('\n');
+const options={filaments:[{id:'f1',color:'#ff3050'},{id:'f2',color:'#3060ff'}],stops:[{position:0,filamentId:'f1'},{position:1,filamentId:'f2'}],steps:8,kind:'linear',pattern:'dither',mode:'smooth',axis:[1,0,0],centerOffset:[0,0,0],rotation:0,reverse:false,ditherPitch:1.68,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}};
+beforeAll(async()=>{const worker={onmessage:null,postMessage:(r:Record<string,unknown>)=>{reply=r;}};vi.stubGlobal('self',worker);await import('./physicalRingsWorker');handle=worker.onmessage!;});
+afterAll(()=>vi.unstubAllGlobals());
+it('falls back from General 3D Dither cell budget to the planar Dither worker path',async()=>{
+ await handle({data:{source:new Blob([off()]),physicalStl:new Blob([stl()]),options,title:'fallback',general3d:true,ditherCellProbe:true,ditherUnionProbe:true,ditherTopologyProbe:true}});
+ expect(reply.error).toBeUndefined();
+ expect(reply.blob).toBeInstanceOf(Blob);
+ expect(reply.ditherProbe).toBeUndefined();
+ const result=reply.result as {cells?:unknown[];mesh?:{faces?:unknown[]}};
+ expect(Array.isArray(result.cells)).toBe(true);
+ expect(result.mesh?.faces?.length).toBeGreaterThan(0);
+});
