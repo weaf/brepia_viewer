@@ -7,6 +7,7 @@
 - Raise generated STL limits to 128 MiB and 1 000 000 facets, and allow up to 180 seconds for large physical previews and 3MF exports.
 - Allow separate printed bodies to overlap in General 3D proofs while keeping closed-surface, orientation and volume checks.
 - Keep existing planar, stepped and per-part Gradient routes where General 3D does not apply.
+- Fall back to the planar Dither route when the General 3D cell grid exceeds its budget.
 
 Verify material regions, filament mapping and toolpaths in your slicer before printing.
 
