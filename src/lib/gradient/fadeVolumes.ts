@@ -9,7 +9,7 @@ type Vec=[number,number,number];
 type XY=[number,number];
 type Edge=[XY,XY];
 export type VolumeRange={filamentId:string;firstVertex:number;vertexCount:number;firstFace:number;faceCount:number};
-export type FadeVolumeAssignment=PhysicalAssignment&{materialVolumes:VolumeRange[];volumeProof:{sourceVolume:number;totalVolume:number;relativeVolumeError:number;boundaryTolerance:number;radialChordError:number}};
+export type FadeVolumeAssignment=PhysicalAssignment&{materialVolumes:VolumeRange[];volumeProof:{sourceVolume:number;totalVolume:number;relativeVolumeError:number;boundaryTolerance:number;radialChordError:number;sourceVolumeRange?:{lo:number;hi:number}}};
 const cross=(a:Vec,b:Vec,c:Vec):Vec=>{
  const u=b.map((v,k)=>v-a[k]),v=c.map((v,k)=>v-a[k]);
  return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];

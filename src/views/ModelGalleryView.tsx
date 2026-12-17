@@ -204,7 +204,6 @@ export function ModelGalleryView() {
   };
   const gradientActive = gradientEnabled && controlTab === 'gradient';
   const [sourceMoveEnabled, setSourceMoveEnabled] = useState(false);
-  const [general3dGradientEnabled, setGeneral3dGradientEnabled] = useState(false);
   const [chainVisible, setChainVisible] = useState(false);
   const [chainConfig, setChainConfig] = useState(() => createChain(5));
   // Same pattern as Scroll lock: panel starts collapsed, presets stay saved per model.
@@ -1238,8 +1237,6 @@ export function ModelGalleryView() {
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
               onSourceMoveChange={setSourceMoveEnabled}
-              general3dGradientEnabled={general3dGradientEnabled}
-              onGeneral3dGradientChange={setGeneral3dGradientEnabled}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />
@@ -1401,7 +1398,6 @@ export function ModelGalleryView() {
             gradientActive={gradientActive}
             gradientControlsHost={gradientControlsHost}
             sourceMoveEnabled={sourceMoveEnabled}
-            general3dGradientEnabled={general3dGradientEnabled}
             onApplySourceMove={saveProjectFile}
             onExportStateChange={handlePreviewExportStateChange}
           />
@@ -1555,8 +1551,6 @@ export function ModelGalleryView() {
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
               onSourceMoveChange={setSourceMoveEnabled}
-              general3dGradientEnabled={general3dGradientEnabled}
-              onGeneral3dGradientChange={setGeneral3dGradientEnabled}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />

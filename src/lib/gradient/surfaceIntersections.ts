@@ -11,10 +11,11 @@ function next(x:number,up:boolean){
 const directions=[[0,1,1],[0,1,-1],[0,2,1],[0,2,-1],[1,2,1],[1,2,-1]];
 /** Every surviving leaf pair is classified on its actual binary64 coordinates.
  * Extra linear projection bounds only exclude provably disjoint convex hulls.
- * Leaf and internal bounds share one fixed array (at most 72 MB at 250k faces).
+ * Leaf and internal bounds share one fixed array (72 MB at 250k faces;
+ * 288 MB at the 1M face limit).
  * Existing 4m pair/shell and 1m exact predicate limits remain in force. */
-export function assertEmbeddedSurface(mesh:ParsedOff,experimentalBroadPhase=false){
- const classifier=triangleContactClassifier(mesh),n=mesh.faces.length;
+export function assertEmbeddedSurface(mesh:ParsedOff,experimentalBroadPhase=false,faceBudget=250000){
+ const classifier=triangleContactClassifier(mesh,undefined,undefined,faceBudget,Math.max(300000,faceBudget*2)),n=mesh.faces.length;
  if(!n)throw Error('Empty physical surface.');
  const bounds=new Float64Array((2*n-1)*18),left=new Uint32Array(2*n-1),right=new Uint32Array(2*n-1);
  for(let i=0;i<n;i++){
@@ -51,7 +52,7 @@ export function assertEmbeddedSurface(mesh:ParsedOff,experimentalBroadPhase=fals
   for(let k=0;k<18;k+=2)if(bounds[a*18+k]>bounds[b*18+k+1]||bounds[b*18+k]>bounds[a*18+k+1])return;
   if(a<n&&b<n){
    if(experimentalBroadPhase&&++work>4000000)throw Error('Surface intersection validation work budget exceeded; no export generated.');
-   if(classifier.badContact(a,b))throw Error('Physical surface self-intersects or has an unshared geometric contact; no repair applied.');return;
+   if(classifier.penetrates(a,b))throw Error('Physical surface self-intersects; no repair applied.');return;
   }
   if(a<n||b>=n&&span(b)>span(a)){cross(a,left[b]);cross(a,right[b]);}else{cross(left[a],b);cross(right[a],b);}
  };

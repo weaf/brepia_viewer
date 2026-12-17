@@ -1,9 +1,7 @@
 import type {ParsedOff} from './offParser';
 import type {PhysicalAssignment} from './physicalRings';
 import type {DitherOptions,DitherCell} from './physicalDither';
-import {closedSurface,type SurfaceZone,type SurfaceStratum} from './physicalLinear3d';
-import {assertEmbeddedSurface} from './surfaceIntersections';
-import {clipScalar} from './gradientScalarPrototype';
+import {closedSurface,clipXyzGrid,assertEmbeddedParts,type SurfaceZone,type SurfaceStratum} from './physicalLinear3d';
 import {filamentRecipes} from './filamentRecipes';
 import {angleFrame,circularGradient} from './gradientNonlinearPrototype';
 type Vec=[number,number,number];
@@ -27,9 +25,9 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
  const spatial=o.mode==='smooth'||recipes.some(r=>Object.values(r.weights).filter(w=>w>0).length>1);
  if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops.');
  const base=closedSurface(input,budget),minimumNominalWidth=2*Math.max(o.profile.nozzle,o.profile.lineWidth,o.profile.layerHeight);
- const pitch=spatial?o.ditherPitch??minimumNominalWidth*2:minimumNominalWidth*2;
+ let pitch=spatial?o.ditherPitch??minimumNominalWidth*2:minimumNominalWidth*2;
  if(!Number.isFinite(pitch)||pitch<minimumNominalWidth)throw Error(`Circular cell pitch must be at least ${minimumNominalWidth} mm (including layer height).`);
- assertEmbeddedSurface(base.mesh);
+ assertEmbeddedParts(base.mesh);
  const axis=o.axis,center=base.lo.map((x,k)=>x+(base.hi[k]-x)/2+o.centerOffset[k]) as Vec;
  if(center.some(x=>!Number.isFinite(x)))throw Error('Circular center overflow; translate source nearer origin or reduce offset.');
  const {a,b}=angleFrame(axis,o.rotation??0),dot=(p:Vec,q:Vec)=>p.reduce((s,x,k)=>s+x*q[k],0);
@@ -50,10 +48,12 @@ export function assignPhysicalCircular3d(input:ParsedOff,o:DitherOptions,budget=
   'Near-axis wedge widths approach zero. Clipped patches may be sub-pitch; no minimum printable angular width is claimed. Precision-unresolved triangles are rejected.',
   o.mode==='step'?(spatial?'Stepped uses requested spool-mix recipes at exact midpoint rays and deterministic whole occupied print-aware patches.':'Stepped uses requested pure recipes at exact midpoint rays; pitch does not change geometry or paint.'):'Smooth balances deterministic whole occupied patches by true 3D surface area within connected signed orientation strata in each angular zone.',
   'Surface paint does not establish internal volume fractions or print quality. Inspect actual native wall/infill propagation and layer quantization.'];
- const ns=base.hi.map((v,k)=>Math.max(1,Math.ceil((v-base.lo[k])/pitch)));
+ let ns=base.hi.map((v,k)=>Math.max(1,Math.ceil((v-base.lo[k])/pitch)));
  if(spatial){
-  if(ns.reduce((s,n)=>s+n,0)>1500||base.mesh.faces.length*(ns.reduce((s,n)=>s+n,0)+recipes.length)>10000000)throw Error('XYZ grid exceeds bounded clipping work budget; increase pitch.');
-  for(let k=0;k<3;k++){const planes=Array.from({length:ns[k]-1},(_,i)=>base.lo[k]+(i+1)*pitch);mesh=clipScalar(mesh,mesh.vertices.map(v=>v[k]),planes,Array.from({length:ns[k]},()=>blank),budget);}
+  const grid=clipXyzGrid(mesh,base.lo,base.hi,pitch,blank,budget,false,recipes.length);mesh=grid.mesh;ns=grid.ns;
+  if(grid.clipped&&grid.pitch!==pitch)warnings.push(`Conforming cell cuts at ${pitch.toFixed(3)} mm exceed the ${budget.toLocaleString()} triangle budget; cells use ${grid.pitch.toFixed(3)} mm instead. Geometry and print settings are unchanged.`);
+  if(!grid.clipped)warnings.push(`Cells at ${pitch.toFixed(3)} mm cannot be cut within the ${budget.toLocaleString()} triangle budget (${grid.reason.replace(/\.$/,'').toLowerCase()}). Each source triangle keeps the cell of its centroid, so painted blocks can be coarser than the nominal pitch; no geometry is simplified.`);
+  pitch=grid.pitch;
  }
  const centerOfAxis=center;
  const boundaryNormals=[0,...cuts,1].map(t=>a.map((x,k)=>-x*Math.sin(2*Math.PI*t)+b[k]*Math.cos(2*Math.PI*t)) as Vec);

@@ -28,7 +28,10 @@ function contacts(mesh:ParsedOff,ctx:Context){
   ids.sort((i,j)=>{ctx.spend();return boxes[i].lo[axis]-boxes[j].lo[axis]||i-j;});
   const mid=Math.floor(ids.length/2);return {box,left:build(ids.slice(0,mid)),right:build(ids.slice(mid))};
  };
- const pair=(i:number,j:number)=>{ctx.spend();if(overlap(boxes[i],boxes[j])&&classifier.badContact(i,j))throw fail();};
+   // Only a real overlap invalidates the parent surface. Shared edges, shared
+  // vertices and a coincident face between two touching parts are allowed, as
+  // in the shell check. T junctions stay rejected by the region rules below.
+  const pair=(i:number,j:number)=>{ctx.spend();if(overlap(boxes[i],boxes[j])&&classifier.penetrates(i,j))throw fail();};
  const cross=(a:Node,b:Node):void=>{
   ctx.spend();if(!overlap(a.box,b.box))return;
   if(a.ids&&b.ids){for(const i of a.ids)for(const j of b.ids)pair(i,j);}

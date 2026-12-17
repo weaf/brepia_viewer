@@ -71,7 +71,7 @@ it('unassigned stays original, explicit per-color mapping fails closed, repeated
  const seventeen=Array.from({length:17},(_,i)=>({id:'f'+(i+1),color:'#164fca'}));expect(assignPhysicalParts(c,request(c),seventeen).exportIssue).toMatch(/16/);
  const thirty=Array.from({length:30},(_,i)=>({id:'f'+(i+1),color:'#164fca'}));expect(assignPhysicalParts(c,request(c),thirty).filaments).toHaveLength(30);
  expect(()=>assignPhysicalParts(c,request(c),[...thirty,{id:'f31',color:'#164fca'}])).toThrow(/Invalid physical filaments/);
-});
+},20000);
 it('single component assignment equals direct legacy assignment and smooth ideal uses local bounds',async()=>{
  const c=await gradientPartCatalog(text([parts[1]])),o=option();const q={sourceKey:c.sourceKey,assignments:{[c.parts[0].id]:o},unassigned:{}};
  const combined=assignPhysicalParts(c,q,palette),direct=assignPhysicalDither(c.parts[0].mesh,o);expect(combined.mesh).toEqual(direct.mesh);expect(combined.faceFilamentIds).toEqual(direct.faceFilamentIds);

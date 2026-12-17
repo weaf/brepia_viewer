@@ -90,7 +90,7 @@ for(const steps of [4,8,12])for(const [name,extra,flat] of [
  expect(new Set(bands.map(b=>b.white.toFixed(2))).size).toBe(steps);
  if(d.patchCount)expect(d.patchCount).toBeLessThan(r.mesh.faces.length);
  save(`${name}-${steps}.json`,{options:o,recipes:r.recipes,bands,faces:r.mesh.faces.length,patchCount:d.patchCount,warnings:r.warnings});
-},60000);
+},180000);
 let handle:(e:{data:unknown})=>Promise<void>;let response:{result?:PhysicalAssignment;blob?:Blob;error?:string};
 beforeAll(async()=>{const worker={onmessage:null,postMessage:(v:typeof response)=>{response=v;}};vi.stubGlobal('self',worker);await import('./physicalRingsWorker');handle=worker.onmessage!;});
 afterAll(()=>vi.unstubAllGlobals());

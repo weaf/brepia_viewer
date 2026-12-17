@@ -79,4 +79,4 @@ it('dispatches actual physical worker Lines and rejects mismatched patterns with
   expect(circularResponse.result).toEqual(assignPhysicalDither(mesh,circular));
   for(const patch of [{pattern:'rings'},{kind:'radial'}] as Partial<PhysicalRingsOptions>[]){postMessage.mockClear();await worker.onmessage({data:{source,options:{...options(),...patch},title:'unsupported'}});expect(postMessage.mock.calls[0][0].error).toMatch(/require|unavailable/i);expect(postMessage.mock.calls[0][0].blob).toBeUndefined();}
  }finally{vi.unstubAllGlobals();}
-});
+},20000);

@@ -334,9 +334,19 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(ideal).toEqual({source,radialMetric:undefined,axis:[1,0,0],kind:'linear',centerOffset:[0,0,0],rotation:0,reverse:false,stops:[{position:0,color:[1,48/255,80/255,1]},{position:1,color:[48/255,96/255,1,1]}],count:0,mode:'smooth',title:'cube',exportFile:false});
   change('Gradient preview','physical');vi.advanceTimersByTime(125);
   const physical=workers.flatMap(w=>w.messages).find(m=>m.options);
-  expect(physical).toEqual({source,title:'cube',options:{filaments:[{id:'f1',color:'#ff3050'},{id:'f2',color:'#3060ff'}],stops:[{position:0,filamentId:'f1'},{position:1,filamentId:'f2'}],steps:8,kind:'linear',pattern:'dither',radialMetric:undefined,axis:[1,0,0],rotation:0,mode:'smooth',centerOffset:[0,0,0],reverse:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2},ditherPitch:1.68}});
+  expect(physical).toEqual({source,title:'cube',general3d:true,ditherCellProbe:true,ditherUnionProbe:true,ditherTopologyProbe:true,options:{filaments:[{id:'f1',color:'#ff3050'},{id:'f2',color:'#3060ff'}],stops:[{position:0,filamentId:'f1'},{position:1,filamentId:'f2'}],steps:8,kind:'linear',pattern:'dither',radialMetric:undefined,axis:[1,0,0],rotation:0,mode:'smooth',centerOffset:[0,0,0],reverse:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2},ditherPitch:1.68}});
  });
 
+ it('uses standard General 3D for whole-model Dither, Lines and Rings without an experimental flag',()=>{
+  open();change('Gradient preview','physical');vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({general3d:true,ditherCellProbe:true,ditherUnionProbe:true,ditherTopologyProbe:true});
+  get('Lines pattern').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({general3d:true,options:{pattern:'lines',kind:'linear',mode:'smooth',fadeSettings:{thickness:1,fade:100}}});
+  get('Rings pattern').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({general3d:true,options:{pattern:'rings',kind:'radial',mode:'smooth',preciseRings:true,ringSpacing:'progressive'}});
+  get('Lines pattern').props.onClick();render();change('Gradient transition','step');vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).not.toHaveProperty('general3d');
+ });
  const open=()=>{active=true;render();render();};
  const latestPreview=()=>workers.filter(w=>w.messages.some(m=>m.exportFile===false)).at(-1)!;
  const latestExport=()=>workers.filter(w=>w.messages.some(m=>m.options)).at(-1)!;
@@ -383,6 +393,12 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   open();vi.advanceTimersByTime(60125);render();expect(tree.some(n=>String(n.props.children).includes('exceeded 60 seconds'))).toBe(true);
   const before=vi.mocked(buildSmoothPreview).mock.calls.length;replyPreview();expect(vi.mocked(buildSmoothPreview).mock.calls).toHaveLength(before);
  });
+ it('keeps large physical previews alive past 60 seconds until the 180 second limit',()=>{
+  open();change('Gradient preview','physical');vi.advanceTimersByTime(125);vi.advanceTimersByTime(60125);render();
+  expect(tree.some(n=>String(n.props.children).includes('Physical preview exceeded'))).toBe(false);
+  vi.advanceTimersByTime(120000);render();
+  expect(tree.some(n=>String(n.props.children).includes('Physical preview exceeded 180 seconds'))).toBe(true);
+ });
  it('validates export and waits for a fresh download gesture; invalidates ready file on edit',async()=>{
   open();button('Prepare physical 3MF').props.onClick();render();expect(latestExport().messages.at(-1)).toEqual(expect.objectContaining({source,options:expect.objectContaining({filaments:defaultFilaments,steps:8})}));expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);latestExport().onmessage!({data:{blob:zipBlob()}});await flush();
   expect(button('Download physical 3MF')).toBeDefined();change('Direction X','4');expect(button('Download physical 3MF')).toBeUndefined();
@@ -394,7 +410,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
  it('cancels stale export, ignores late replies, and handles timeout and worker errors',async()=>{
   open();button('Prepare physical 3MF').props.onClick();render();const old=latestExport();change('Direction X','4');
   old.onmessage!({data:{blob:zipBlob()}});await flush();expect(button('Download physical 3MF')).toBeUndefined();expect(old.terminate).toHaveBeenCalled();
-  button('Prepare physical 3MF').props.onClick();render();vi.advanceTimersByTime(60125);render();expect(tree.some(n=>String(n.props.children).includes('export timed out'))).toBe(true);
+  button('Prepare physical 3MF').props.onClick();render();vi.advanceTimersByTime(60125);render();expect(tree.some(n=>String(n.props.children).includes('export timed out'))).toBe(false);vi.advanceTimersByTime(120000);render();expect(tree.some(n=>String(n.props.children).includes('export timed out'))).toBe(true);
   button('Prepare physical 3MF').props.onClick();render();(latestExport() as unknown as {onerror:()=>void}).onerror();render();expect(tree.some(n=>String(n.props.children).includes('export worker failed'))).toBe(true);
  });
 

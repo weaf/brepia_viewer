@@ -10,6 +10,7 @@ import {smoothField,type SmoothField} from './smoothField';
 import {linearGradientMesh} from './gradientLinearPrototype';
 import {radialGradient,circularGradient} from './gradientNonlinearPrototype';
 import {printPalette} from './gradientPalettePrototype';
+import {SOURCE_TEXT_BUDGET,sourceBudgetLabel} from './precisionTransport';
 type Vec=[number,number,number];
 export type GradientPart={id:string;index:number;mesh:ParsedOff;lo:Vec;hi:Vec;closed:boolean;issue:string|null;originalColors:string[]};
 export type PartCatalog={sourceKey:string;parts:GradientPart[]};
@@ -20,7 +21,7 @@ export const mappingKey=(id:string,color:string)=>id+'/'+color;
 /** Compact each existing edge-connected OFF component without translating or
  * welding it to another component. IDs are valid only within this exact source. */
 export async function gradientPartCatalog(text:string,physicalMesh?:ParsedOff):Promise<PartCatalog>{
- if(new Blob([text]).size>24*1024*1024)throw Error('Gradient input exceeds 24 MiB.');
+ if(new Blob([text]).size>SOURCE_TEXT_BUDGET)throw Error(`Gradient input exceeds ${sourceBudgetLabel}.`);
  const mesh=physicalMesh??parsePhysicalOff(text);
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
  const sourceKey=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');

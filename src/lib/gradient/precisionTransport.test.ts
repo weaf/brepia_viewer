@@ -27,9 +27,21 @@ describe('same-render full precision transport',()=>{
   expect(sixDigitCoordinate(-123456.5)).toBe(-123456);expect(sixDigitCoordinate(999999.5)).toBe(1e6);
   expect(sixDigitCoordinate(1e-8)).toBe(1e-8);expect(sixDigitCoordinate(-0)).toBe(0);
  });
- it('rejects ambiguous OFF keys and conflicting high precision repeated vertices',()=>{
+ it('folds duplicate OFF vertices when the same-render STL has one point there',()=>{
+  // OpenSCAD keeps two mesh vertices at one position but writes identical OFF
+  // text for both; the STL then names that position once.
+  const dup=[[0,0,0],[0,0,0],[1,0,0],[0,1,0]],precision=[[0,0,0],[1,0,0],[0,1,0]];
+  const folded=correspondingPhysicalOff(off(dup,[[2,3,0],[1,3,2]]),stl(precision,[[0,2,1],[0,1,2]]));
+  expect(folded.vertices[0]).toEqual([0,0,0]);expect(folded.vertices[1]).toEqual([0,0,0]);
+  expect(folded.faces.map(f=>f.vertices)).toEqual([[2,3,0],[0,3,2]]);
+ });
+ it('resolves duplicate rounded OFF keys through the matching face',()=>{
+  // Two source vertices round to the same OFF text. The same-render face order
+  // keeps each exact binary64 point on its own vertex.
   const v=[[1.0000001,0,0],[1.0000002,0,0],[0,1,0],[0,0,1]];
-  expect(()=>correspondingPhysicalOff(off(v,[[0,2,3],[1,3,2]]),stl(v,[[0,2,3],[1,3,2]]))).toThrow(/correspondence/);
+  const resolved=correspondingPhysicalOff(off(v,[[0,2,3],[1,3,2]]),stl(v,[[0,2,3],[1,3,2]]));
+  expect(resolved.vertices[0]).toEqual(v[0]);expect(resolved.vertices[1]).toEqual(v[1]);
+  expect(resolved.faces.map(f=>f.vertices)).toEqual([[0,2,3],[1,3,2]]);
   expect(()=>correspondingPhysicalOff(off(vertices,[...faces,...faces]),stl(vertices,[[0,1,2],[0,1,2]]).replace(/123456.5(?=[\s\S]*endsolid)/,'123456.4'))).toThrow(/correspondence/);
  });
  it('requires identical oriented multiset with multiplicities; preserves face order',()=>{
@@ -37,6 +49,12 @@ describe('same-render full precision transport',()=>{
   expect(correspondingPhysicalOff(off(v,f),stl(v,[[1,0,3],[2,0,1]])).faces.map(f=>f.vertices)).toEqual(f);
   expect(()=>correspondingPhysicalOff(off(v,f),stl(v,[[0,2,1],f[1]]))).toThrow();
   expect(()=>correspondingPhysicalOff(off(v,f),stl(v,[f[0],f[0]]))).toThrow();
+ });
+ it('drops exact zero-area STL facets that OpenSCAD omits from the OFF',()=>{
+  const v=[[0,0,0],[1,0,0],[0,1,0],[0,0,1]],f=[[0,1,2],[0,3,1]],zero=[[0,0,0],[1,0,0],[2,0,0]];
+  const facet=(pts:number[][])=>['facet normal 0 0 1','outer loop',...pts.map(p=>'vertex '+p.join(' ')),'endloop','endfacet'];
+  const raw=['solid OpenSCAD_Model',...facet(f[0].map(i=>v[i])),...facet(zero),...facet(f[1].map(i=>v[i])),'endsolid OpenSCAD_Model'].join('\n');
+  expect(correspondingPhysicalOff(off(v,f),raw).faces.map(x=>x.vertices)).toEqual(f);
  });
  it('proves paired polygon OFF while retaining genuine standalone polygon parsing',async()=>{
   const quad='OFF 4 1 0\n0 0 0\n1 0 0\n1 1 0\n0 1 0\n4 0 1 2 3 12 34 56';
