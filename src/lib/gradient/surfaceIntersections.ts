@@ -11,10 +11,11 @@ function next(x:number,up:boolean){
 const directions=[[0,1,1],[0,1,-1],[0,2,1],[0,2,-1],[1,2,1],[1,2,-1]];
 /** Every surviving leaf pair is classified on its actual binary64 coordinates.
  * Extra linear projection bounds only exclude provably disjoint convex hulls.
- * Leaf and internal bounds share one fixed array (at most 72 MB at 250k faces).
+ * Leaf and internal bounds share one fixed array (72 MB at 250k faces;
+ * 288 MB at the 1M face limit).
  * Existing 4m pair/shell and 1m exact predicate limits remain in force. */
-export function assertEmbeddedSurface(mesh:ParsedOff,experimentalBroadPhase=false){
- const classifier=triangleContactClassifier(mesh),n=mesh.faces.length;
+export function assertEmbeddedSurface(mesh:ParsedOff,experimentalBroadPhase=false,faceBudget=250000){
+ const classifier=triangleContactClassifier(mesh,undefined,undefined,faceBudget,Math.max(300000,faceBudget*2)),n=mesh.faces.length;
  if(!n)throw Error('Empty physical surface.');
  const bounds=new Float64Array((2*n-1)*18),left=new Uint32Array(2*n-1),right=new Uint32Array(2*n-1);
  for(let i=0;i<n;i++){

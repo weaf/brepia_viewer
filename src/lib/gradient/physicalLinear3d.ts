@@ -73,18 +73,18 @@ export function recheckSurface(mesh:ParsedOff,budget:number){
  * manifold edges (two incident faces), so two solids that share an edge stay
  * separate shells instead of forming one nonmanifold edge. A single-body model
  * keeps the exact whole-surface check. */
-export function assertEmbeddedParts(input:ParsedOff){
- try{assertClosedParts(input,false);return {selfTouching:false};}
+export function assertEmbeddedParts(input:ParsedOff,limit=250000){
+ try{assertClosedParts(input,false,limit);return {selfTouching:false};}
  catch(error){
   // A surface that only touches itself along an edge can still be painted; it
   // cannot be cut, so the caller must keep the source triangles.
   if(!(error instanceof Error)||!/shared by more than two faces/.test(error.message)||/open on one side|inconsistent winding/.test(error.message))throw error;
-  assertClosedParts(input,true);
+  assertClosedParts(input,true,limit);
   return {selfTouching:true};
  }
 }
 /** Strict form: every body must be a closed manifold. */
-export function assertClosedParts(input:ParsedOff,allowPinched=false){
+export function assertClosedParts(input:ParsedOff,allowPinched=false,limit=250000){
  const parent=input.faces.map((_,i)=>i);
  const find=(i:number):number=>{let root=i;while(parent[root]!==root)root=parent[root];while(parent[i]!==i){const next=parent[i];parent[i]=root;i=next;}return root;};
  const union=(a:number,b:number)=>{const x=find(a),y=find(b);if(x!==y)parent[y]=x;};
@@ -97,7 +97,7 @@ export function assertClosedParts(input:ParsedOff,allowPinched=false){
  const groups=new Map<number,number[]>();
  input.faces.forEach((_,i)=>{const root=find(i);const ids=groups.get(root);if(ids)ids.push(i);else groups.set(root,[i]);});
  const split=(mesh:ParsedOff)=>{const parts=pinchedEdges(mesh);return parts?splitTouchingSheets(mesh).mesh:mesh;};
- if(groups.size<2){assertEmbeddedSurface(closedSurface(split(input),250000,false,allowPinched).mesh);return;}
+ if(groups.size<2){assertEmbeddedSurface(closedSurface(split(input),limit,false,allowPinched).mesh,false,limit);return;}
  for(const ids of groups.values()){
   const remap=new Map<number,number>(),vertices:ParsedOff['vertices']=[],faces:ParsedOff['faces']=[];
   for(const i of ids){
@@ -108,7 +108,7 @@ export function assertClosedParts(input:ParsedOff,allowPinched=false){
     return next;
    }) as [number,number,number]});
   }
-  assertEmbeddedSurface(closedSurface(split({vertices,faces}),250000,false,allowPinched).mesh);
+  assertEmbeddedSurface(closedSurface(split({vertices,faces}),limit,false,allowPinched).mesh,false,limit);
  }
 }
 

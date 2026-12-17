@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {planGeneral3dVolumes,buildGeneral3dPrototype} from './general3dVolumes';
+import {closedSurface} from './physicalLinear3d';
 import type {PhysicalRingsOptions} from './physicalRings';
 import type {ParsedOff} from './offParser';
 type V=[number,number,number];
@@ -12,6 +13,16 @@ const options:PhysicalRingsOptions={kind:'linear',pattern:'lines',mode:'smooth',
 const renderVolumes=(boxes:Record<string,ParsedOff>)=>(async(_script:string,id:string)=>{
  const box=boxes[id];if(!box)throw Error('Unexpected render '+id);return box;
 });
+// Closed self-intersecting mesh: passes the closed-surface check but must fail
+// the strict embedded-surface check.
+const twistedBase:ParsedOff={vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[.8,.2,-.1],[.2,.2,-.1],[1,1,1],[0,1,1]],faces:[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[2,3,7],[2,7,6],[0,4,7],[0,7,3],[1,2,6],[1,6,5]].map(v=>({vertices:v as V,color:null}))};
+const twistedVolume=closedSurface(twistedBase).volume;
+const twisted=(sx:number,targetVolume:number):ParsedOff=>{
+ const sz=targetVolume/(twistedVolume*sx*sx);
+ return {...twistedBase,vertices:twistedBase.vertices.map(([x,y,z])=>[(x-.5)*sx,(y-.5)*sx,(z-.45)*sz] as V)};
+};
+// Extruded diamond with bounds 0..10 x 0..10 x 0..2 (volume 100).
+const diamond:ParsedOff={vertices:[[5,0,0],[10,5,0],[5,10,0],[0,5,0],[5,0,2],[10,5,2],[5,10,2],[0,5,2]],faces:[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]].map(v=>({vertices:v as V,color:null}))};
 describe('general 3D volume check with separate printed bodies',()=>{
  it('uses union volume and shell sum as bounds when separate bodies overlap',async()=>{
   // Two separate cubes overlap by 5x5x5: union 1875, shell sum 2000.
@@ -36,6 +47,25 @@ describe('general 3D volume check with separate printed bodies',()=>{
   const high=cube(-5,5,-5.125,5.125,-5,5);      // 1025 each -> 2050
   await expect(buildGeneral3dPrototype(plan,renderVolumes({'source-union':union,red:low,blue:low}))).rejects.toThrow(/volume conservation/);
   await expect(buildGeneral3dPrototype(plan,renderVolumes({'source-union':union,red:high,blue:high}))).rejects.toThrow(/volume conservation/);
+ });
+ it('accepts closed self-intersecting CSG output when separate bodies share volume',async()=>{
+  const plan=planGeneral3dVolumes(combine(cube(0,10,0,10,0,10),cube(5,15,5,15,5,15)),options);
+  const union=cube(-7.5,7.5,-6.25,6.25,-5,5);   // 1875; source shell sum 2000
+  const part=twisted(13,950);                    // 950 each -> 1900
+  const result=await buildGeneral3dPrototype(plan,renderVolumes({'source-union':union,red:part,blue:part}));
+  expect(result.volumeProof.totalVolume).toBeCloseTo(1900,4);
+ });
+ it('keeps strict self-intersection validation when bounds overlap without shared volume',async()=>{
+  const source=combine(diamond,cube(8,10,8,10,0,2)); // 100 + 8 = 108, disjoint bodies
+  const plan=planGeneral3dVolumes(source,options);
+  expect(plan.sourceUnionScript).toBeDefined();
+  const part=twisted(9,54);                      // 54 each -> 108
+  await expect(buildGeneral3dPrototype(plan,renderVolumes({'source-union':source,red:part,blue:part}))).rejects.toThrow(/self-intersects/);
+ });
+ it('still rejects a non-closed part when separate bodies overlap',async()=>{
+  const plan=planGeneral3dVolumes(combine(cube(0,10,0,10,0,10),cube(5,15,5,15,5,15)),options);
+  const union=cube(-7.5,7.5,-6.25,6.25,-5,5),open={...cube(-5,5,-4.75,4.75,-5,5),faces:cube(-5,5,-4.75,4.75,-5,5).faces.slice(0,-1)};
+  await expect(buildGeneral3dPrototype(plan,renderVolumes({'source-union':union,red:open,blue:cube(-5,5,-4.75,4.75,-5,5)}))).rejects.toThrow(/closed outward oriented manifold/);
  });
  it('keeps strict conservation for bodies without overlapping bounds',async()=>{
   const plan=planGeneral3dVolumes(combine(cube(0,10,0,10,0,10),cube(20,30,0,10,0,10)),options);

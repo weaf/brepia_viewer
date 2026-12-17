@@ -7,8 +7,8 @@ import {exactPredicateContext, type Point3} from './exactPredicates';
  * badContact also rejects geometric contact outside the common indexed simplex
  * (touching edges/vertices, duplicates), penetrates rejects only real overlap:
  * a transversal crossing, or a coplanar area overlap. */
-export function triangleContactClassifier(mesh: ParsedOff, fallbackLimit=1000000, predicates=exactPredicateContext(fallbackLimit)) {
-  if(mesh.vertices.length>300000||mesh.faces.length>250000||mesh.vertices.some(v=>v.length!==3||v.some(x=>!Number.isFinite(x))))throw Error('Invalid or excessive physical contact geometry.');
+export function triangleContactClassifier(mesh: ParsedOff, fallbackLimit=1000000, predicates=exactPredicateContext(fallbackLimit), maxFaces=250000, maxVertices=300000) {
+  if(mesh.vertices.length>maxVertices||mesh.faces.length>maxFaces||mesh.vertices.some(v=>v.length!==3||v.some(x=>!Number.isFinite(x))))throw Error('Invalid or excessive physical contact geometry.');
   const {orient2,orient3}=predicates;
   const points=(ids:number[])=>ids.map(i=>mesh.vertices[i]);
   const project=(p:Point3,drop:number)=>p.filter((_,k)=>k!==drop);

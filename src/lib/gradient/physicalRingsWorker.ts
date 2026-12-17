@@ -29,7 +29,7 @@ self.onmessage=async(event:MessageEvent<{source:Blob;physicalStl?:Blob|null;opti
         // Print-aware pitch: same principle as the accepted planar/physical paths
         // (2*max(nozzle,lineWidth)). The coarse 30 mm pitch was a probe-only
         // budget guard; ditherCellPitch override exists for matrix evidence.
-        const ditherPitch=(event.data as {ditherCellPitch?:number}).ditherCellPitch??(options.profile?2*Math.max(options.profile.nozzle,options.profile.lineWidth)*2:30);
+        const ditherPitch=(event.data as {ditherCellPitch?:number}).ditherCellPitch??(options as {ditherPitch?:number}).ditherPitch??(options.profile?2*Math.max(options.profile.nozzle,options.profile.lineWidth)*2:30);
         const plan=planDitherCells(native,recipes,ditherPitch);
         const r=await measureDitherCells(plan,renderFadeVolume);
         if(event.data.ditherUnionProbe===true){
@@ -46,7 +46,7 @@ self.onmessage=async(event:MessageEvent<{source:Blob;physicalStl?:Blob|null;opti
           const audit=await auditGeneral3dPartition(native,material.result,renderFadeVolume,{maskByMaterial});
           const ditherExportIssue=physicalPaintExportIssue(material.result.filaments);
           const ditherBlob=ditherExportIssue?null:exportPhysicalVolumeThreeMf(material.result,title);
-          self.postMessage({result:material.result,blob:ditherBlob,exportIssue:ditherExportIssue,ditherProbe:{totalVolume:r.totalVolume,sourceVolume:r.sourceVolume,emptyCells:r.emptyCells,cells:selected.cells.map(c=>({id:c.id,zone:c.zone,volume:c.volume,filamentId:c.filamentId})),zones,diagnostics:material.diagnostics,audit,faces:material.result.mesh.faces.length,topology:topology?{before:topology.before,after:topology.after,changed:topology.changed,cells:topology.cells.map(c=>({id:c.id,zone:c.zone,volume:c.volume,filamentId:c.filamentId}))}:undefined},blob:null});return;
+          self.postMessage({result:material.result,blob:ditherBlob,exportIssue:ditherExportIssue,ditherProbe:{totalVolume:r.totalVolume,sourceVolume:r.sourceVolume,emptyCells:r.emptyCells,cells:selected.cells.map(c=>({id:c.id,zone:c.zone,volume:c.volume,filamentId:c.filamentId})),zones,diagnostics:material.diagnostics,audit,faces:material.result.mesh.faces.length,topology:topology?{before:topology.before,after:topology.after,changed:topology.changed,cells:topology.cells.map(c=>({id:c.id,zone:c.zone,volume:c.volume,filamentId:c.filamentId}))}:undefined}});return;
         }
         self.postMessage({ditherProbe:{totalVolume:r.totalVolume,sourceVolume:r.sourceVolume,emptyCells:r.emptyCells,cells:r.cells.map(c=>({id:c.id,zone:c.zone,volume:c.volume,filamentId:c.filamentId})),zones:r.zones},blob:null});return;
       }

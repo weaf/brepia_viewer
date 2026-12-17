@@ -1,10 +1,14 @@
 import type {ParsedOff} from './offParser';
+/** Raised for large faded volumes such as multi-body boxes; both limits stay
+ * finite so a single generated STL cannot exhaust browser memory. */
+export const GENERATED_STL_SIZE_BUDGET=128*1024*1024;
+export const GENERATED_FACE_BUDGET=1_000_000;
 /** Parse the generated high-precision ASCII STL only. Do not repair, skip or
  * tolerance-weld faces. The assignment validator checks the complete solid. */
 export function parseFadeStl(text:string):ParsedOff{
- if(text.length>32*1024*1024)throw Error('Fade volume: generated STL exceeds size budget.');
+ if(text.length>GENERATED_STL_SIZE_BUDGET)throw Error('Fade volume: generated STL exceeds size budget.');
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),count=(lines.length-2)/7;
- if(!Number.isInteger(count)||count<1||count>250000||!/^solid(?:\s|$)/.test(lines[0])||!/^endsolid(?:\s|$)/.test(lines.at(-1)!))throw Error('Fade volume: invalid generated ASCII STL.');
+ if(!Number.isInteger(count)||count<1||count>GENERATED_FACE_BUDGET||!/^solid(?:\s|$)/.test(lines[0])||!/^endsolid(?:\s|$)/.test(lines.at(-1)!))throw Error('Fade volume: invalid generated ASCII STL.');
  const vertices:ParsedOff['vertices']=[],faces:ParsedOff['faces']=[],ids=new Map<string,number>();
  const number=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
  for(let f=0;f<count;f++){

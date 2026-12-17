@@ -6,6 +6,7 @@ import {radialSurfaceField} from './radialSurfaceField';
 import {fadeBandPlan,validFadeSettings} from './fadeBandPlan';
 import {filamentRecipes} from './filamentRecipes';
 import type {FadeVolumeAssignment,VolumeRange} from './fadeVolumes';
+import {GENERATED_FACE_BUDGET} from './fadeVolumeRenderer';
 type V=[number,number,number];
 const dot=(a:V,b:V)=>a.reduce((s,x,k)=>s+x*b[k],0);
 const cross=(a:V,b:V):V=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -80,8 +81,24 @@ export function planGeneral3dVolumes(input:ParsedOff,o:PhysicalRingsOptions){
 export async function buildGeneral3dPrototype(p:ReturnType<typeof planGeneral3dVolumes>,render:(s:string,id:string)=>Promise<ParsedOff>):Promise<FadeVolumeAssignment>{
  const mesh:ParsedOff={vertices:[],faces:[]},faceFilamentIds:string[]=[],materialVolumes:VolumeRange[]=[];
  let totalVolume=0,maxEdge=0;
+ let volumeRange:{lo:number;hi:number}|undefined;
+ let overlapping=false;
+ if(p.sourceUnionScript){
+  const merged=recheckSurface(await render(p.sourceUnionScript,'source-union'),GENERATED_FACE_BUDGET);
+  // Component bounds can overlap without shared volume. Relax the embedded
+  // check only when the union volume proves that separate bodies overlap.
+  overlapping=merged.volume<p.sourceVolume-Math.max(1e-9,p.sourceVolume*1e-7);
+  if(!overlapping)assertEmbeddedParts(merged.mesh,GENERATED_FACE_BUDGET);
+  // Overlapping separate bodies: the shell sum counts shared space more than
+  // once, so allow total output between the true union volume and that sum.
+  // Material loss smaller than the overlap is inherent to this relaxed check.
+  volumeRange={lo:merged.volume,hi:p.sourceVolume};
+ }
  for(const entry of p.scripts){
-  const checked=recheckSurface(await render(entry.script,entry.filamentId),250000);assertEmbeddedParts(checked.mesh);
+  const checked=recheckSurface(await render(entry.script,entry.filamentId),GENERATED_FACE_BUDGET);
+  // When separate printed bodies overlap, CSG output can keep crossing regions
+  // between those bodies. Closedness, orientation and volume still apply.
+  if(!overlapping)assertEmbeddedParts(checked.mesh,GENERATED_FACE_BUDGET);
   const part=checked.mesh,f=p.filaments.find(x=>x.id===entry.filamentId)!;
   const color=[1,3,5].map(i=>parseInt(f.color.slice(i,i+2),16)/255).concat(1) as [number,number,number,number];
   const firstVertex=mesh.vertices.length,firstFace=mesh.faces.length;
@@ -93,15 +110,7 @@ export async function buildGeneral3dPrototype(p:ReturnType<typeof planGeneral3dV
   for(const t of part.faces){mesh.faces.push({vertices:t.vertices.map(i=>i+firstVertex) as V,color});faceFilamentIds.push(f.id);}
   materialVolumes.push({filamentId:f.id,firstVertex,vertexCount:part.vertices.length,firstFace,faceCount:part.faces.length});
   totalVolume+=checked.volume;maxEdge=Math.max(maxEdge,checked.maxEdge);
-  if(mesh.faces.length>250000)fail('triangle budget');
- }
- let volumeRange:{lo:number;hi:number}|undefined;
- if(p.sourceUnionScript){
-  const merged=recheckSurface(await render(p.sourceUnionScript,'source-union'),250000);assertEmbeddedParts(merged.mesh);
-  // Overlapping separate bodies: the shell sum counts shared space more than
-  // once, so allow total output between the true union volume and that sum.
-  // Material loss smaller than the overlap is inherent to this relaxed check.
-  volumeRange={lo:merged.volume,hi:p.sourceVolume};
+  if(mesh.faces.length>GENERATED_FACE_BUDGET)fail('triangle budget');
  }
  const allowed=volumeRange??{lo:p.sourceVolume,hi:p.sourceVolume};
  // Distance outside the allowed range, relative to the source shell sum.

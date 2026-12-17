@@ -31,7 +31,7 @@ const fadePresets=[
  {id:'strong',label:'Strong',thickness:1,fade:350},
  {id:'robust',label:'Robust',thickness:1.2,fade:175},
 ] as const;
-export function GradientPanel({modelId,active=false,general3dGradientEnabled=false,source,physicalStl,onPreview,onThreeMfExportChange,title,pickedPoints,onStartPick,onCancelPick }:{modelId?:string;active?:boolean;general3dGradientEnabled?:boolean;source:Blob|undefined;physicalStl?:Blob|null;onPreview:(group:Group|null)=>void;onThreeMfExportChange?:(state:GradientThreeMfExport|null)=>void;title:string;pickedPoints:Vec[]|null;onStartPick:(bounds?:{lo:Vec;hi:Vec})=>void;onCancelPick:()=>void}){
+export function GradientPanel({modelId,active=false,source,physicalStl,onPreview,onThreeMfExportChange,title,pickedPoints,onStartPick,onCancelPick }:{modelId?:string;active?:boolean;source:Blob|undefined;physicalStl?:Blob|null;onPreview:(group:Group|null)=>void;onThreeMfExportChange?:(state:GradientThreeMfExport|null)=>void;title:string;pickedPoints:Vec[]|null;onStartPick:(bounds?:{lo:Vec;hi:Vec})=>void;onCancelPick:()=>void}){
  const [storageLoaded,setStorageLoaded]=useState(!modelId);
  const [editingStarted,setEditingStarted]=useState(false);
  const [catalogUnavailable,setCatalogUnavailable]=useState<Blob|null>(null);
@@ -201,7 +201,14 @@ export function GradientPanel({modelId,active=false,general3dGradientEnabled=fal
   const c=configs[id]??freshConfig;
   return [id,{...steppedBandSettings(c),filaments,stops:c.anchors,steps:Math.max(c.count,c.anchors.length),kind:c.kind,pattern:c.pattern,radialMetric:c.radialMetric==='legacy'?undefined:c.radialMetric,axis:c.kind==='radial'?c.radialAxis:c.axis,rotation:c.rotation,mode:c.mode,centerOffset:c.centerOffset,reverse:c.reverse,profile,ditherPitch:c.ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)}];
  })),unassigned}:undefined,[scope,catalog,assigned,configs,filaments,profile,unassigned,freshConfig]);
- const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),...(general3dGradientEnabled?{general3d:true,...(pattern==='dither'?{ditherCellProbe:true,ditherUnionProbe:true,ditherTopologyProbe:true}:{})}:{}),options:{...steppedBandSettings({kind,pattern,mode,minimumBandWidthFactor}),...(usePreciseRings?{preciseRings:true}:{}),...(useProgressiveRings?{ringSpacing:'progressive' as const}:{}),...(progressiveRange?{ringRange:progressiveRange}:{}),...(fadeSettings?{fadeSettings}:{}),filaments,stops:anchors,steps:fadeSettings?anchors.length:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest,minimumBandWidthFactor,usePreciseRings,useProgressiveRings,progressiveRange,fadeSettings,general3dGradientEnabled]);
+ // Standard General 3D path for whole-model Rings, Lines and Dither. Other
+ // modes keep the established planar and per-part routes.
+ const useGeneral3d=!partRequest&&scope==='whole'&&(
+  pattern==='dither'?kind==='linear'&&axis[0]!==0&&axis[1]===0&&axis[2]===0&&centerOffset.every(v=>v===0)&&rotation===0
+  :pattern==='rings'?useProgressiveRings&&fadeSettings!==undefined&&kind==='radial'&&mode==='smooth'
+  :fadeSettings!==undefined&&kind==='linear'&&mode==='smooth'
+ );
+ const physicalRequest=useMemo(()=>({source,title,...(physicalStl!==undefined?{physicalStl}:{}),...(partRequest?{perPart:partRequest}:{}),...(useGeneral3d?{general3d:true,...(pattern==='dither'?{ditherCellProbe:true,ditherUnionProbe:true,ditherTopologyProbe:true}:{})}:{}),options:{...steppedBandSettings({kind,pattern,mode,minimumBandWidthFactor}),...(usePreciseRings?{preciseRings:true}:{}),...(useProgressiveRings?{ringSpacing:'progressive' as const}:{}),...(progressiveRange?{ringRange:progressiveRange}:{}),...(fadeSettings?{fadeSettings}:{}),filaments,stops:anchors,steps:fadeSettings?anchors.length:Math.max(count,anchors.length),kind,pattern,radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,rotation,mode,centerOffset,reverse,profile,ditherPitch:ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} satisfies PhysicalRingsOptions & {ditherPitch:number;rotation:number}}),[source,physicalStl,title,filaments,anchors,count,kind,pattern,axis,radialAxis,radialMetric,rotation,mode,centerOffset,reverse,profile,ditherPitch,partRequest,minimumBandWidthFactor,usePreciseRings,useProgressiveRings,progressiveRange,fadeSettings,useGeneral3d]);
  const liveRequest=useRef(physicalRequest);liveRequest.current=physicalRequest;
  const selectedPatternIssue=physicalPatternIssue(physicalRequest.options);
  const patternOptions=(next:Config['pattern'])=>({...physicalRequest.options,pattern:next,...(next!==pattern?{preciseRings:undefined,ringSpacing:undefined,ringRange:undefined,fadeSettings:undefined}:{})});
@@ -229,7 +236,7 @@ export function GradientPanel({modelId,active=false,general3dGradientEnabled=fal
   const fail=(message:string)=>{if(!current())return;active=false;clearTimeout(timeout);worker.terminate();setError(message);setPreviewStatus("");replacePreview(null);};
   setError("");setPhysical(null);setPreviewStatus(ownedPreview.current?"Calculating… Showing last valid preview.":"Calculating…");
   const timer=setTimeout(()=>{try{worker.postMessage(physicalRequest);}catch{fail("Physical preview request failed.");}},120);
-  const timeout=setTimeout(()=>fail("Physical preview exceeded 60 seconds; reduce mesh size or steps."),60000);
+  const timeout=setTimeout(()=>fail("Physical preview exceeded 180 seconds; reduce mesh size or steps."),180_000);
   worker.onmessage=async(e:MessageEvent<{result?:WorkerAssignment;blob:Blob|null;exportIssue:string|null;error?:string}>)=>{
    if(!current())return;
    try{
@@ -326,7 +333,7 @@ export function GradientPanel({modelId,active=false,general3dGradientEnabled=fal
    const current=()=>exportJob.current===worker&&liveRequest.current===physicalRequest;
    const done=()=>{clearTimeout(timer);exportTimer.current=null;worker.terminate();exportJob.current=null;exportReject.current=null;setExporting(false);};
    const fail=(message:string)=>{if(!current())return;done();setError(message);reject(Error(message));};
-   const timer=setTimeout(()=>fail("Gradient export timed out. Reduce mesh size or steps and try again."),60000);
+   const timer=setTimeout(()=>fail("Gradient export timed out. Reduce mesh size or steps and try again."),180_000);
    exportTimer.current=timer;
    worker.onmessage=async(e:MessageEvent<{blob?:Blob;error?:string;exportIssue?:string|null}>)=>{
     if(!current())return;
