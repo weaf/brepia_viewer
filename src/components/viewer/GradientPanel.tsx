@@ -119,7 +119,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   updateConfig(before=>{
    if(next==='rings')return scope==='whole'?progressivePatch(before):{pattern:next,kind:'radial',radialMetric:'legacy',mode:'smooth',centerOffset:[before.centerOffset[0],before.centerOffset[1],0],preciseRings:undefined,ringSpacing:undefined,ringRange:undefined,fadeSettings:undefined};
    if(next==='lines')return {pattern:next,kind:'linear',mode:'smooth',axis:before.axis[2]===0&&Math.hypot(before.axis[0],before.axis[1])>0?before.axis:[1,0,0],centerOffset:[before.centerOffset[0],before.centerOffset[1],0],preciseRings:undefined,ringSpacing:undefined,ringRange:scope==='whole'?before.ringRange??fullRingRange:undefined,fadeSettings:scope==='whole'?before.fadeSettings??defaultFadeSettings:undefined};
-   return {pattern:next,ringSpacing:undefined,ringRange:undefined,fadeSettings:undefined};
+   return {pattern:next,kind:'linear',mode:'smooth',radialMetric:'legacy',ringSpacing:undefined,ringRange:undefined,fadeSettings:undefined};
   });
   setPreviewMode('physical');
  };

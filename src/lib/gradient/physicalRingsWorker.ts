@@ -8,7 +8,7 @@ import {assertEmbeddedParts} from './physicalLinear3d';
 import {gradientPartCatalog,assignPhysicalParts,type PartRequest} from './perPart';
 import {physicalSourceMesh,SOURCE_TEXT_BUDGET,sourceBudgetLabel} from './precisionTransport';
 import {assignPhysicalRings, type PhysicalRingsOptions} from './physicalRings';
-import {assignHierarchicalRings} from './hierarchicalPaint/rings';
+import {assignHierarchicalRings,assignHierarchicalRings3d} from './hierarchicalPaint/rings';
 import {assignPhysicalDither} from './physicalDither';
 import {assignPhysicalLines,assignPhysicalLines3d} from './physicalLines';
 import {validFadeSettings} from './fadeBandPlan';
@@ -58,17 +58,31 @@ self.onmessage=async(event:MessageEvent<{source:Blob;physicalStl?:Blob|null;opti
           self.postMessage({ditherProbe:{totalVolume:r.totalVolume,sourceVolume:r.sourceVolume,emptyCells:r.emptyCells,cells:r.cells.map(c=>({id:c.id,zone:c.zone,volume:c.volume,filamentId:c.filamentId})),zones:r.zones},blob:null});return;
         }
       }else{
-        const plan=planGeneral3dVolumes(native,options);
-        const result=await buildGeneral3dPrototype(plan,renderFadeVolume);
-        // Mask-mode audit (same principle as Dither): rebuild each material
-        // from the exact CSG masks used in construction instead of re-unioning
-        // emitted polyhedra, whose independent triangulations on shared curved
-        // surfaces create zero-volume skins in the audit rebuild only.
-        const maskByMaterial=result.materialVolumes.map(r=>plan.masksByFilament.find(m=>m.filamentId===r.filamentId)?.mask??'');
-        const audit=event.data.partitionAudit===true?await auditGeneral3dPartition(native,result,renderFadeVolume,maskByMaterial.every(m=>m.trim())?{maskByMaterial}:undefined):undefined;
-        const exportIssue=physicalPaintExportIssue(result.filaments);
-        const blob=exportIssue?null:exportPhysicalVolumeThreeMf(result,title);
-        self.postMessage({result:{...result,partitionAudit:audit},blob,exportIssue});return;
+        try{
+          const plan=planGeneral3dVolumes(native,options);
+          const result=await buildGeneral3dPrototype(plan,renderFadeVolume);
+          // Mask-mode audit (same principle as Dither): rebuild each material
+          // from the exact CSG masks used in construction instead of re-unioning
+          // emitted polyhedra, whose independent triangulations on shared curved
+          // surfaces create zero-volume skins in the audit rebuild only.
+          const maskByMaterial=result.materialVolumes.map(r=>plan.masksByFilament.find(m=>m.filamentId===r.filamentId)?.mask??'');
+          const audit=event.data.partitionAudit===true?await auditGeneral3dPartition(native,result,renderFadeVolume,maskByMaterial.every(m=>m.trim())?{maskByMaterial}:undefined):undefined;
+          const exportIssue=physicalPaintExportIssue(result.filaments);
+          const blob=exportIssue?null:exportPhysicalVolumeThreeMf(result,title);
+          self.postMessage({result:{...result,partitionAudit:audit},blob,exportIssue});return;
+        }catch(error){
+          // Large/curved models can exceed the CSG volume budget. Rings paint
+          // the original mesh; Lines fall through to the established 3D route.
+          if(!(error instanceof Error)||!/geometry budget/i.test(error.message))throw error;
+          if(options.pattern==='rings'&&options.fadeSettings){
+            const result=assignHierarchicalRings3d(native,{...options,fadeSettings:undefined},0.05);
+            result.warnings.unshift('Fade is disabled for this large General 3D Rings fallback; plain progressive Rings are painted on the original mesh. Verify toolpaths in your slicer.');
+            const exportIssue=physicalPaintExportIssue(result.filaments);
+            const blob=exportIssue?null:exportPhysicalMeshAsOrcaThreeMf(result.mesh,title,{filaments:result.filaments,faceFilamentIds:result.faceFilamentIds,facePaintCodes:result.facePaintCodes});
+            self.postMessage({result,blob,exportIssue});return;
+          }
+          if(options.pattern!=='lines')throw error;
+        }
       }
     }
     const mesh=await physicalSourceMesh(source,event.data.physicalStl);
@@ -86,7 +100,7 @@ self.onmessage=async(event:MessageEvent<{source:Blob;physicalStl?:Blob|null;opti
       }catch(error){
         // Fade needs a flat XY extrusion; a closed multi-part surface keeps
         // plain Lines below and reports that no fade was applied.
-        if(!(error instanceof Error)||options.pattern!=='lines'||!/flat XY extrusion|unavailable: mesh must have flat/.test(error.message))throw error;
+        if(!(error instanceof Error)||options.pattern!=='lines'||!/flat XY extrusion|unavailable: mesh must have flat|100,000 triangles/.test(error.message))throw error;
       }
     }
     if(options.preciseRings){
@@ -104,7 +118,7 @@ self.onmessage=async(event:MessageEvent<{source:Blob;physicalStl?:Blob|null;opti
     // Lines accept any closed surface: the flat XY extrusion keeps its accepted
     // path, everything else uses whole-surface area quantiles along the axis.
     const lines=()=>{try{return assignPhysicalLines(mesh,options);}catch(error){
-      if(error instanceof Error&&/flat XY extrusion|unavailable: mesh must have flat/.test(error.message))return assignPhysicalLines3d(mesh,options);
+      if(error instanceof Error&&/flat XY extrusion|unavailable: mesh must have flat|100,000 triangles/.test(error.message))return assignPhysicalLines3d(mesh,options);
       throw error;
     }};
     const result=options.pattern==='dither'?assignPhysicalDither(mesh,options):options.pattern==='lines'?lines():assignPhysicalRings(mesh,options);

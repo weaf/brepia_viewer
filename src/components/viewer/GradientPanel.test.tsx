@@ -83,6 +83,14 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(latestExport().messages.at(-1)).toMatchObject({options:{kind:'linear',pattern:'lines',mode:'smooth',fadeSettings:{thickness:1,fade:100},ringRange:{start:0,end:1}}});expect(get('Lines pattern').props['aria-pressed']).toBe(true);
   get('Dither pattern').props.onClick();render();vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)).toMatchObject({options:{pattern:'dither',kind:'linear'}});
  });
+ it('resets Rings to Linear Smooth when Dither is selected',()=>{
+  open();get('Rings pattern').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{pattern:'rings',kind:'radial',mode:'smooth'}});
+  get('Dither pattern').props.onClick();render();vi.advanceTimersByTime(125);
+  expect(latestExport().messages.at(-1)).toMatchObject({options:{pattern:'dither',kind:'linear',mode:'smooth'}});
+  expect(get('Gradient type').props.value).toBe('linear');
+  expect(get('Gradient transition').props.value).toBe('smooth');
+ });
  it('retains explicit progressive options through saved hydration and Restore, and blocks incompatible edits',async()=>{
   const saved=savedRecord();vi.mocked(getModelGradientSettings).mockResolvedValue({...saved,enabled:true,previewMode:'physical',configs:{whole:{...saved.configs.whole,kind:'radial',preciseRings:true,ringSpacing:'progressive',ringRange:{start:.15,end:.9}}}});
   mountModel('model-a',true);await Promise.resolve();render();render();

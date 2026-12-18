@@ -8,6 +8,8 @@ import {progressiveRingBands,validRingRange} from '../progressiveRingBands';
 import {fadeBandPlan,validFadeSettings} from '../fadeBandPlan';
 import {adaptiveRadialPainter} from './adaptiveRadialPaint';
 import {encodePaint,visitPaint,type Tri} from './paintTree';
+import {recheckSurface} from '../physicalLinear3d';
+import {radialSurfaceField} from '../radialSurfaceField';
 
 export type HierarchicalRingsAssignment={
  mesh:ParsedOff; filaments:PhysicalFilament[]; recipes:MixRecipe[]; bands:PhysicalBand[];
@@ -23,11 +25,19 @@ const area=(t:Tri)=>{const [a,b,c]=t;const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u
  * rules, then bounded Orca paint metadata on the validated base geometry.
  * No adaptive source tessellation and no physical volume partition. */
 export function assignHierarchicalRings(input:ParsedOff,options:PhysicalRingsOptions,paintTolerance=0.05):HierarchicalRingsAssignment{
+ return hierarchicalRings(input,options,paintTolerance,false);
+}
+/** Facet-paint fallback for general 3D models that exceed the CSG volume budget. */
+export function assignHierarchicalRings3d(input:ParsedOff,options:PhysicalRingsOptions,paintTolerance=0.05):HierarchicalRingsAssignment{
+ if(options.fadeSettings===undefined&&options.ringSpacing!=='progressive')throw Error('General 3D hierarchical Rings requires Fade or Progressive spacing.');
+ return hierarchicalRings(input,options,paintTolerance,true);
+}
+function hierarchicalRings(input:ParsedOff,options:PhysicalRingsOptions,paintTolerance:number,general3d:boolean):HierarchicalRingsAssignment{
  const {filaments,stops,steps,profile,centerOffset,reverse}=options;
  if(options.kind!=='radial'||options.pattern!=='rings'||options.mode!=='smooth'||options.radialMetric!==undefined)throw Error('Hierarchical Rings requires legacy XY Radial and Smooth.');
  if(centerOffset.length!==3||centerOffset.some(x=>!Number.isFinite(x))||centerOffset[2]!==0)throw Error('Rings requires finite XY center offset.');
  if(![profile.nozzle,profile.lineWidth,profile.layerHeight].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid physical print profile.');
- if(paintTolerance!==0.05&&paintTolerance!==0.025)throw Error('Unsupported hierarchical paint tolerance.');
+ if(!Number.isFinite(paintTolerance)||paintTolerance<=0||(!general3d&&paintTolerance!==0.05&&paintTolerance!==0.025))throw Error('Unsupported hierarchical paint tolerance.');
  if(filaments.length>16)throw Error('Hierarchical export supports at most 16 physical paint slots.');
  if(options.ringSpacing!==undefined&&options.ringSpacing!=='progressive')throw Error('Rings: invalid progressive spacing mode.');
  if(options.ringRange!==undefined&&(options.ringSpacing!=='progressive'||!validRingRange(options.ringRange)))throw Error('Rings: invalid range; progressive spacing is required.');
@@ -35,11 +45,10 @@ export function assignHierarchicalRings(input:ParsedOff,options:PhysicalRingsOpt
  if(options.fadeSettings!==undefined&&(options.ringSpacing!=='progressive'||!validFadeSettings(options.fadeSettings)))throw Error('Rings: invalid Fade settings.');
  const recipes=filamentRecipes(filaments,ordered,options.fadeSettings?ordered.length:steps);
  if(ordered[0].position!==0||ordered.at(-1)!.position!==1)throw Error('Physical recipes require endpoint stops at 0 and 100%.');
- const {mesh,lo,hi}=flatMesh(input);
+ const {mesh,lo,hi}=general3d?recheckSurface(input,250000):flatMesh(input);
  const center:[number,number,number]=[(lo[0]+hi[0])/2+centerOffset[0],(lo[1]+hi[1])/2+centerOffset[1],0];
  if(center.some(v=>!Number.isFinite(v)))throw Error('Invalid radial center.');
- const projected={vertices:mesh.vertices.map(v=>[v[0],v[1],0] as [number,number,number]),faces:mesh.faces.filter(f=>f.vertices.every(i=>mesh.vertices[i][2]===hi[2]))};
- const field=smoothField(projected,'radial',[0,0,1],center,0,[],false);
+ const field=general3d?radialSurfaceField(mesh,center,'cylindrical',[0,0,1]):(()=>{const projected={vertices:mesh.vertices.map(v=>[v[0],v[1],0] as [number,number,number]),faces:mesh.faces.filter(f=>f.vertices.every(i=>mesh.vertices[i][2]===hi[2]))};return smoothField(projected,'radial',[0,0,1],center,0,[],false);})();
  const minimumNominalWidth=options.fadeSettings?profile.lineWidth*options.fadeSettings.thickness:2*Math.max(profile.nozzle,profile.lineWidth);
  let fadeLineCount:number|undefined;
  const bands:PhysicalBand[]=[],warnings:string[]=[];
@@ -65,6 +74,7 @@ export function assignHierarchicalRings(input:ParsedOff,options:PhysicalRingsOpt
   bands.push({lo:a,hi:safe,filamentId:weights[0][0],zone},{lo:safe,hi:b,filamentId:weights[1][0],zone});
  }
  }
+ if(general3d)warnings.push('General 3D volume rendering exceeded the browser budget; Rings use Orca facet paint on the original mesh. Verify toolpaths in your slicer.');
  const slots=new Map(filaments.map((f,i)=>[f.id,i+1]));
  const paintBands:Band[]=[];
  for(const band of bands){const state=slots.get(band.filamentId)!;const prev=paintBands.at(-1);if(prev?.state===state)prev.hi=band.hi;else paintBands.push({hi:band.hi,state});}

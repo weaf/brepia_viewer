@@ -50,8 +50,9 @@ export function planGeneral3dVolumes(input:ParsedOff,o:PhysicalRingsOptions){
  for(const f of sourceMesh.faces){join(f.vertices[0],f.vertices[1]);join(f.vertices[1],f.vertices[2]);}
  const groups=new Map<number,number[]>();sourceMesh.faces.forEach((f,i)=>{const r=find(f.vertices[0]),g=groups.get(r);if(g)g.push(i);else groups.set(r,[i]);});
  const bodies=[...groups.values()].map(faces=>{
-  const pts=faces.flatMap(i=>sourceMesh.faces[i].vertices).map(id=>sourceMesh.vertices[id]);
-  return {faces,lo:[0,1,2].map(k=>Math.min(...pts.map(p=>p[k]))),hi:[0,1,2].map(k=>Math.max(...pts.map(p=>p[k])))};
+  const lo:[number,number,number]=[Infinity,Infinity,Infinity],hi:[number,number,number]=[-Infinity,-Infinity,-Infinity];
+  for(const fi of faces)for(const id of sourceMesh.faces[fi].vertices){const p=sourceMesh.vertices[id];for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k]);}}
+  return {faces,lo,hi};
  });
  let overlappingBodies=false;
  for(let i=0;i<bodies.length&&!overlappingBodies;i++)for(let j=i+1;j<bodies.length;j++)if([0,1,2].every(k=>bodies[i].lo[k]<bodies[j].hi[k]&&bodies[j].lo[k]<bodies[i].hi[k])){overlappingBodies=true;break;}
