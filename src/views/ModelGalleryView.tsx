@@ -1557,7 +1557,7 @@ export function ModelGalleryView() {
                       {filteredUploads.length}
                     </span>
                   </h2>
-                  <span className="text-[10px] text-adam-neutral-500">
+                  <span className="text-[10px] text-adam-neutral-400">
                     Saved in this browser
                   </span>
                 </div>
@@ -1597,7 +1597,7 @@ export function ModelGalleryView() {
                             <h3 className="truncate text-sm font-medium">
                               {record.name}
                             </h3>
-                            <p className="mt-1 truncate font-mono text-[10px] text-adam-neutral-500">
+                            <p className="mt-1 truncate font-mono text-[10px] text-adam-neutral-400">
                               {record.project.entrypointPath}
                             </p>
                           </div>
@@ -1612,7 +1612,7 @@ export function ModelGalleryView() {
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
-                      <div className="relative z-[1] mt-5 flex items-center justify-between text-[10px] text-adam-neutral-500 pointer-events-none">
+                      <div className="relative z-[1] mt-5 flex items-center justify-between text-[10px] text-adam-neutral-400 pointer-events-none">
                         <span>
                           {record.project.files.length} source{" "}
                           {record.project.files.length === 1 ? "file" : "files"}
@@ -1724,7 +1724,7 @@ export function ModelGalleryView() {
                             </div>
                           </div>
                         </div>
-                        <div className="mt-5 flex items-center justify-between text-[10px] text-adam-neutral-500">
+                        <div className="mt-5 flex items-center justify-between text-[10px] text-adam-neutral-400">
                           <span className="truncate font-mono">
                             {entry.path}
                           </span>
@@ -1765,7 +1765,7 @@ export function ModelGalleryView() {
             )}
 
             {!filteredUploads.length && !search && (
-              <p className="mt-8 text-center text-xs text-adam-neutral-500">
+              <p className="mt-8 text-center text-xs text-adam-neutral-400">
                 Upload a .scad file or an entire OpenSCAD project folder to add
                 your own model.
               </p>
