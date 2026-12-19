@@ -556,7 +556,7 @@ export function LocalOpenScadPreview({
     <section
       className={viewerExpanded
         ? "fixed inset-0 z-[100] flex h-[100dvh] w-screen flex-col overflow-hidden bg-adam-neutral-800"
-        : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-0" : "min-h-[22rem]"}`}
+        : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-[16rem]" : "min-h-[22rem]"}`}
       aria-label="3D model preview"
     >
       <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] truncate rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] text-white/75">
@@ -571,7 +571,7 @@ export function LocalOpenScadPreview({
         {viewerExpanded ? <Shrink className="h-5 w-5" /> : <Expand className="h-5 w-5" />}
       </button>
       {(geometry || (!fastStlOnly && coloredGroup)) && (
-        <div className="min-h-0 flex-1">
+        <div className="min-h-[12rem] flex-1">
           <ThreeScene
             geometry={geometry}
             coloredGroup={fastStlOnly ? null : (gradientEnabled ? gradientGroup : null) ?? coloredGroup}
