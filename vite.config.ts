@@ -119,7 +119,7 @@ export default defineConfig({
             // connect-src allows arbitrary HTTPS for user-chosen URL import
             // and the GitHub API; scripts/workers stay same-origin.
             "Content-Security-Policy":
-              "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'",
+              "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'",
             "Permissions-Policy":
               "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
             "Referrer-Policy": "strict-origin-when-cross-origin",

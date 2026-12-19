@@ -105,6 +105,9 @@ async function deviceCheck(device) {
         await folderChooser.setFiles(fixture, { timeout: 45000 });
       }
       await page.getByText('Source and parameters', { exact: true }).first().waitFor({ timeout: 40000 });
+      // The project editor is lazy-loaded; wait for its file list to mount
+      // before counting entries (the tab label renders before the chunk).
+      await page.getByRole('button', { name: 'Open main.scad' }).waitFor({ timeout: 40000 });
       assert.equal(await page.getByRole('button', { name: 'Open main.scad' }).count(), 1);
       assert.equal(await page.getByRole('button', { name: 'Open lib/geometry.scad' }).count(), 1);
       await page.getByText('Model uploaded', { exact: true }).waitFor({ state: 'visible' });
