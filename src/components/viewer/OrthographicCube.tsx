@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-export function OrthographicCube({
+function OrthographicCube({
   className,
   size = 24,
   ...props

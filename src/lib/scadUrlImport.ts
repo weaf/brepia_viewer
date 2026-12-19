@@ -86,10 +86,10 @@ export async function fetchScadSourceFromUrl(
     return { filename, bytes };
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new Error("The .scad download timed out after 20 seconds.");
+      throw new Error("The .scad download timed out after 20 seconds.", { cause: error });
     }
     if (error instanceof TypeError) {
-      throw new Error("Could not fetch this URL. The server may not permit cross-origin downloads (CORS).");
+      throw new Error("Could not fetch this URL. The server may not permit cross-origin downloads (CORS).", { cause: error });
     }
     throw error;
   } finally {

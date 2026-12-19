@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-export function PerspectiveCube({
+function PerspectiveCube({
   className,
   size = 24,
   ...props

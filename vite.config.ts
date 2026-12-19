@@ -4,7 +4,8 @@ import fs from "node:fs";
 import path from "path";
 import http from "node:http";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig } from "vitest/config";
+import type { Plugin } from "vite";
 
 // The Nitro server always runs at /. Static builds support both the GitHub project URL
 // and the root of viewer.notydesign.se using a build-time base path.
@@ -113,6 +114,10 @@ export default defineConfig({
       routeRules: {
         "/**": {
           headers: {
+            // Keep in sync with the production CSP meta tag in
+            // src/routes/__root.tsx (static hosting cannot set headers).
+            // connect-src allows arbitrary HTTPS for user-chosen URL import
+            // and the GitHub API; scripts/workers stay same-origin.
             "Content-Security-Policy":
               "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'",
             "Permissions-Policy":
@@ -140,7 +145,7 @@ export default defineConfig({
     },
   },
   build: {
-    chunkSizeWarningLimit: 1000,
+    chunkSizeWarningLimit: 750,
 
     outDir: "dist/brepia",
     emptyOutDir: true,
@@ -182,6 +187,23 @@ export default defineConfig({
     open: false,
     host: true,
     allowedHosts: ["alpine.0r4cl3.se", "db.noty.se"],
+  },
+  test: {
+    coverage: {
+      provider: "v8",
+      reporter: ["text-summary", "json-summary"],
+      include: ["src/**/*.{ts,tsx}", "shared/**/*.ts"],
+      exclude: [
+        "src/vendor/**",
+        "src/**/*.test.{ts,tsx}",
+        "src/routeTree.gen.ts",
+      ],
+      // TODO: set thresholds from the first full CI coverage run
+      // (npm run test:coverage). They are intentionally not guessed here:
+      // the local suite times out on slow gradient proof tests, so a
+      // locally measured baseline would be wrong. Once set, raise as
+      // coverage improves and never lower without a changelog note.
+    },
   },
   optimizeDeps: {
     exclude: ["@zip.js/zip.js", "three", "three-stdlib"],

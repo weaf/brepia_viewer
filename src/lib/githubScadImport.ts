@@ -172,10 +172,10 @@ async function withTimeout<T>(
     return await task(controller.signal);
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new Error(`${label} timed out after 20 seconds.`);
+      throw new Error(`${label} timed out after 20 seconds.`, { cause: error });
     }
     if (error instanceof TypeError) {
-      throw new Error(`Network or CORS error while fetching ${label}.`);
+      throw new Error(`Network or CORS error while fetching ${label}.`, { cause: error });
     }
     throw error;
   } finally {
@@ -460,7 +460,7 @@ export async function downloadGithubScadProject(
       );
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Unknown network error.";
-      throw new Error(`Download stopped after ${entries.length} of ${selectedFiles.length} files. Nothing was saved. ${reason}`);
+      throw new Error(`Download stopped after ${entries.length} of ${selectedFiles.length} files. Nothing was saved. ${reason}`, { cause: error });
     }
     entries.push({ name: path.split("/").at(-1) ?? path, relativePath: `${rootName}/${path}`, bytes });
     onProgress(entries.length, totalFiles);
