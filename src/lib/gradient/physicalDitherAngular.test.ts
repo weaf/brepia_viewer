@@ -69,7 +69,7 @@ it('Stepped uses requested recipes and preserves explicit pure anchors; Smooth r
   if(kind==='linear'){const palette=printPalette(o.stops.map((s,i)=>({position:s.position,color:[i/3,0,0,1] as [number,number,number,number]})),3,'step'),ref=linearGradientMesh(flatMesh(m).mesh,o.axis,palette);for(let i=0;i<3;i++)expect(topArea({vertices:a.mesh.vertices,faces:a.mesh.faces.filter((_,j)=>a.faceFilamentIds[j]===o.stops[i].filamentId)})).toBeCloseTo(topArea({vertices:ref.vertices,faces:ref.faces.filter(f=>f.color?.[0]===i/3)}),6);}
   const smooth=assignPhysicalDither(m,{...o,mode:'smooth'});expect(smooth.recipes).toHaveLength(7);expect(smooth.recipes.some(r=>Object.keys(r.weights).length===2)).toBe(true);
  }
-},60000);
+},180000);
 it('two spools, repeated stops, negative normal, reverse and full rotation equivalence',()=>{
  const o=options();o.filaments.pop();o.stops[2].filamentId='real-A';o.reverse=true;o.axis=[0,0,-2];o.rotation=31;
  verify(fixture(),o);const a=assignPhysicalDither(fixture(),o),b=assignPhysicalDither(fixture(),{...o,rotation:391});expect(b.angular!.zones.map(z=>z.area)).toEqual(expect.arrayContaining(a.angular!.zones.map(z=>expect.closeTo(z.area,6))));

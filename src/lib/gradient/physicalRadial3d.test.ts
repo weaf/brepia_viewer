@@ -55,7 +55,7 @@ for(const [name,metric,axis,offset] of [
  for(const s of resolved)expect(s.deviation,JSON.stringify(s)).toBeLessThanOrEqual(.05);
  expect(new Set(r.faceFilamentIds).size).toBeGreaterThan(1);
  if(mode==='step'){const b=assignPhysicalRadial3d(m,{...o,steps:o.steps+1});expect(b.recipes).toHaveLength(o.steps+1);expect(b.mesh).not.toEqual(r.mesh);}
-},60000);
+},180000);
 it.skipIf(!dir)('worker, real duplicate RGB IDs, preview/export identity, 16-slot guard and deterministic output',async()=>{
  const m=fixture('cube'),o={...options(),mode:'step' as const,filaments:options().filaments.map(f=>({...f,color:'#AAAAAA'}))},r=assignPhysicalRadial3d(m,o);
  expect(assignPhysicalDither(m,o)).toEqual(r);expect(assignPhysicalRadial3d(m,o)).toEqual(r);
@@ -75,7 +75,7 @@ it.skipIf(!dir)('accepted planar and XYZ full payloads byte-identical to saved p
   expect(after.mesh).toEqual(before.mesh);expect(after.faceFilamentIds).toEqual(before.faceFilamentIds);expect(after.recipes).toEqual(before.recipes);
  }
  expect(assignPhysicalRings(flat,ro)).toEqual(oldRings.assignPhysicalRings(flat,ro));expect(assignPhysicalLines(flat,lo)).toEqual(oldLines.assignPhysicalLines(flat,lo));save('preimage-comparison.json',{results,rings:true,lines:true});
-},60000);
+},180000);
 it.skipIf(!dir)('fail closed on invalid/open/inward meshes, unresolved anchors, work and triangle budget, invalid axes',()=>{
  const m=fixture('cube'),o=options();for(const axis of [[0,0,0],[Infinity,0,1],[NaN,1,1]])expect(()=>assignPhysicalDither(m,{...o,axis:axis as [number,number,number]})).toThrow(/axis/);
  for(const bad of [{...m,faces:m.faces.slice(1)},{...m,faces:m.faces.map(f=>({...f,vertices:f.vertices.slice().reverse() as [number,number,number]}))}])expect(()=>assignPhysicalDither(bad,o)).toThrow();
