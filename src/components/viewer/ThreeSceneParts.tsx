@@ -354,6 +354,17 @@ export function VisualMoveManipulator({
   const touchPointsRef = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
   const pinchControlsRef = useRef<{ enabled: boolean; wasEnabled: boolean } | null>(null);
+  type DragStartEvent = {
+    button: number;
+    isPrimary: boolean;
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    target: EventTarget | null;
+    stopPropagation: () => void;
+    nativeEvent: PointerEvent;
+  };
+  const dragStartRef = useRef<((event: DragStartEvent, axis: 0 | 1 | 2) => void) | null>(null);
 
   const endDrag = useCallback((pointerId: number) => {
     const drag = dragRef.current;
@@ -465,7 +476,53 @@ export function VisualMoveManipulator({
     };
   }, [camera, controls, endDrag, gl, invalidate, isMobile, mobileTouchGain, onOffsetChange, onPinchingChange, onUserCameraMove]);
 
-  const startDrag = (event: ThreeEvent<PointerEvent>, chosenAxis: 0 | 1 | 2) => {
+  // Screen-space hit test for the selected axis ball on mobile. Raycasting
+  // the invisible touch sphere proved unreliable when other geometry or
+  // overlays sit between the finger and the gizmo, so a touch within 36px
+  // of the ball's projected position starts the drag directly. Listening
+  // in the window capture phase runs before canvas-level pickers; real
+  // controls (buttons, inputs, dialogs) keep their touches, and a second
+  // finger still falls through to the pinch handling above.
+  useEffect(() => {
+    if (!isMobile) return;
+    const canvas = gl.domElement;
+    const onWindowPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "touch" || event.button !== 0 || !event.isPrimary) return;
+      if (dragRef.current || pinchRef.current || touchPointsRef.current.size > 0) return;
+      const target = event.target;
+      if (target instanceof Element &&
+          target.closest('button, input, select, textarea, a, [role="dialog"]')) return;
+      const model = groupRef.current;
+      if (!model) return;
+      const rect = canvas.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) return;
+      model.updateWorldMatrix(true, false);
+      const direction = new THREE.Vector3(...scadAxisToViewerDirection(axis))
+        .multiplyScalar(handleLength);
+      const ball = model.localToWorld(direction).project(camera);
+      const ballX = rect.left + (ball.x * 0.5 + 0.5) * rect.width;
+      const ballY = rect.top + (-ball.y * 0.5 + 0.5) * rect.height;
+      if (Math.hypot(event.clientX - ballX, event.clientY - ballY) > 36) return;
+      event.stopPropagation();
+      if (event.cancelable) event.preventDefault();
+      touchPointsRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      dragStartRef.current?.({
+        button: event.button,
+        isPrimary: event.isPrimary,
+        pointerId: event.pointerId,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        target: canvas,
+        stopPropagation: () => {},
+        nativeEvent: event,
+      }, axis);
+    };
+    window.addEventListener("pointerdown", onWindowPointerDown, true);
+    return () => window.removeEventListener("pointerdown", onWindowPointerDown, true);
+  }, [axis, camera, gl, handleLength, isMobile]);
+
+  const startDrag = (event: DragStartEvent, chosenAxis: 0 | 1 | 2) => {
     if (event.button !== 0 || !event.isPrimary ||
         dragRef.current || pinchRef.current || touchPointsRef.current.size > 1) return;
     const model = groupRef.current;
@@ -501,6 +558,7 @@ export function VisualMoveManipulator({
     onUserCameraMove();
     capture.setPointerCapture(event.pointerId);
   };
+  dragStartRef.current = startDrag;
 
   const arrowColors = ["#ff5959", "#43e6a2", "#4887ff"];
   const axisDirections: VisualMoveOffset[] = ([0, 1, 2] as const).map((axisIndex) =>
