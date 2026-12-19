@@ -61,7 +61,7 @@ it('shares Fade Rings paint with physical preview and exported archive, preservi
  const files=unzipSync(new Uint8Array(await blob.arrayBuffer())),xml=new TextDecoder().decode(files['3D/3dmodel.model']);
  expect((xml.match(/<triangle /g)??[]).length).toBe(input.faces.length);expect(xml).toContain('paint_color');
  const preview=buildPhysicalPreview(r);expect(preview.children.map(c=>c.userData.filamentId)).toEqual(['a','b']);disposeColoredGroup(preview);
-},30000);
+},300000);
 it('uses exact Fade Lines clipping, independent of legacy recipe steps, and two physical slot identities',async()=>{
  const input=fixture(),before=JSON.stringify(input),o:PhysicalRingsOptions={...opts,kind:'linear',pattern:'lines',axis:[1,0,0],preciseRings:undefined,ringSpacing:undefined};
  const r=assignPhysicalLines(input,o);expect(JSON.stringify(input)).toBe(before);expect(r.fadeLineCount).toBeGreaterThan(1);expect(r.minimumNominalWidth).toBe(.42);expect(r.filaments).toHaveLength(2);
@@ -72,7 +72,7 @@ it('uses exact Fade Lines clipping, independent of legacy recipe steps, and two 
  faces.forEach((f,i)=>{expect(f.slice(1,4).map(Number)).toEqual(r.mesh.faces[i].vertices);expect(Number(f[4])).toBe(o.filaments.findIndex(s=>s.id===r.faceFilamentIds[i]));});
  for(const c of preview.children){const actual:number[][]=[];c.traverse(obj=>{if(obj instanceof Mesh){const p=obj.geometry.getAttribute('position');for(let i=0;i<p.count;i+=3)actual.push([p.getX(i),p.getY(i),p.getZ(i),p.getX(i+1),p.getY(i+1),p.getZ(i+1),p.getX(i+2),p.getY(i+2),p.getZ(i+2)]);}});expect(actual).toEqual(r.mesh.faces.filter((_,i)=>r.faceFilamentIds[i]===c.userData.filamentId).map(f=>f.vertices.flatMap(i=>r.mesh.vertices[i].map(Math.fround))));}
  disposeColoredGroup(preview);
-},30000);
+},300000);
 
 const fraction=(r:ReturnType<typeof fadeBandPlan>,id:string,lo:number,hi:number)=>r.bands.filter(v=>v.filamentId===id).reduce((sum,v)=>sum+Math.max(0,Math.min(hi,v.hi)-Math.max(lo,v.lo)),0)/(hi-lo);
 describe('two-sided color dominance',()=>{

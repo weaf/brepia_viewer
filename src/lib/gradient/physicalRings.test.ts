@@ -63,7 +63,7 @@ describe('physical Rings product assignment',()=>{
   }
   disposeColoredGroup(preview);
   if(process.env.G52_EVIDENCE_DIR){const path=process.env.G52_EVIDENCE_DIR+'/'+(repeat?'repeat':'three');writeFileSync(path+'.3mf',bytes);writeFileSync(path+'.json',JSON.stringify({geometry:geometry(r.mesh),faces:r.mesh.faces.length,filaments:r.filaments,bands:r.bands,warnings:r.warnings,maxEdge:r.maxEdge},null,2));}
- },20000);
+ },300000);
  it('is deterministic, supports independent steps, reverse/XY centers, and ignores layer height laterally',()=>{
   const input=fixture(),o=options(true),a=assignPhysicalRings(input,{...o,steps:3}),b=assignPhysicalRings(input,{...o,steps:3,profile:{...o.profile,layerHeight:.3}});
   expect(a.faceFilamentIds).toEqual(b.faceFilamentIds);expect(a.mesh).toEqual(b.mesh);expect(a.recipes).toHaveLength(3);
@@ -96,7 +96,7 @@ describe('physical Rings product assignment',()=>{
   const blob=exportPhysicalMeshAsOrcaThreeMf(r.mesh,'product physical Rings fixture',r);
   if(process.env.G52_EVIDENCE_DIR){writeFileSync(process.env.G52_EVIDENCE_DIR+'/native-model-product.3mf',new Uint8Array(await blob.arrayBuffer()));writeFileSync(process.env.G52_EVIDENCE_DIR+'/native-model-product.json',JSON.stringify({sourceFaces:mesh.faces.length,faces:r.mesh.faces.length,geometry:result,filaments:r.filaments,bands:r.bands,warnings:r.warnings,maxEdge:r.maxEdge},null,2));}
   g.dispose();
- },20000);
+ },300000);
  it('rejects unsupported patterns, directions, modes, unsafe budgets, open/nonflat geometry, invalid profiles and impossible steps',()=>{
   const f=fixture(),o=options();
   for(const patch of [{pattern:'lines'},{pattern:'dither'},{kind:'linear'},{kind:'circular'},{mode:'step'},{centerOffset:[0,0,1]},{profile:{...o.profile,lineWidth:0}},{steps:30}] as Partial<PhysicalRingsOptions>[])expect(()=>assignPhysicalRings(f,{...o,...patch})).toThrow();

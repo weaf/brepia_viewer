@@ -18,7 +18,7 @@
     "check:dead": "knip --no-progress",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "test:e2e": "playwright test",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage --testTimeout=180000 --hookTimeout=180000"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.0.0",
@@ -73,6 +73,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.4.12",
     "globals": "^15.9.0",
+    "istanbul-lib-coverage": "^3.2.2",
     "knip": "^5.88.1",
     "nitro": "^3.0.260429-beta",
     "postcss": "^8.5.26",

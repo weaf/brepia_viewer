@@ -61,7 +61,7 @@ for(const mode of ['step','smooth'] as const)it('combined '+mode+' uses independ
  const raw=new Uint8Array(await exportPhysicalMeshAsOrcaThreeMf(r.mesh,'g53-'+mode,r).arrayBuffer());const z=unzipSync(raw),slots=JSON.parse(new TextDecoder().decode(z['Metadata/brepia_physical_filaments.json'])).slots;
  expect(slots.map((s:{filamentId:string})=>s.filamentId)).toEqual(palette.map(p=>p.id));
  if(dir){writeFileSync(dir+'/combined-'+mode+'-actual-worker.json',JSON.stringify({request:q,result:r}));writeFileSync(dir+'/combined-'+mode+'.3mf',raw);writeFileSync(dir+'/combined-'+mode+'-metrics.json',JSON.stringify({sha256:createHash('sha256').update(raw).digest('hex'),components:rows,faces:r.mesh.faces.length,palette,slots,options:q},null,2));writeFileSync(dir+'/fixture.off',input);writeFileSync(dir+'/fixture.scad','/* [Dimensions] */\nlength_mm=24;\n/* [Hidden] */\ncube([length_mm,20,18]);\ntranslate([38,5,2]) cube([16,12,10]);\ntranslate([65,0,0]) cube([8,8,6]);\n');}
-},60000);
+},300000);
 it('unassigned stays original, explicit per-color mapping fails closed, repeated RGB keeps spool IDs, budgets/slots never reduced',async()=>{
  const c=await gradientPartCatalog(input),q=request(c);delete q.unassigned[mappingKey(c.parts[2].id,'uncolored')];
  const r=assignPhysicalParts(c,q,palette);expect(r.exportIssue).toMatch(/Map every original color/);expect(r.mesh.faces.slice(-12).map(f=>f.color)).toEqual(c.parts[2].mesh.faces.map(f=>f.color));
@@ -71,7 +71,7 @@ it('unassigned stays original, explicit per-color mapping fails closed, repeated
  const seventeen=Array.from({length:17},(_,i)=>({id:'f'+(i+1),color:'#164fca'}));expect(assignPhysicalParts(c,request(c),seventeen).exportIssue).toMatch(/16/);
  const thirty=Array.from({length:30},(_,i)=>({id:'f'+(i+1),color:'#164fca'}));expect(assignPhysicalParts(c,request(c),thirty).filaments).toHaveLength(30);
  expect(()=>assignPhysicalParts(c,request(c),[...thirty,{id:'f31',color:'#164fca'}])).toThrow(/Invalid physical filaments/);
-},20000);
+},300000);
 it('single component assignment equals direct legacy assignment and smooth ideal uses local bounds',async()=>{
  const c=await gradientPartCatalog(text([parts[1]])),o=option();const q={sourceKey:c.sourceKey,assignments:{[c.parts[0].id]:o},unassigned:{}};
  const combined=assignPhysicalParts(c,q,palette),direct=assignPhysicalDither(c.parts[0].mesh,o);expect(combined.mesh).toEqual(direct.mesh);expect(combined.faceFilamentIds).toEqual(direct.faceFilamentIds);

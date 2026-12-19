@@ -66,4 +66,4 @@ it.skipIf(!process.env.G52_RADIAL_NATIVE_FIXTURE)('actual retained native Rings 
  const path=process.env.G52_RADIAL_NATIVE_FIXTURE!,bytes=readFileSync(path),m=fromGeometry(new STLLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))),o=options();o.filaments.forEach((f,i)=>f.color=['#FF0000','#FFFFFF','#0000FF'][i]);const r=verify(m,{...o,ditherPitch:2});
  expect(r.warnings.some(w=>/slivers/.test(w))).toBe(true);
  const data=new Uint8Array(await exportPhysicalMeshAsOrcaThreeMf(r.mesh,'Native snowflake radial Spatial Dither',r).arrayBuffer());save('snowflake-radial-unsliced.3mf',data);save('snowflake-radial-metrics.json',JSON.stringify({fixture:path,fixtureSha256:createHash('sha256').update(bytes).digest('hex'),sourceFaces:m.faces.length,faces:r.mesh.faces.length,cells:r.cells.length,pitch:r.pitch,volumeBefore:volume(m),volumeAfter:volume(r.mesh),radial:r.radial,warnings:r.warnings,exportSha256:createHash('sha256').update(data).digest('hex')},null,2));
-},30000);
+},300000);

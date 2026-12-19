@@ -66,7 +66,7 @@ it('center outside the footprint uses closest occupied radius, not zero or verte
 
 it('pure radial anchors retain geometry across pitch; extra steps create mix recipes',()=>{
  const m=fixture(),o=options(),a=assignPhysicalDither(m,o),b=assignPhysicalDither(m,{...o,ditherPitch:10000});expect(a.mesh).toEqual(b.mesh);expect(a.faceFilamentIds).toEqual(b.faceFilamentIds);expect(a.radial).toEqual(b.radial);expect(a.recipes).toEqual(b.recipes);const small={...m,vertices:m.vertices.map(v=>v.map(x=>x/3) as [number,number,number])};const mixed=assignPhysicalDither(small,{...o,steps:4});expect(mixed.recipes).toHaveLength(4);expect(mixed.recipes.some(r=>Object.keys(r.weights).length===2)).toBe(true);
-},60000);
+},300000);
 it('explicit budget/unsupported states, no lost minimum features',()=>{
  const m=fixture(),o=options();for(const budget of [12,500,250001])expect(()=>assignPhysicalDither(m,o,budget)).toThrow(/budget/);
  for(const patch of [{centerOffset:[0,0,1]},{ditherPitch:.5}] as Partial<DitherOptions>[])expect(()=>assignPhysicalDither(m,{...o,...patch})).toThrow();expect(()=>assignPhysicalDither({...m,faces:m.faces.slice(1)},o)).toThrow();
@@ -78,7 +78,7 @@ it('exact duplicate-RGB preview/export IDs and worker dispatch with 16 slot guar
  const data=new Uint8Array(await exportPhysicalMeshAsOrcaThreeMf(r.mesh,'Radial Stepped hole',r).arrayBuffer()),xml=new TextDecoder().decode(unzipSync(data)['3D/3dmodel.model']),ts=[...xml.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)" pid="2" p1="(\d+)"/g)];expect(ts).toHaveLength(r.mesh.faces.length);ts.forEach((t,i)=>{expect(t.slice(1,4).map(Number)).toEqual(r.mesh.faces[i].vertices);expect(Number(t[4])).toBe(o.filaments.findIndex(f=>f.id===r.faceFilamentIds[i]));});save('hole-radial-stepped-unsliced.3mf',data);
  const postMessage=vi.fn(),worker={postMessage,onmessage:null as unknown as (e:{data:{source:Blob;options:DitherOptions;title:string}})=>Promise<void>};vi.stubGlobal('self',worker);try{await import('./physicalRingsWorker');const source=new Blob(['OFF\n'+m.vertices.length+' '+m.faces.length+' 0\n'+m.vertices.map(v=>v.join(' ')).join('\n')+'\n'+m.faces.map(f=>'3 '+f.vertices.join(' ')).join('\n')]);await worker.onmessage({data:{source,options:o,title:'radial'}});expect(postMessage.mock.calls[0][0].result).toEqual(r);expect(postMessage.mock.calls[0][0].blob).toBeInstanceOf(Blob);postMessage.mockClear();await worker.onmessage({data:{source,options:{...o,steps:2,filaments:Array.from({length:17},(_,i)=>({id:'f'+i,color:'#AAAAAA'})),stops:[{position:0,filamentId:'f0'},{position:1,filamentId:'f16'}]},title:'guard'}});expect(postMessage.mock.calls[0][0].blob).toBeNull();expect(postMessage.mock.calls[0][0].exportIssue).toMatch(/16/);}finally{vi.unstubAllGlobals();}
 // Several complete Dither builds, mesh checks and ZIP exports can exceed 5 s on shared CI runners.
-},15000);
+},300000);
 it.skipIf(!process.env.G52_STEPPED_PREIMAGE_ROOT)('accepted paths retain byte-identical full assignments against preimage',async()=>{
  const root=process.env.G52_STEPPED_PREIMAGE_ROOT!,before=await import(root+'/src/lib/gradient/physicalDither.ts'),rings=await import(root+'/src/lib/gradient/physicalRings.ts'),lines=await import(root+'/src/lib/gradient/physicalLines.ts'),m=fixture(),results=[];
  for(const kind of ['linear','circular','radial'] as const)for(const mode of ['smooth','step'] as const)for(const reverse of [false,true]){

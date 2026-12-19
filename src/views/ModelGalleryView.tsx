@@ -1,7 +1,6 @@
 import { ActivityIndicator } from "@/components/brand";
 import { RepositoryLink } from "@/components/RepositoryLink";
 import { BuiltInFolderCard } from "@/components/gallery/BuiltInFolderCard";
-import { buildBuiltInGalleryCards } from "@/lib/builtInGalleryGroups";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
 import { createChain } from "@/lib/chainGenerator/chainGenerator";
@@ -23,21 +22,15 @@ import { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import { useLocalProjectBackup } from "@/hooks/useLocalProjectBackup";
 import { useModelThumbnails } from "@/hooks/useModelThumbnails";
 import { useModelExport } from "@/hooks/useModelExport";
+import { useModelCatalog } from "@/hooks/useModelCatalog";
+import { supportedSourceFile, useSourceImport } from "@/hooks/useSourceImport";
 import { formatStorageBytes } from "@/lib/storageStatus";
 import { useToast } from "@/hooks/use-toast";
-import { fetchScadSourceFromUrl } from "@/lib/scadUrlImport";
 import { parseViewerModelLink, createViewerModelLink, type LinkParameterValue } from "@/lib/modelDeepLinks";
 import { applyLinkParameters } from "@/lib/applyLinkParameters";
-import {
-  inspectGithubScadUrl,
-  downloadGithubScadProject,
-  getGithubScadSelection,
-  isGithubRepositoryUrl,
-  type GithubScadInspection,
-} from "@/lib/githubScadImport";
+import { getGithubScadSelection } from "@/lib/githubScadImport";
 import {
   finalizeScadFolderImport,
-  readScadImportFile,
   readScadImportFolder,
   type PendingScadFolderImport,
 } from "@/lib/scadImport";
@@ -47,11 +40,8 @@ import {
   modelRepositoryUrl,
 } from "@/lib/modelRepositories";
 import {
-  BUILT_IN_MODELS_REFRESH_INTERVAL_MS,
   builtInModelRecordId,
   createUploadedModel,
-  getBuiltInCatalog,
-  getLocalModels,
   getStoredModel,
   setLastOpenedLocalModel,
   loadBuiltInProject,
@@ -109,7 +99,6 @@ const workspaceFallback = (
   </div>
 );
 
-const supportedSourceFile = /\.scad(?:\.txt)?$/i;
 const refreshTime = (updatedAt: number) => new Date(updatedAt).toLocaleString();
 
 export function ModelGalleryView() {
@@ -117,29 +106,6 @@ export function ModelGalleryView() {
   const folderInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const uploadConfirmationRef = useRef<{ dismiss: () => void } | null>(null);
-  const showUploadConfirmation = (name: string) => {
-    uploadConfirmationRef.current?.dismiss();
-    uploadConfirmationRef.current = toast({
-      title: 'Model uploaded',
-      description: `${name} is saved in this browser.`,
-    });
-  };
-  const dismissUploadConfirmation = () => {
-    uploadConfirmationRef.current?.dismiss();
-    uploadConfirmationRef.current = null;
-  };
-  const [builtIns, setBuiltIns] = useState<BuiltInModel[]>([]);
-  const [builtInsUpdatedAt, setBuiltInsUpdatedAt] = useState<number | null>(
-    null,
-  );
-  const [isBuiltInCache, setIsBuiltInCache] = useState(false);
-  const [localModels, setLocalModels] = useState<LocalModelRecord[]>([]);
-  const [isLoadingGallery, setIsLoadingGallery] = useState(true);
-  const [isReloading, setIsReloading] = useState(false);
-  const [search, setSearch] = useState("");
-  const [repositoryFilter, setRepositoryFilter] = useState("all");
-  const deepLinkHandledRef = useRef(false);
   const libraryLinkHandledRef = useRef(false);
   const [activeRecord, setActiveRecord] = useState<LocalModelRecord | null>(
     null,
@@ -156,13 +122,6 @@ export function ModelGalleryView() {
   const [pendingFolder, setPendingFolder] =
     useState<PendingScadFolderImport | null>(null);
   const [folderEntrypoint, setFolderEntrypoint] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
-  const [showUrlImport, setShowUrlImport] = useState(false);
-  const [urlToImport, setUrlToImport] = useState("");
-  const [githubInspection, setGithubInspection] = useState<GithubScadInspection | null>(null);
-  const [githubScope, setGithubScope] = useState("");
-  const [githubEntrypoint, setGithubEntrypoint] = useState("");
-  const [urlImportProgress, setUrlImportProgress] = useState<string | null>(null);
   const [layoutLocked, setLayoutLocked] = useState(false);
   // Fast STL preview remains session-only and does not enable visual movement.
   const [fastPreviewEnabled, setFastPreviewEnabled] = useState(false);
@@ -201,9 +160,25 @@ export function ModelGalleryView() {
 
   const { previewProjectColored, writeFile } = useOpenSCAD();
 
-  const refreshLocalModels = useCallback(async () => {
-    setLocalModels(await getLocalModels());
-  }, []);
+  const {
+    builtIns,
+    builtInsUpdatedAt,
+    isBuiltInCache,
+    localModels,
+    isLoadingGallery,
+    isReloading,
+    search,
+    setSearch,
+    repositoryFilter,
+    setRepositoryFilter,
+    refreshLocalModels,
+    reloadBuiltIns,
+    filteredBuiltIns,
+    builtInGalleryCards,
+    filteredUploads,
+    clearCatalog,
+    removeLocalModel,
+  } = useModelCatalog({ onError: setErrorMessage });
 
   const {
     isBackupBusy,
@@ -215,82 +190,11 @@ export function ModelGalleryView() {
     onRestored: refreshLocalModels,
     onCleared: useCallback(() => {
       setActiveRecord(null);
-      setLocalModels([]);
-      setBuiltIns([]);
-      setBuiltInsUpdatedAt(null);
-    }, []),
+      clearCatalog();
+    }, [clearCatalog]),
     onError: setErrorMessage,
   });
 
-
-  const reloadBuiltIns = useCallback(
-    async (force = false) => {
-      setIsReloading(true);
-      setErrorMessage(null);
-      try {
-        const result = await getBuiltInCatalog(force);
-        setBuiltIns(result.models);
-        setBuiltInsUpdatedAt(result.updatedAt);
-        setIsBuiltInCache(result.fromCache);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Could not load built-in models.";
-        setErrorMessage(message);
-        toast({
-          title: "Built-in models could not be loaded",
-          description: message,
-          variant: "destructive",
-        });
-      } finally {
-        setIsReloading(false);
-        setIsLoadingGallery(false);
-      }
-    },
-    [toast],
-  );
-
-  useEffect(() => {
-    void Promise.all([reloadBuiltIns(), refreshLocalModels()]).catch(
-      (error: unknown) => {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Could not load the local model gallery.";
-        setErrorMessage(message);
-        setIsLoadingGallery(false);
-      },
-    );
-    const refreshTimer = window.setInterval(() => {
-      void reloadBuiltIns();
-    }, BUILT_IN_MODELS_REFRESH_INTERVAL_MS);
-    return () => window.clearInterval(refreshTimer);
-  }, [refreshLocalModels, reloadBuiltIns]);
-
-  const filteredBuiltIns = useMemo(() => {
-    const needle = search.trim().toLocaleLowerCase();
-    return builtIns.filter((model) =>
-      (repositoryFilter === "all" || model.repositoryId === repositoryFilter) &&
-      (!needle || `${model.name} ${model.category} ${model.path}`
-        .toLocaleLowerCase().includes(needle)),
-    );
-  }, [builtIns, search, repositoryFilter]);
-  const builtInGalleryCards = useMemo(
-    () => buildBuiltInGalleryCards(filteredBuiltIns, search),
-    [filteredBuiltIns, search],
-  );
-  const filteredUploads = useMemo(() => {
-    // Choosing a specific curated library excludes local browser uploads.
-    if (repositoryFilter !== "all" && repositoryFilter !== "uploads") return [];
-    const needle = search.trim().toLocaleLowerCase();
-    if (!needle) return localModels;
-    return localModels.filter((model) =>
-      `${model.name} ${model.project.entrypointPath}`
-        .toLocaleLowerCase()
-        .includes(needle),
-    );
-  }, [localModels, search, repositoryFilter]);
 
   const thumbnails = useModelThumbnails({
     localModels,
@@ -546,155 +450,31 @@ export function ModelGalleryView() {
     setActiveRecord, refreshLocalModels, toast,
   });
 
-  const uploadSourceFile = async (file: File) => {
-    if (!supportedSourceFile.test(file.name)) {
-      throw new Error(
-        "Choose an OpenSCAD .scad file, or upload a project folder with its dependencies.",
-      );
-    }
-    const code = await readScadImportFile(file);
-    return createUploadedModel({
-      name: file.name.replace(/\.scad(?:\.txt)?$/i, "").trim(),
-      project: normalizeOpenScadProject({
-        schemaVersion: 1,
-        entrypointPath: file.name.replace(/\.scad\.txt$/i, ".scad"),
-        files: [
-          { path: file.name.replace(/\.scad\.txt$/i, ".scad"), content: code },
-        ],
-      }),
-    });
-  };
-
-  const resetGithubSelection = () => {
-    setGithubInspection(null);
-    setGithubScope("");
-    setGithubEntrypoint("");
-    setUrlImportProgress(null);
-    setErrorMessage(null);
-  };
-
-  const importSourceUrl = async (linkedUrl?: string, sharedParameters?: Record<string, LinkParameterValue>) => {
-    if (isUploading) return;
-    const sourceUrl = linkedUrl ?? urlToImport;
-    const fromDeepLink = typeof linkedUrl === "string";
-    setIsUploading(true);
-    setErrorMessage(null);
-    try {
-      if (isGithubRepositoryUrl(sourceUrl)) {
-        if (!githubInspection || fromDeepLink) {
-          setUrlImportProgress("Reading GitHub repository...");
-          const inspection = await inspectGithubScadUrl(sourceUrl);
-          const scope = inspection.suggestedScope;
-          const selection = getGithubScadSelection(inspection, scope);
-          const selectedEntrypoint = inspection.suggestedEntrypoint ||
-            (!fromDeepLink || selection.entrypoints.length === 1
-              ? selection.entrypoints[0] || "" : "");
-          setGithubInspection(inspection);
-          setGithubScope(scope);
-          setGithubEntrypoint(selectedEntrypoint);
-          if (fromDeepLink && selectedEntrypoint) {
-            setUrlImportProgress("Downloading linked GitHub model...");
-            const result = await downloadGithubScadProject(inspection, scope, selectedEntrypoint);
-            const record = await createUploadedModel({
-              name: result.title, project: result.project, assets: result.assets,
-              savedVariants: result.savedVariants,
-            });
-            await refreshLocalModels();
-            openUploadedModel(await applySharedParameters(record, sharedParameters));
-            if (result.savedVariants) {
-              setSavedVariantsVisible(true);
-              toast({ title: "Customizer presets loaded",
-                description: Object.keys(result.savedVariants.parameterSets).length +
-                  " presets found in " + result.presetFile + "." });
-            } else if (result.presetWarning) {
-              toast({ title: "Customizer JSON skipped", description: result.presetWarning,
-                variant: "destructive" });
-            }
-            resetGithubSelection();
-            setShowUrlImport(false);
-            setUrlToImport("");
-            return;
-          }
-          setShowUrlImport(true);
-          setUrlImportProgress(null);
-          return;
-        }
-
-        const selected = getGithubScadSelection(githubInspection, githubScope);
-        if (!selected.entrypoints.includes(githubEntrypoint)) {
-          throw new Error("Select an OpenSCAD entrypoint to import.");
-        }
-        const result = await downloadGithubScadProject(
-          githubInspection,
-          githubScope,
-          githubEntrypoint,
-          (completed, total) => setUrlImportProgress(`Downloading ${completed} / ${total} files...`),
-        );
-        setUrlImportProgress("Saving project in this browser...");
-        const record = await createUploadedModel({
-          name: result.title,
-          project: result.project,
-          assets: result.assets,
-          savedVariants: result.savedVariants,
-        });
-        await refreshLocalModels();
-        openUploadedModel(await applySharedParameters(record, sharedParameters));
-        if (result.savedVariants) setSavedVariantsVisible(true);
-        if (result.presetWarning) {
-          toast({ title: "Customizer JSON skipped", description: result.presetWarning,
-            variant: "destructive" });
-        }
-        dismissUploadConfirmation();
-        uploadConfirmationRef.current = toast({
-          title: "GitHub project imported",
-          description: `${result.title}: ${result.importedFiles} supported file(s) saved locally. ${result.skippedFiles} other repository entries were skipped.${result.savedVariants ? ` ${Object.keys(result.savedVariants.parameterSets).length} Customizer presets loaded from ${result.presetFile}.` : ""}`,
-        });
-        resetGithubSelection();
-        setShowUrlImport(false);
-        setUrlToImport("");
-        return;
-      }
-
-      setUrlImportProgress("Downloading OpenSCAD file...");
-      const { filename, bytes } = await fetchScadSourceFromUrl(sourceUrl);
-      const file = new File([new Uint8Array(bytes)], filename, { type: "text/plain" });
-      const record = await uploadSourceFile(file);
-      await refreshLocalModels();
-      openUploadedModel(await applySharedParameters(record, sharedParameters));
-      showUploadConfirmation(record.name);
-      resetGithubSelection();
-      setShowUrlImport(false);
-      setUrlToImport("");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not import this URL.";
-      // A single inline alert is more useful than overlapping destructive toasts.
-      setErrorMessage(message);
-      setUrlImportProgress(null);
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  // Only the initial URL is consumed; navigation and unrelated query parameters are untouched.
-  useEffect(() => {
-    if (deepLinkHandledRef.current) return;
-    deepLinkHandledRef.current = true;
-    let link: ReturnType<typeof parseViewerModelLink>;
-    try {
-      link = parseViewerModelLink(window.location.search);
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Invalid model link.");
-      return;
-    }
-    if (!link) return;
-    if (link.kind === "url") {
-      setShowUrlImport(true);
-      setUrlToImport(link.url);
-      void importSourceUrl(link.url, link.parameters);
-    }
-  // This is an intentional one-shot deep-link bootstrap, not a reactive import.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const {
+    isUploading,
+    setIsUploading,
+    showUrlImport,
+    setShowUrlImport,
+    urlToImport,
+    setUrlToImport,
+    githubInspection,
+    githubScope,
+    setGithubScope,
+    githubEntrypoint,
+    setGithubEntrypoint,
+    urlImportProgress,
+    uploadSourceFile,
+    resetGithubSelection,
+    importSourceUrl,
+    showUploadConfirmation,
+    dismissUploadConfirmation,
+  } = useSourceImport({
+    refreshLocalModels,
+    openUploadedModel,
+    applySharedParameters,
+    setErrorMessage,
+    setSavedVariantsVisible,
+  });
 
   const uploadFolder = async (files: File[]) => {
     const result = await readScadImportFolder(files);
@@ -782,9 +562,7 @@ export function ModelGalleryView() {
     if (!window.confirm(`Remove “${record.name}” from this browser?`)) return;
     try {
       await removeUploadedModel(record.id);
-      setLocalModels((models) =>
-        models.filter((model) => model.id !== record.id),
-      );
+      removeLocalModel(record.id);
       if (activeRecord?.id === record.id) setActiveRecord(null);
       toast({
         title: "Model removed",

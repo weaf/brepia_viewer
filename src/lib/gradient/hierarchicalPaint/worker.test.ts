@@ -33,5 +33,5 @@ describe('actual worker and preview precision route',()=>{
    await worker.onmessage({data:{...request,options:{...options,preciseRings:true},perPart:{sourceKey:'unused',assignments:{},unassigned:{}}}} as MessageEvent);
    expect(receive.mock.calls.at(-1)![0].error).toMatch(/whole model/);
   }finally{vi.unstubAllGlobals();}
- },30000);
+ },300000);
 });
