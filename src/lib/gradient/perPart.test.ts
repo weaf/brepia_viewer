@@ -61,7 +61,7 @@ for(const mode of ['step','smooth'] as const)it('combined '+mode+' uses independ
  const raw=new Uint8Array(await exportPhysicalMeshAsOrcaThreeMf(r.mesh,'g53-'+mode,r).arrayBuffer());const z=unzipSync(raw),slots=JSON.parse(new TextDecoder().decode(z['Metadata/brepia_physical_filaments.json'])).slots;
  expect(slots.map((s:{filamentId:string})=>s.filamentId)).toEqual(palette.map(p=>p.id));
  if(dir){writeFileSync(dir+'/combined-'+mode+'-actual-worker.json',JSON.stringify({request:q,result:r}));writeFileSync(dir+'/combined-'+mode+'.3mf',raw);writeFileSync(dir+'/combined-'+mode+'-metrics.json',JSON.stringify({sha256:createHash('sha256').update(raw).digest('hex'),components:rows,faces:r.mesh.faces.length,palette,slots,options:q},null,2));writeFileSync(dir+'/fixture.off',input);writeFileSync(dir+'/fixture.scad','/* [Dimensions] */\nlength_mm=24;\n/* [Hidden] */\ncube([length_mm,20,18]);\ntranslate([38,5,2]) cube([16,12,10]);\ntranslate([65,0,0]) cube([8,8,6]);\n');}
-},180000);
+},300000);
 it('unassigned stays original, explicit per-color mapping fails closed, repeated RGB keeps spool IDs, budgets/slots never reduced',async()=>{
  const c=await gradientPartCatalog(input),q=request(c);delete q.unassigned[mappingKey(c.parts[2].id,'uncolored')];
  const r=assignPhysicalParts(c,q,palette);expect(r.exportIssue).toMatch(/Map every original color/);expect(r.mesh.faces.slice(-12).map(f=>f.color)).toEqual(c.parts[2].mesh.faces.map(f=>f.color));

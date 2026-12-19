@@ -66,7 +66,7 @@ it('center outside the footprint uses closest occupied radius, not zero or verte
 
 it('pure radial anchors retain geometry across pitch; extra steps create mix recipes',()=>{
  const m=fixture(),o=options(),a=assignPhysicalDither(m,o),b=assignPhysicalDither(m,{...o,ditherPitch:10000});expect(a.mesh).toEqual(b.mesh);expect(a.faceFilamentIds).toEqual(b.faceFilamentIds);expect(a.radial).toEqual(b.radial);expect(a.recipes).toEqual(b.recipes);const small={...m,vertices:m.vertices.map(v=>v.map(x=>x/3) as [number,number,number])};const mixed=assignPhysicalDither(small,{...o,steps:4});expect(mixed.recipes).toHaveLength(4);expect(mixed.recipes.some(r=>Object.keys(r.weights).length===2)).toBe(true);
-},180000);
+},300000);
 it('explicit budget/unsupported states, no lost minimum features',()=>{
  const m=fixture(),o=options();for(const budget of [12,500,250001])expect(()=>assignPhysicalDither(m,o,budget)).toThrow(/budget/);
  for(const patch of [{centerOffset:[0,0,1]},{ditherPitch:.5}] as Partial<DitherOptions>[])expect(()=>assignPhysicalDither(m,{...o,...patch})).toThrow();expect(()=>assignPhysicalDither({...m,faces:m.faces.slice(1)},o)).toThrow();

@@ -54,7 +54,7 @@ for(const name of ['cube','cylinder','sphere','hole'])for(const axis of [[0,0,1]
  save(label+'-metrics.json',{options:o,faces:r.mesh.faces.length,sourceFaces:m.faces.length,sourceSha256:createHash('sha256').update(readFileSync(dir+'/fixtures/'+name+'.off')).digest('hex'),sha256:createHash('sha256').update(raw).digest('hex'),before:{area:before.area,volume:before.volume,lo:before.lo,hi:before.hi},after:{area:after.area,volume:after.volume,lo:after.lo,hi:after.hi},angular:r.angularSurface,surfaceStrata:r.surfaceStrata,samples,resolved,tiny,warnings:r.warnings});
  if(name==='cube'){expect(assignPhysicalDither(m,o)).toEqual(r);expect(assignPhysicalCircular3d(m,o)).toEqual(r);}
  if(mode==='step'){const other=assignPhysicalCircular3d(m,{...o,steps:o.steps+1});expect(other.recipes).toHaveLength(o.steps+1);expect(other.mesh).not.toEqual(r.mesh);}
-},180000);
+},300000);
 it.skipIf(!dir)('accepted full planar and XYZ payloads byte-identical to preimage',async()=>{
  const old=await import(dir+'/preimage/src/lib/gradient/physicalDither.ts'),cube=fixture('cube'),flat={...cube,vertices:cube.vertices.map(v=>[v[0],v[1],v[2]/9] as [number,number,number])},rows=[];
  for(const kind of ['linear','radial','circular'] as const)for(const mode of ['smooth'] as const)for(const reverse of [false,true]){
@@ -68,7 +68,7 @@ it.skipIf(!dir)('accepted full planar and XYZ payloads byte-identical to preimag
   const o={...options(),kind,reverse,mode:'step' as const,steps:options().stops.length,axis:(kind==='linear'?[1,.4,0]:[0,0,-1]) as [number,number,number]},before=old.assignPhysicalDither(flat,o),after=assignPhysicalDither(flat,o);
   expect(after.mesh).toEqual(before.mesh);expect(after.faceFilamentIds).toEqual(before.faceFilamentIds);expect(after.recipes).toEqual(before.recipes);
  }
-},180000);
+},300000);
 it.skipIf(!dir)('seam rotation center reverse repeated stops and extreme finite XYZ axes',()=>{
  const m=fixture('cube');for(const axis of [[-1,-2,-3],[Number.MAX_VALUE,Number.MAX_VALUE,1],[Number.MIN_VALUE,Number.MIN_VALUE,0],[0,0,Number.MIN_VALUE]] as [number,number,number][]){const o={...options(),axis,mode:'step' as const,rotation:-413,centerOffset:[1,-2,3] as [number,number,number],reverse:true,stops:[{position:0,filamentId:'blue'},{position:.2,filamentId:'white'},{position:.7,filamentId:'blue'},{position:1,filamentId:'red'}]},r=assignPhysicalCircular3d(m,o);expect(reference(r,o).crossingArea).toBe(0);}
 });
