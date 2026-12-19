@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Consolidate 3MF export to a single path: every 3MF variant (standard, Orca Single/Parts, Snapmaker U1, physical Gradient) is exported from the Export menu; the Gradient panel's separate download button and the duplicate exporter/parser copies are removed.
+- Add a Print readiness panel with dimensions, triangle count, volume, closed/manifold checks, body count and warnings before export.
+- Show local storage usage in the gallery, request persistent storage for your own projects, and warn before the browser quota fills up.
+- Share links can include current parameter values; recipients open the model with those settings applied to their local copy.
+- Load the editor workspace lazily from the gallery shell (gallery chunk ~935 kB → ~315 kB) and enforce bundle, typecheck, lint and dead-code gates in `npm run check`.
+- Ship a Content-Security-Policy meta tag for static hosting; remaining CDN headers are documented in `docs/security-headers.md`.
+- Add a cross-browser (Chromium/Firefox/WebKit) core-flow test with axe accessibility checks.
+
 ## 0.6.0 - 2026-12-17 (Standard Gradient and General 3D)
 
 - Promote Gradient to a standard feature. General 3D Gradient for Rings, Lines and Dither no longer needs the Experimental toggle.

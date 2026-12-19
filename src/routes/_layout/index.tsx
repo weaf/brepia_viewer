@@ -25,8 +25,11 @@ const appSchema = {
     "OpenSCAD source editing with syntax highlighting and autocomplete",
     "Parametric 3D model preview powered by OpenSCAD WebAssembly",
     "Edit .scad project files and source dependencies",
-    "Adjust exposed model parameters",
-    "Export STL files",
+    "Adjust exposed model parameters and save named variants",
+    "Measure distances and angles and move individual model parts in 3D",
+    "Physical multi-filament Gradient color regions exported as 3MF",
+    "Export STL, Orca Color 3MF and Snapmaker U1 3MF from the export menu",
+    "Import public OpenSCAD files, folders and GitHub repositories from URL",
     "Store imported projects locally in browser storage",
   ],
 };

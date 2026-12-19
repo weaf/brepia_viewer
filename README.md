@@ -12,16 +12,22 @@ Browse OpenSCAD models or open your own `.scad` files and project folders. Edit 
 
 ## Features
 
-- Model gallery with designs from public GitHub repositories.
+- Model gallery with designs from public GitHub repositories, plus import of public OpenSCAD files, folders and GitHub repositories from URL.
 - OpenSCAD editor with syntax highlighting, autocomplete, search and code templates.
-- Live parameter controls and 3D model preview.
-- Import and save local OpenSCAD projects.
-- Export to STL, 3MF, OFF, AMF, WRL and other OpenSCAD formats.
+- Live parameter controls, saved parameter variants and OpenSCAD Customizer JSON presets.
+- 3D preview with distance/angle measurement, part selection and Part Move.
+- Gradient: physical multi-filament color regions (Rings, Lines and Dither, including general 3D models) exported as 3MF through the export menu.
+- Import and save local OpenSCAD projects; projects and edits stay in your browser.
+- Export to STL, 3MF, OFF, AMF, WRL and other OpenSCAD formats, including Orca Color and Snapmaker U1 3MF variants from the export menu.
 
 ## Orca Color
 
+All 3MF variants are exported from the same place: the **Export** menu.
+
 - **Single Object:** Exports the model with its colors as one 3MF object.
 - **Parts:** Exports separate 3MF parts where possible, keeping their color assignments.
+- **Snapmaker U1:** The same exports with a U1 printer profile for the selected nozzle.
+- **Physical gradient:** When Gradient is active, the export menu's 3MF contains the physical filament regions instead.
 
 Check part geometry and filament assignments in OrcaSlicer or Snapmaker Orca before printing.
 
@@ -44,6 +50,8 @@ https://viewer.notydesign.se/?library=parametric-designs&file=Box%2FBox.scad
 ```
 
 The library ID and path identify the model in the JSON registry. Share links always open the model as it exists in that library, with local browser changes preserved where applicable. Only models publicly accessible to the visitor can be fetched.
+
+Share links can also carry parameter values in a validated `params` query value (base64url-encoded JSON). The editor's **Share** button includes the current parameter values, so the recipient opens the model with the same settings. Values are applied only to the recipient's local copy; unknown or type-mismatched parameters are reported and skipped, and opening the same link without `params` restores the model's own defaults.
 
 ## Contribute a model library
 
