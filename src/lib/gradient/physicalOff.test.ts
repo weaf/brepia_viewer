@@ -12,7 +12,7 @@ describe('physical OFF adapter',()=>{
   expect(volume(r.mesh)).toBeCloseTo(volume(m),6);
   const edges=new Map<string,number>();for(const f of r.mesh.faces)for(let i=0;i<3;i++){const a=f.vertices[i],b=f.vertices[(i+1)%3],k=Math.min(a,b)+','+Math.max(a,b);edges.set(k,(edges.get(k)??0)+1);}
   expect([...edges.values()].every(x=>x===2)).toBe(true);
- },20000);
+ },300000);
  it('triangulates a simple concave face without losing its area',()=>{
   const m=parsePhysicalOff('OFF 5 1 0\n0 0 0\n4 0 0\n4 4 0\n2 2 0\n0 4 0\n5 0 1 2 3 4 0 128 0');
   expect(m.faces).toHaveLength(3);

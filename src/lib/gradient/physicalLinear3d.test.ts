@@ -53,7 +53,7 @@ for(const name of ['cube','stepped','sphere','hole'])for(const mode of ['smooth'
   expect(assignPhysicalDither(m,o)).toEqual(r);expect(assignPhysicalDither(m,o)).toEqual(r);
   const label=name+'-'+mode+'-'+axis.join('_');save(name+'-triangulated-source.off',off(m));save(label+'-metrics.json',JSON.stringify({options:o,...result, r:undefined,recipes:r.recipes,surfaceZones:r.surfaceZones,surfaceStrata:r.surfaceStrata,warnings:r.warnings},null,2));
   save(label+'-unsliced.3mf',new Uint8Array(await exportPhysicalMeshAsOrcaThreeMf(r.mesh,label,r).arrayBuffer()));
- },30000);
+ },300000);
 }
 it('each resolved cube wall balances its own true bands without compensation from other walls',()=>{
  // Evaluate each ORIGINAL cube face plane independently; no implementation
@@ -89,7 +89,7 @@ it.skipIf(!process.env.G52_XYZ_PREIMAGE_ROOT)('requested Stepped recipes and unc
   }
  }
  save('slice-invariants.json',JSON.stringify(results,null,2));
-},30000);
+},300000);
 it('reverse, repeated/nonuniform explicit stops, same RGB and requested Stepped mix counts',()=>{
  const m=fixture('stepped');for(const reverse of [false,true])for(const mode of ['smooth','step'] as const){const o=options();o.reverse=reverse;o.mode=mode;o.axis=[1,1,1];o.stops=[{position:0,filamentId:'blue'},{position:.2,filamentId:'white'},{position:.73,filamentId:'blue'},{position:1,filamentId:'red'}];o.filaments.forEach(f=>f.color='#AAAAAA');const {r}=verify(m,o);if(mode==='step'){const b=assignPhysicalLinear3d(m,{...o,steps:o.steps+1});expect(b.recipes).toHaveLength(o.steps+1);expect(b.mesh).not.toEqual(r.mesh);}}
 });

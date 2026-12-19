@@ -201,11 +201,18 @@ export default defineConfig({
         "src/**/*.test.{ts,tsx}",
         "src/routeTree.gen.ts",
       ],
-      // TODO: set thresholds from the first full CI coverage run
-      // (npm run test:coverage). They are intentionally not guessed here:
-      // the local suite times out on slow gradient proof tests, so a
-      // locally measured baseline would be wrong. Once set, raise as
-      // coverage improves and never lower without a changelog note.
+      // Thresholds set from the first full CI coverage run (PR #78,
+      // 2026-12-19, sharded over 8 runners): lines 54.68%, statements
+      // 59.7%, functions 58.16%, branches 56.57%. Set slightly below the
+      // measured values; raise as coverage improves and never lower
+      // without a changelog note. CI enforces these in the coverage job
+      // via scripts/merge-coverage.mjs.
+      thresholds: {
+        lines: 53,
+        statements: 58,
+        functions: 57,
+        branches: 55,
+      },
     },
   },
   optimizeDeps: {

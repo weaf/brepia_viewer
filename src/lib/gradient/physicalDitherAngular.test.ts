@@ -69,7 +69,7 @@ it('Stepped uses requested recipes and preserves explicit pure anchors; Smooth r
   if(kind==='linear'){const palette=printPalette(o.stops.map((s,i)=>({position:s.position,color:[i/3,0,0,1] as [number,number,number,number]})),3,'step'),ref=linearGradientMesh(flatMesh(m).mesh,o.axis,palette);for(let i=0;i<3;i++)expect(topArea({vertices:a.mesh.vertices,faces:a.mesh.faces.filter((_,j)=>a.faceFilamentIds[j]===o.stops[i].filamentId)})).toBeCloseTo(topArea({vertices:ref.vertices,faces:ref.faces.filter(f=>f.color?.[0]===i/3)}),6);}
   const smooth=assignPhysicalDither(m,{...o,mode:'smooth'});expect(smooth.recipes).toHaveLength(7);expect(smooth.recipes.some(r=>Object.keys(r.weights).length===2)).toBe(true);
  }
-},60000);
+},300000);
 it('two spools, repeated stops, negative normal, reverse and full rotation equivalence',()=>{
  const o=options();o.filaments.pop();o.stops[2].filamentId='real-A';o.reverse=true;o.axis=[0,0,-2];o.rotation=31;
  verify(fixture(),o);const a=assignPhysicalDither(fixture(),o),b=assignPhysicalDither(fixture(),{...o,rotation:391});expect(b.angular!.zones.map(z=>z.area)).toEqual(expect.arrayContaining(a.angular!.zones.map(z=>expect.closeTo(z.area,6))));
@@ -81,7 +81,7 @@ it('guards invalid direction, missing zones, open mesh and budget; accepts 3D an
  for(const patch of [{axis:[1,0,0]},{axis:[0,1,1]},{centerOffset:[0,0,1]}] as Partial<DitherOptions>[])expect(()=>assignPhysicalDither(m,{...o,...patch})).not.toThrow();
  for(const n of [12,250001])expect(()=>assignPhysicalDither(m,o,n)).toThrow(/budget/);
  const r=assignPhysicalDither(fixture('rectangle'),{...o,ditherPitch:30,steps:9});expect(r.warnings.some(w=>w.includes('undersampled'))).toBe(true);expect(r.warnings.some(w=>w.includes('center axis has zero area'))).toBe(true);
-},20000);
+},300000);
 it('exact preview/export real IDs, 16 slot guard, retained unsliced angular fixture',async()=>{
  const r=verify(fixture(),{...options(),rotation:23,reverse:true}),p=buildPhysicalPreview(r);
  for(const spool of p.children){const coords:number[][]=[];spool.traverse(obj=>{if(obj instanceof Mesh){const v=obj.geometry.getAttribute('position');for(let i=0;i<v.count;i+=3)coords.push([0,1,2].flatMap(k=>[v.getX(i+k),v.getY(i+k),v.getZ(i+k)]));}});expect(coords).toEqual(r.mesh.faces.filter((_,i)=>r.faceFilamentIds[i]===spool.userData.filamentId).map(f=>f.vertices.flatMap(i=>r.mesh.vertices[i].map(Math.fround))));}disposeColoredGroup(p);

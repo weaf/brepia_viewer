@@ -24,3 +24,58 @@ jobs:
         run: npm run check
       - name: Runtime security audit (high and critical)
         run: npm audit --omit=dev --audit-level=high
+
+  coverage-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install exact dependencies
+        run: npm ci --no-fund
+      # The full suite under v8 coverage instrumentation exceeds per-test
+      # timeouts on a single runner (slow gradient proof tests), so coverage
+      # runs sharded and the blob reports are merged in the coverage job.
+      - name: Test coverage shard ${{ matrix.shard }}/8
+        run: bash .github/scripts/run-annotated.sh "coverage shard ${{ matrix.shard }}" -- npx vitest run --coverage --testTimeout=180000 --hookTimeout=180000 --shard=${{ matrix.shard }}/8 --coverage.thresholds.lines=0 --coverage.thresholds.statements=0 --coverage.thresholds.functions=0 --coverage.thresholds.branches=0 --coverage.reporter=json --coverage.reporter=json-summary --reporter=default
+      - name: Upload blob report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: coverage/coverage-final.json
+          if-no-files-found: ignore
+
+  coverage:
+    needs: coverage-shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install exact dependencies
+        run: npm ci --no-fund
+      - name: Download blob reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-shard-*
+          path: coverage-shards
+      # vitest --merge-reports loads the Vite/Nitro config and crashed in CI,
+      # so shard coverage-final.json files are merged with istanbul instead.
+      - name: Merge coverage reports and enforce thresholds
+        run: |
+          bash .github/scripts/run-annotated.sh "coverage merge" -- node scripts/merge-coverage.mjs coverage-shards | tee merge-output.txt
+          totals="$(grep -E '^(lines|statements|functions|branches)=' merge-output.txt | tr '\n' ' ')"
+          echo "::notice title=Coverage totals::${totals}"
+          echo "### Coverage totals" >> "$GITHUB_STEP_SUMMARY"
+          echo "$totals" >> "$GITHUB_STEP_SUMMARY"

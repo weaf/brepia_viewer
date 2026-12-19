@@ -90,7 +90,7 @@ for(const steps of [4,8,12])for(const [name,extra,flat] of [
  expect(new Set(bands.map(b=>b.white.toFixed(2))).size).toBe(steps);
  if(d.patchCount)expect(d.patchCount).toBeLessThan(r.mesh.faces.length);
  save(`${name}-${steps}.json`,{options:o,recipes:r.recipes,bands,faces:r.mesh.faces.length,patchCount:d.patchCount,warnings:r.warnings});
-},180000);
+},300000);
 let handle:(e:{data:unknown})=>Promise<void>;let response:{result?:PhysicalAssignment;blob?:Blob;error?:string};
 beforeAll(async()=>{const worker={onmessage:null,postMessage:(v:typeof response)=>{response=v;}};vi.stubGlobal('self',worker);await import('./physicalRingsWorker');handle=worker.onmessage!;});
 afterAll(()=>vi.unstubAllGlobals());
@@ -104,13 +104,13 @@ for(const n of [2,10])for(const steps of [4,8,12])it(`Stepped worker/archive/pre
  triangles.forEach((t,i)=>{const index=o.filaments.findIndex(f=>f.id===r.faceFilamentIds[i]);expect(t.slice(1,4).map(Number)).toEqual([index,index,index]);expect(t[4]).toBe(index===0?'4':index===1?'8':(index-2).toString(16).toUpperCase()+'C');});
  const preview=buildPhysicalPreview(r);expect(preview.children.map(c=>c.userData.filamentId)).toEqual(n===10&&steps===12?o.filaments.map(f=>f.id):['selected-0','selected-1']);disposeColoredGroup(preview);
  if(out){writeFileSync(out+`/worker-n${n}-${steps}.3mf`,new Uint8Array(await response.blob!.arrayBuffer()));save(`worker-n${n}-${steps}.json`,{options:o,recipes:r.recipes,slots,faces:r.mesh.faces.length,ids:r.faceFilamentIds});}
-},60000);
+},300000);
 it('explicit anchors and reverse retain identities and true recipe planes',()=>{
  const o={...options(8),stops:[{position:0,filamentId:'owner-blue'},{position:.3,filamentId:'owner-white'},{position:1,filamentId:'owner-blue'}]},r=assignPhysicalDither(box(),o),rev=assignPhysicalDither(box(),{...o,reverse:true});
  expect(r.recipes.find(r=>r.position===.3)?.weights).toEqual({'owner-white':1});expect(rev.recipes.find(r=>r.position===.7)?.weights).toEqual({'owner-white':1});expect(r.mesh).not.toEqual(rev.mesh);
  expect(()=>assignPhysicalDither(box(),{...o,ditherPitch:.1})).toThrow(/pitch/);expect(()=>assignPhysicalDither(box(),o,100)).toThrow(/budget/);
  expect(()=>assignPhysicalDither(box(true),{...o,kind:'radial',centerOffset:[0,0,1]})).toThrow(/Z offsets/);
-},60000);
+},300000);
 it('negative oblique axes, circular rotation and reversal preserve explicit anchors and occupied patches',()=>{
  const m=box();m.vertices=m.vertices.map(v=>v.map(x=>x/2) as [number,number,number]);
  for(const kind of ['linear','radial','circular'] as const){
@@ -118,4 +118,4 @@ it('negative oblique axes, circular rotation and reversal preserve explicit anch
   expect(r.recipes).toHaveLength(4);expect(r.recipes.find(r=>r.position===.7)?.weights).toEqual({'owner-white':1});expect(new Set(r.faceFilamentIds)).toEqual(new Set(['owner-blue','owner-white']));expect(r.pitch).toBe(.84);
   const before=closedSurface(m),after=closedSurface(r.mesh);expect(after.volume).toBeCloseTo(before.volume,6);expect(after.area).toBeCloseTo(before.area,6);expect(after.lo).toEqual(before.lo);expect(after.hi).toEqual(before.hi);
  }
-},60000);
+},300000);
