@@ -6,6 +6,8 @@ import { ThreeScene } from "@/components/viewer/ThreeScene";
 import { SourceMovePanel, type SelectedSourceMove } from "@/components/viewer/SourceMovePanel";
 import { describeOpenScadFailure } from "@/lib/openScadFeedback";
 import { PreviewDiagnostics } from "@/components/viewer/PreviewDiagnostics";
+import { PrintReadinessPanel } from "@/components/viewer/PrintReadinessPanel";
+import { assessPrintReadiness, type PrintReadiness } from "@/lib/printReadiness";
 import { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -146,6 +148,7 @@ export function LocalOpenScadPreview({
   const mountedPartsRef = useRef<Group | null>(null);
   const [featureEdges, setFeatureEdges] = useState<FeatureEdge[]>([]);
   const [offInspection, setOffInspection] = useState<OffColorInspection | null>(null);
+  const [printReadiness, setPrintReadiness] = useState<PrintReadiness | null>(null);
   const [meshTimings, setMeshTimings] = useState<{
     workerTotalMs: number;
     workerBuffersMs: number;
@@ -321,6 +324,7 @@ export function LocalOpenScadPreview({
       setPartStatus(null);
       setFeatureEdges([]);
       setOffInspection(null);
+      setPrintReadiness(null);
       return;
     }
     let cancelled = false;
@@ -330,6 +334,7 @@ export function LocalOpenScadPreview({
       inspection: OffColorInspection,
       snapEdges: FeatureEdge[],
       parts: PreparedOffPartsResult | null = null,
+      readiness: PrintReadiness | null = null,
     ) => {
       if (cancelled) {
         if (group) disposeColoredGroup(group);
@@ -351,6 +356,7 @@ export function LocalOpenScadPreview({
       setPartGroup(nextParts.userData.parts.length > 1 ? nextParts : null);
       setPartStatus(parts?.status ?? null);
       setOffInspection(inspection);
+      setPrintReadiness(readiness);
       setFeatureEdges(snapEdges.length <= 15_000 ? snapEdges : []);
     };
     const applyAnalysis = (
@@ -360,7 +366,7 @@ export function LocalOpenScadPreview({
       snapEdges: FeatureEdge[],
     ) => {
       if (cancelled) return;
-      applyGroup(buildColoredGroupFromOff(text, 0x00a6ff, parsed), inspection, snapEdges);
+      applyGroup(buildColoredGroupFromOff(text, 0x00a6ff, parsed), inspection, snapEdges, null, assessPrintReadiness(parsed));
     };
     const applyPreparedAnalysis = (
       prepared: PreparedOffMesh,
@@ -368,12 +374,13 @@ export function LocalOpenScadPreview({
       snapEdges: FeatureEdge[],
       timings?: { totalMs: number; bufferMs: number },
       parts: PreparedOffPartsResult | null = null,
+      readiness: PrintReadiness | null = null,
     ) => {
       if (cancelled) return;
       const started = performance.now();
       const group = buildColoredGroupFromPreparedOff(prepared, 0x00a6ff);
       const uiAttachMs = performance.now() - started;
-      applyGroup(group, inspection, snapEdges, parts);
+      applyGroup(group, inspection, snapEdges, parts, readiness);
       if (!cancelled && timings) {
         setMeshTimings({
           workerTotalMs: timings.totalMs,
@@ -413,6 +420,7 @@ export function LocalOpenScadPreview({
             prepared?: PreparedOffMesh;
             partAnalysis?: PreparedOffPartsResult;
             inspection?: OffColorInspection;
+            readiness?: PrintReadiness;
             edges?: FeatureEdge[];
             timings?: { totalMs: number; bufferMs: number };
             error?: string;
@@ -427,7 +435,7 @@ export function LocalOpenScadPreview({
               return;
             }
             try {
-              applyPreparedAnalysis(data.prepared, data.inspection, data.edges, data.timings, data.partAnalysis);
+              applyPreparedAnalysis(data.prepared, data.inspection, data.edges, data.timings, data.partAnalysis, data.readiness ?? null);
             } catch (cause) {
               reportAnalysisError(cause);
             }
@@ -467,6 +475,7 @@ export function LocalOpenScadPreview({
       setPartStatus(null);
       setFeatureEdges([]);
       setOffInspection(null);
+      setPrintReadiness(null);
       setMeshTimings(null);
       console.error("[Gallery preview] Could not parse color data:", cause);
     }
@@ -625,6 +634,9 @@ export function LocalOpenScadPreview({
             </div>
           </div>
         </details>
+      )}
+      {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
+        <PrintReadinessPanel readiness={printReadiness} />
       )}
       {experimentalFastPreview && !isCompiling && output instanceof Blob && (
         <p

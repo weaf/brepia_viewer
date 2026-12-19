@@ -1,0 +1,161 @@
+import { useCallback, useState } from "react";
+import type { LocalOpenScadPreviewExportState } from "@/components/viewer/LocalOpenScadPreview";
+import { useToast } from "@/hooks/use-toast";
+import { isThreeMfFormat } from "@/lib/gradient/gradientDownload";
+import {
+  OPENSCAD_EXPORT_FORMATS,
+  type EnabledOpenScadExportFormat,
+} from "@/lib/openScadExportFormats";
+import type { LocalModelRecord } from "@/services/localModelLibrary";
+import { downloadFile } from "@/utils/downloadUtils";
+import { getSafeFilename } from "@/utils/file-utils";
+import { getOrcaPartsExportOutcome } from "@/utils/orcaSplitSafeThreeMf";
+import {
+  adaptOrca3mfToSnapmakerU1,
+  matchesU1GradientProfile,
+  type SnapmakerU1Nozzle,
+} from "@/utils/snapmakerU1ThreeMf";
+
+export type ModelExportFormat = "scad" | EnabledOpenScadExportFormat;
+
+/**
+ * Export-menu state and actions for the active model.
+ * This is the single 3MF export route: the gradient archive is only
+ * reachable through here, never through a GradientPanel download button.
+ * Extracted from ModelGalleryView; behaviour is unchanged.
+ */
+export function useModelExport({
+  activeRecord,
+  gradientEnabled,
+}: {
+  activeRecord: LocalModelRecord | null;
+  gradientEnabled: boolean;
+}) {
+  const { toast } = useToast();
+  const [previewExportState, setPreviewExportState] =
+    useState<LocalOpenScadPreviewExportState | null>(null);
+  const [exportingFormat, setExportingFormat] =
+    useState<ModelExportFormat | null>(null);
+
+  const handlePreviewExportStateChange = useCallback(
+    (state: LocalOpenScadPreviewExportState) => setPreviewExportState(state),
+    [],
+  );
+
+  const gradientThreeMf=gradientEnabled&&previewExportState?.project===activeRecord?.project?previewExportState?.gradientThreeMf??null:null;
+  const exportFormatAvailable = (format: ModelExportFormat): boolean => {
+    if (
+      !activeRecord ||
+      !previewExportState ||
+      previewExportState.project !== activeRecord.project ||
+      previewExportState.isCompiling
+    ) {
+      return false;
+    }
+    if (format === "scad" || format === "dxf") return true;
+    if(isThreeMfFormat(format)&&gradientThreeMf)return gradientThreeMf.available;
+    if (format === "stl" || format === "3mf" || format === "orca3mf" || format === "orcaparts3mf")
+      return Boolean(previewExportState.output);
+    return OPENSCAD_EXPORT_FORMATS.some(
+      (candidate) => candidate.id === format && candidate.enabled,
+    );
+  };
+
+  const exportModel = async (format: ModelExportFormat, u1Nozzle?: SnapmakerU1Nozzle) => {
+    if (
+      !activeRecord ||
+      !previewExportState ||
+      !exportFormatAvailable(format)
+    ) {
+      return;
+    }
+    setExportingFormat(format);
+    try {
+      const filename = getSafeFilename(activeRecord.name, "model");
+      if (format === "scad") {
+        const entrypoint = previewExportState.project.files.find(
+          (file) => file.path === previewExportState.project.entrypointPath,
+        );
+        if (!entrypoint) throw new Error("The OpenSCAD entrypoint is missing.");
+        downloadFile({
+          content: entrypoint.content,
+          filename: `${filename}.scad`,
+          mimeType: "text/plain",
+        });
+      } else if (format === "dxf") {
+        const dxf = await previewExportState.exportDxf();
+        downloadFile({
+          content: dxf,
+          filename: `${filename}.dxf`,
+          mimeType: "application/dxf",
+        });
+      } else {
+        const metadata = OPENSCAD_EXPORT_FORMATS.find(
+          (candidate) => candidate.id === format && candidate.enabled,
+        );
+        if (!metadata) throw new Error(`Unsupported export format: ${format}`);
+        if(u1Nozzle&&gradientThreeMf&&!matchesU1GradientProfile(u1Nozzle,gradientThreeMf))throw Error("Match the gradient nozzle and line width to the U1 profile, or use .3MF.");
+        const baseExport = await previewExportState.exportFormat(format);
+        const exported = u1Nozzle
+          ? await adaptOrca3mfToSnapmakerU1(baseExport,u1Nozzle)
+          : baseExport;
+        downloadFile({
+          content: exported,
+              filename: u1Nozzle ? filename + ".u1-" + u1Nozzle.replace(".","") + (format === "orcaparts3mf" ? "-parts.3mf" : "-single.3mf") : format === "orca3mf" ? `${filename}.orca.3mf` : format === "orcaparts3mf" ? `${filename}.orca-parts.3mf` : `${filename}.${format}`,
+          mimeType: metadata.mimeType,
+          revokeDelayMs: gradientThreeMf&&isThreeMfFormat(format)?60000:0,
+        });
+        if(gradientThreeMf&&isThreeMfFormat(format)){
+          toast({title:"Physical gradient 3MF exported",description:"The selected physical filament identities are retained. Verify material profiles and toolpaths in your slicer."});
+        }else if (format === "orcaparts3mf") {
+          const outcome = getOrcaPartsExportOutcome(baseExport);
+          const fallback = outcome?.mode === "color-only";
+          const partial = outcome?.mode === "partial";
+          const reason = outcome?.reason;
+          const description = fallback
+            ? reason === "single-shell"
+              ? "This model is one connected shell. Exported with its original colors, without inventing separate printable parts. Cutting in Orca may remove surface painting."
+              : reason === "complexity"
+                ? "This model is too detailed for safe browser part detection. Exported with all colors intact; automatic splitting is not guaranteed."
+                : reason === "part-count"
+                  ? "Too many separate components for safe browser part detection. Exported with all colors intact; splitting may remove surface painting."
+                  : "No independently closed solids were detected. Exported with all colors intact; verify geometry and filament assignments in Orca."
+            : partial
+              ? `${outcome.closedParts} closed parts and ${outcome.separatedOpenParts ?? 0} isolated OPEN mesh parts exported. Single-color islands keep their filament assignment, but open meshes require repair before slicing; overlapping open surfaces remain grouped.`
+              : `${outcome?.closedParts ?? "Multiple"} closed solids exported as separately colored parts. Check filament slots and slicing in Orca.`;
+          toast({
+            title: fallback ? "Orca color 3MF fallback exported" : partial ? "Orca parts 3MF partially separated" : "Orca parts 3MF exported",
+            description,
+          });
+        }
+        if (!gradientThreeMf&&format === "orca3mf") {
+          toast({
+            title: "Orca color 3MF exported",
+            description: "The 3MF stores all model colors. Orca paint assignments are included for palettes of up to 16 colors; larger palettes retain RGB without automatic painting. Map colors to available printer slots and select actual material profiles before slicing.",
+          });
+        }
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : `Could not export ${format.toUpperCase()}.`;
+      toast({
+        title: `${format.toUpperCase()} export failed`,
+        description: message,
+        variant: "destructive",
+      });
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
+  return {
+    previewExportState,
+    handlePreviewExportStateChange,
+    exportingFormat,
+    gradientThreeMf,
+    exportFormatAvailable,
+    exportModel,
+  };
+}
