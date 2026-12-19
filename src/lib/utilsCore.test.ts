@@ -36,7 +36,7 @@ describe('escaping and initials', () => {
     expect(getInitials(null)).toBe('U');
   });
   it('merges class names', () => {
-    expect(cn('px-2', false && 'hidden', 'px-4')).toBe('px-4');
+    expect(cn('px-2', 'px-4')).toBe('px-4');
   });
 });
 

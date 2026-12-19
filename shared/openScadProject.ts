@@ -380,22 +380,6 @@ export function normalizeOpenScadProject(
   };
 }
 
-function getOpenScadProjectFile(
-  project: OpenScadProject,
-  path: string,
-): OpenScadProjectFile {
-  const normalized = normalizeOpenScadProject(project);
-  const normalizedPath = normalizeOpenScadProjectPath(path);
-  const file = normalized.files.find((candidate) => candidate.path === normalizedPath);
-  if (!file) {
-    throw new OpenScadProjectError(
-      'missing_entrypoint',
-      `OpenSCAD project file is missing: ${normalizedPath}`,
-    );
-  }
-  return file;
-}
-
 export function getOpenScadEntrypoint(project: OpenScadProject): OpenScadProjectFile {
   const normalized = normalizeOpenScadProject(project);
   return normalized.files.find((file) => file.path === normalized.entrypointPath)!;

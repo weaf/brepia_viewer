@@ -221,25 +221,6 @@ export function saveModelGradientSettings(modelId: string, settings: unknown): P
   return write;
 }
 
-async function getLastOpenedLocalModel(): Promise<
-  LocalModelRecord | undefined
-> {
-  const saved = (await withStore(CACHE_STORE, "readonly", (store) =>
-    store.get(LAST_OPENED_MODEL_KEY),
-  )) as { key: string; modelId?: unknown } | undefined;
-  if (typeof saved?.modelId === "string") {
-    const record = await getStoredModel(saved.modelId);
-    if (record) return record;
-  }
-
-  const records = (await withStore(MODEL_STORE, "readonly", (store) =>
-    store.getAll(),
-  )) as LocalModelRecord[];
-  return records.sort((left, right) =>
-    right.updatedAt.localeCompare(left.updatedAt),
-  )[0];
-}
-
 export async function setLastOpenedLocalModel(id: string): Promise<void> {
   await withStore(CACHE_STORE, "readwrite", (store) =>
     store.put({ key: LAST_OPENED_MODEL_KEY, modelId: id }),

@@ -8,54 +8,6 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Validates and sanitizes a redirect URL to prevent open redirect attacks
- * Only allows relative paths or same-origin URLs
- * @param redirectUrl - The URL to validate
- * @param fallback - Fallback URL if validation fails (default: '/')
- * @returns A safe redirect URL
- */
-function validateRedirectUrl(
-  redirectUrl: string | null,
-  fallback: string = '/',
-): string {
-  // If no redirect URL provided, return fallback
-  if (!redirectUrl) {
-    return fallback;
-  }
-
-  try {
-    // Decode the URL in case it was encoded
-    const decodedUrl = decodeURIComponent(redirectUrl);
-
-    // Check if it's a relative path (starts with /)
-    if (decodedUrl.startsWith('/') && !decodedUrl.startsWith('//')) {
-      // Additional check to prevent protocol-relative URLs (//example.com)
-      // Remove any query parameters that could contain malicious data
-      const url = new URL(decodedUrl, window.location.origin);
-
-      // Ensure it's still on the same origin after URL parsing
-      if (url.origin === window.location.origin) {
-        return url.pathname + url.search + url.hash;
-      }
-    }
-
-    // Check if it's a same-origin absolute URL
-    const url = new URL(decodedUrl);
-    if (url.origin === window.location.origin) {
-      return url.pathname + url.search + url.hash;
-    }
-
-    // If we get here, it's an external URL or invalid - return fallback
-    console.warn('Rejected redirect URL (external or invalid):', redirectUrl);
-    return fallback;
-  } catch (error) {
-    // Invalid URL format - return fallback
-    console.warn('Invalid redirect URL format:', redirectUrl, error);
-    return fallback;
-  }
-}
-
-/**
  * Server-side version of validateRedirectUrl for use in server components and API routes
  * @param redirectUrl - The URL to validate
  * @param requestOrigin - The origin from the request headers

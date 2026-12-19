@@ -432,23 +432,4 @@ export function validateOpenScadProjectAssetReferences(
   return references;
 }
 
-function validateOpenScadProjectReferences(project: OpenScadProject): {
-  sources: OpenScadProjectSourceReference[];
-  assets: OpenScadProjectAssetReference[];
-} {
-  return {
-    sources: validateOpenScadProjectSourceReferences(project),
-    assets: validateOpenScadProjectAssetReferences(project),
-  };
-}
 
-function openScadProjectUsesBundledLibrary(
-  project: OpenScadProject,
-  libraryName: string,
-): boolean {
-  return collectOpenScadProjectSourceReferences(project).some(
-    (reference) =>
-      reference.bundledLibrary &&
-      reference.target.replace(/\\/g, '/').split('/', 1)[0] === libraryName,
-  );
-}
