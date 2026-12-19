@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.app.json",
+  "include": [
+    "src",
+    "shared",
+    "tests",
+    "playwright.config.ts"
+  ],
+  "exclude": [
+    "src/vendor"
+  ]
+}

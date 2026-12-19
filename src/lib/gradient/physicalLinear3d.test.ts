@@ -7,7 +7,7 @@ import {assignPhysicalDither,type DitherOptions} from './physicalDither';
 import {assignPhysicalRings} from './physicalRings';
 import {assignPhysicalLines} from './physicalLines';
 import {assignPhysicalLinear3d,closedSurface} from './physicalLinear3d';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import {exportPhysicalMeshAsOrcaThreeMf} from '../../utils/orcaThreeMfExport';

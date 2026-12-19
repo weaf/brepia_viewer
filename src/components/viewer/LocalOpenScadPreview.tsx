@@ -6,6 +6,8 @@ import { ThreeScene } from "@/components/viewer/ThreeScene";
 import { SourceMovePanel, type SelectedSourceMove } from "@/components/viewer/SourceMovePanel";
 import { describeOpenScadFailure } from "@/lib/openScadFeedback";
 import { PreviewDiagnostics } from "@/components/viewer/PreviewDiagnostics";
+import { PrintReadinessPanel } from "@/components/viewer/PrintReadinessPanel";
+import { assessPrintReadiness, type PrintReadiness } from "@/lib/printReadiness";
 import { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -146,6 +148,7 @@ export function LocalOpenScadPreview({
   const mountedPartsRef = useRef<Group | null>(null);
   const [featureEdges, setFeatureEdges] = useState<FeatureEdge[]>([]);
   const [offInspection, setOffInspection] = useState<OffColorInspection | null>(null);
+  const [printReadiness, setPrintReadiness] = useState<PrintReadiness | null>(null);
   const [meshTimings, setMeshTimings] = useState<{
     workerTotalMs: number;
     workerBuffersMs: number;
@@ -205,9 +208,10 @@ export function LocalOpenScadPreview({
   useEffect(() => {
     setStlTimings(null);
     if (!(output instanceof Blob)) {
-      mountedGeometryRef.current?.dispose();
-      mountedGeometryRef.current = null;
-      setGeometry(null);
+      // Keep the last successful preview on screen when a recompile fails
+      // or times out; the error banner explains it and export stays
+      // unavailable because output itself is undefined. Switching models
+      // remounts this component, so nothing stale crosses models.
       return;
     }
     let cancelled = false;
@@ -312,15 +316,8 @@ export function LocalOpenScadPreview({
   useEffect(() => {
     setMeshTimings(null);
     if (!(offOutput instanceof Blob)) {
-      if (mountedGroupRef.current) disposeColoredGroup(mountedGroupRef.current);
-      mountedGroupRef.current = null;
-      setColoredGroup(null);
-      if (mountedPartsRef.current) disposePreviewParts(mountedPartsRef.current);
-      mountedPartsRef.current = null;
-      setPartGroup(null);
-      setPartStatus(null);
-      setFeatureEdges([]);
-      setOffInspection(null);
+      // Same keep-last-preview policy as the STL path above: a failed
+      // recompile must not blank the viewer.
       return;
     }
     let cancelled = false;
@@ -330,6 +327,7 @@ export function LocalOpenScadPreview({
       inspection: OffColorInspection,
       snapEdges: FeatureEdge[],
       parts: PreparedOffPartsResult | null = null,
+      readiness: PrintReadiness | null = null,
     ) => {
       if (cancelled) {
         if (group) disposeColoredGroup(group);
@@ -351,6 +349,7 @@ export function LocalOpenScadPreview({
       setPartGroup(nextParts.userData.parts.length > 1 ? nextParts : null);
       setPartStatus(parts?.status ?? null);
       setOffInspection(inspection);
+      setPrintReadiness(readiness);
       setFeatureEdges(snapEdges.length <= 15_000 ? snapEdges : []);
     };
     const applyAnalysis = (
@@ -360,7 +359,7 @@ export function LocalOpenScadPreview({
       snapEdges: FeatureEdge[],
     ) => {
       if (cancelled) return;
-      applyGroup(buildColoredGroupFromOff(text, 0x00a6ff, parsed), inspection, snapEdges);
+      applyGroup(buildColoredGroupFromOff(text, 0x00a6ff, parsed), inspection, snapEdges, null, assessPrintReadiness(parsed));
     };
     const applyPreparedAnalysis = (
       prepared: PreparedOffMesh,
@@ -368,12 +367,13 @@ export function LocalOpenScadPreview({
       snapEdges: FeatureEdge[],
       timings?: { totalMs: number; bufferMs: number },
       parts: PreparedOffPartsResult | null = null,
+      readiness: PrintReadiness | null = null,
     ) => {
       if (cancelled) return;
       const started = performance.now();
       const group = buildColoredGroupFromPreparedOff(prepared, 0x00a6ff);
       const uiAttachMs = performance.now() - started;
-      applyGroup(group, inspection, snapEdges, parts);
+      applyGroup(group, inspection, snapEdges, parts, readiness);
       if (!cancelled && timings) {
         setMeshTimings({
           workerTotalMs: timings.totalMs,
@@ -413,6 +413,7 @@ export function LocalOpenScadPreview({
             prepared?: PreparedOffMesh;
             partAnalysis?: PreparedOffPartsResult;
             inspection?: OffColorInspection;
+            readiness?: PrintReadiness;
             edges?: FeatureEdge[];
             timings?: { totalMs: number; bufferMs: number };
             error?: string;
@@ -427,7 +428,7 @@ export function LocalOpenScadPreview({
               return;
             }
             try {
-              applyPreparedAnalysis(data.prepared, data.inspection, data.edges, data.timings, data.partAnalysis);
+              applyPreparedAnalysis(data.prepared, data.inspection, data.edges, data.timings, data.partAnalysis, data.readiness ?? null);
             } catch (cause) {
               reportAnalysisError(cause);
             }
@@ -467,6 +468,7 @@ export function LocalOpenScadPreview({
       setPartStatus(null);
       setFeatureEdges([]);
       setOffInspection(null);
+      setPrintReadiness(null);
       setMeshTimings(null);
       console.error("[Gallery preview] Could not parse color data:", cause);
     }
@@ -547,7 +549,7 @@ export function LocalOpenScadPreview({
     <section
       className={viewerExpanded
         ? "fixed inset-0 z-[100] flex h-[100dvh] w-screen flex-col overflow-hidden bg-adam-neutral-800"
-        : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-0" : "min-h-[22rem]"}`}
+        : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-[16rem]" : "min-h-[22rem]"}`}
       aria-label="3D model preview"
     >
       <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] truncate rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] text-white/75">
@@ -562,7 +564,7 @@ export function LocalOpenScadPreview({
         {viewerExpanded ? <Shrink className="h-5 w-5" /> : <Expand className="h-5 w-5" />}
       </button>
       {(geometry || (!fastStlOnly && coloredGroup)) && (
-        <div className="min-h-0 flex-1">
+        <div className="min-h-[12rem] flex-1">
           <ThreeScene
             geometry={geometry}
             coloredGroup={fastStlOnly ? null : (gradientEnabled ? gradientGroup : null) ?? coloredGroup}
@@ -626,6 +628,9 @@ export function LocalOpenScadPreview({
           </div>
         </details>
       )}
+      {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
+        <PrintReadinessPanel readiness={printReadiness} />
+      )}
       {experimentalFastPreview && !isCompiling && output instanceof Blob && (
         <p
           className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-amber-200"
@@ -653,6 +658,24 @@ export function LocalOpenScadPreview({
           meshTimings={meshTimings}
           stlTimings={stlTimings}
         />
+      )}
+      {!isCompiling && (failure || isPreviewCancelled) && (geometry || coloredGroup) && (
+        <div role="alert" className="absolute inset-x-3 top-14 z-30 flex items-center gap-3 rounded-md border border-amber-400/40 bg-amber-950/90 px-3 py-2 text-xs text-amber-100">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold">{isPreviewCancelled ? "Preview cancelled" : failure?.title}</span>{" "}
+            Showing the last successful preview. {isPreviewCancelled ? "" : failure?.message}
+          </p>
+          {(isPreviewCancelled || failure?.canRetry) && (
+            <button
+              type="button"
+              className="shrink-0 rounded-md border border-amber-300/40 px-3 py-1.5 font-medium"
+              onClick={() => void compileProject(project, { includeColorData: experimentalFastPreview ? false : undefined })}
+            >
+              Retry preview
+            </button>
+          )}
+        </div>
       )}
       {isCompiling && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/45 p-4 backdrop-blur-sm">

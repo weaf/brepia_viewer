@@ -1,5 +1,5 @@
 import {radialSurfaceField} from './radialSurfaceField';
-import type {ParsedOff,OffFace} from './offParser.ts';
+import type {ParsedOff,OffFace} from '../../utils/offParser';
 import {clipScalar} from './gradientScalarPrototype.ts';
 type Vec=[number,number,number];
 type Color=NonNullable<OffFace['color']>;

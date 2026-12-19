@@ -1,4 +1,4 @@
-import type {ParsedOff,OffFace} from './offParser';
+import type {ParsedOff,OffFace} from '../../utils/offParser';
 type V=[number,number,number];
 type P=[number,number];
 const dot=(a:P,b:P)=>a[0]*b[0]+a[1]*b[1];

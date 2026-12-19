@@ -169,7 +169,7 @@ export function OpenScadSourceEditor({
     onSaveRef.current = onSave;
     onSelectFileRef.current = onSelectFile;
     completionRef.current = { project, currentPath };
-  }, [onChange, onSave, project, currentPath]);
+  }, [onChange, onSave, onSelectFile, project, currentPath]);
 
   useEffect(() => {
     const parent = viewportRef.current;

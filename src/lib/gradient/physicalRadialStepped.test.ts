@@ -11,7 +11,7 @@ import {occupiedRadialArea} from './radialAdaptive';
 import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import {exportPhysicalMeshAsOrcaThreeMf} from '../../utils/orcaThreeMfExport';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 const evidence=process.env.G52_EVIDENCE;
 const save=(name:string,data:string|Uint8Array)=>{if(evidence)writeFileSync(evidence+'/'+name,data);};
 const options=():DitherOptions=>({kind:'radial',pattern:'dither',mode:'step',filaments:[{id:'real-blue',color:'#164FCA'},{id:'real-white',color:'#FFFFFF'},{id:'real-red',color:'#D73739'}],stops:[{position:0,filamentId:'real-blue'},{position:.5,filamentId:'real-white'},{position:1,filamentId:'real-red'}],steps:3,reverse:false,centerOffset:[0,0,0],ditherPitch:2,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}});

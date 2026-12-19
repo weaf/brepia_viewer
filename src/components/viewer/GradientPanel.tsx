@@ -1,7 +1,6 @@
 import {defaultFilaments,initialConfig,validateGradientSettings,matchingGradientParts,type Config,type GradientSettings} from '@/lib/gradient/gradientConfig';
 import {getModelGradientSettings,saveModelGradientSettings} from '@/services/localModelLibrary';
-import {downloadFile} from "@/utils/downloadUtils";
-import {gradientFilename,validateGradientArchive,type GradientThreeMfExport} from "@/lib/gradient/gradientDownload";
+import {validateGradientArchive,type GradientThreeMfExport} from "@/lib/gradient/gradientDownload";
 import {mappingKey,type PartCatalog,type PartRequest} from "@/lib/gradient/perPart";
 import type {Dispatch,SetStateAction} from "react";
 import {buildPhysicalPreview} from "@/lib/gradient/physicalPreview";
@@ -11,7 +10,7 @@ import type {FadeVolumeAssignment} from '@/lib/gradient/fadeVolumes';
 type WorkerAssignment=PhysicalAssignment|HierarchicalRingsAssignment|FadeVolumeAssignment;
 import {buildSmoothPreview} from "@/lib/gradient/smoothPreview";
 import type {SmoothField} from "@/lib/gradient/smoothField";
-import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {filamentRecipes,type FilamentStop} from "@/lib/gradient/filamentRecipes";
 import {nozzlePresets,matchingNozzlePreset,withNozzlePreset} from '@/lib/gradient/printProfilePresets';
 import {bandWidthFactors,steppedBandSettings,type BandWidthFactor} from '@/lib/gradient/bandWidthFactor';
@@ -20,18 +19,13 @@ import {validRingRange,type RingRange} from '@/lib/gradient/progressiveRingBands
 import {defaultFadeSettings} from '@/lib/gradient/fadeBandPlan';
 import {assessPrintResolution} from "@/lib/gradient/printResolution";
 import {Group} from "three";
+import {useGradientArchive} from "./useGradientArchive";
+import {GradientPatternTiles,GradientRangeAndFadeControls} from "./GradientPanelSections";
 import {buildColoredGroupFromOff,disposeColoredGroup} from "@/utils/coloredOffMesh";
 import type {ParsedOff} from "@/utils/offParser";
 type Vec=[number,number,number];
 const fullRingRange:RingRange={start:0,end:1};
-// Editable starting points, not calibrated print profiles.
-const fadePresets=[
- {id:'fine',label:'Fine',thickness:1,fade:100},
- {id:'balanced',label:'Balanced',thickness:1,fade:175},
- {id:'strong',label:'Strong',thickness:1,fade:350},
- {id:'robust',label:'Robust',thickness:1.2,fade:175},
-] as const;
-export function GradientPanel({modelId,active=false,source,physicalStl,onPreview,onThreeMfExportChange,title,pickedPoints,onStartPick,onCancelPick }:{modelId?:string;active?:boolean;source:Blob|undefined;physicalStl?:Blob|null;onPreview:(group:Group|null)=>void;onThreeMfExportChange?:(state:GradientThreeMfExport|null)=>void;title:string;pickedPoints:Vec[]|null;onStartPick:(bounds?:{lo:Vec;hi:Vec})=>void;onCancelPick:()=>void}){
+export function GradientPanel({modelId,active=false,source,physicalStl,onPreview,onThreeMfExportChange,title,pickedPoints,onStartPick,onCancelPick }:{modelId?:string;active?:boolean;source:Blob|undefined;physicalStl?:Blob|null;onPreview:(group:Group|null)=>void;onThreeMfExportChange:(state:GradientThreeMfExport|null)=>void;title:string;pickedPoints:Vec[]|null;onStartPick:(bounds?:{lo:Vec;hi:Vec})=>void;onCancelPick:()=>void}){
  const [storageLoaded,setStorageLoaded]=useState(!modelId);
  const [editingStarted,setEditingStarted]=useState(false);
  const [catalogUnavailable,setCatalogUnavailable]=useState<Blob|null>(null);
@@ -146,7 +140,6 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  const [minimumBandWidthFactor,setMinimumBandWidthFactor]=configState('minimumBandWidthFactor');
  const steppedBands=kind==='linear'&&pattern==='lines'&&mode==='step'&&filaments.length===2&&Number.isFinite(axis[0])&&axis[0]!==0&&axis[1]===0&&axis[2]===0;
  const [error,setError]=useState("");
- const [exporting,setExporting]=useState(false);
  const [profile,setProfile]=useState({nozzle:0.4,lineWidth:0.42,layerHeight:0.2});
  const [printField,setPrintField]=useState<SmoothField|null>(null);
  useEffect(()=>{
@@ -253,15 +246,6 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   worker.onerror=worker.onmessageerror=()=>fail("Physical preview worker failed.");
   return()=>{active=false;clearTimeout(timer);clearTimeout(timeout);worker.terminate();};
  },[persistenceReady,source,enabled,previewMode,physicalRequest,onPreview,scope,partRequest,replacePreview,physicalIssue]);
- const [downloadStatus,setDownloadStatus]=useState("");
- const saveArchive=(blob:Blob,suffix:string)=>{
-  try{downloadFile({content:blob,filename:gradientFilename(title,suffix),revokeDelayMs:60000});setDownloadStatus("Download requested. Check your browser downloads.");}
-  catch{setError("Download could not start. Try downloading again.");}
- };
- const exportPhysical=()=>{
-  if(stepsDraftValue!==undefined||physicalIssue||!currentPhysical?.blob||liveRequest.current!==currentPhysical.request)return;
-  saveArchive(currentPhysical.blob,"physical-"+(scope==='part'?'parts':pattern));
- };
  const assessment=printField&&enabled&&previewMode==="ideal"?assessPrintResolution(printField,Math.max(count,stops.length),mode,profile):null;
  const previewCount=mode==="smooth"?0:Math.max(count,stops.length);
  const recipes=useMemo(()=>{
@@ -289,7 +273,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   const fail=(message:string)=>{if(!current())return;active=false;clearTimeout(timeout);worker.terminate();setError(message);setPreviewStatus("");setPrintField(null);replacePreview(null);};
   setError("");setPrintField(null);setPreviewStatus(ownedPreview.current?"Calculating… Showing last valid preview.":"Calculating…");
   const timer=setTimeout(()=>{
-   try{worker.postMessage({source,...(progressiveRange?{ringRange:progressiveRange,...(physicalStl!==undefined?{physicalStl}:{})}:{}),...(partRequest?{perPart:partRequest,filaments}:{}),radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,kind,centerOffset,rotation,reverse,stops:stops.map(s=>({position:s.position,color:[parseInt(s.color.slice(1,3),16)/255,parseInt(s.color.slice(3,5),16)/255,parseInt(s.color.slice(5,7),16)/255,1]})),count:previewCount,mode,title,exportFile:false});}
+   try{worker.postMessage({source,...(progressiveRange?{ringRange:progressiveRange,...(physicalStl!==undefined?{physicalStl}:{})}:{}),...(partRequest?{perPart:partRequest,filaments}:{}),radialMetric:radialMetric==='legacy'?undefined:radialMetric,axis:kind==='radial'?radialAxis:axis,kind,centerOffset,rotation,reverse,stops:stops.map(s=>({position:s.position,color:[parseInt(s.color.slice(1,3),16)/255,parseInt(s.color.slice(3,5),16)/255,parseInt(s.color.slice(5,7),16)/255,1]})),count:previewCount,mode});}
    catch{fail("Gradient preview request failed.");}
   },120);
   const timeout=setTimeout(()=>fail("Gradient preview exceeded 60 seconds; reduce mesh size or steps."),60000);
@@ -306,69 +290,8 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   };
   worker.onerror=worker.onmessageerror=()=>fail("Gradient preview worker failed.");
   return()=>{active=false;clearTimeout(timer);clearTimeout(timeout);worker.terminate();};
- },[persistenceReady,source,axis,radialAxis,radialMetric,kind,centerOffset,rotation,reverse,stops,previewCount,mode,title,enabled,previewMode,onPreview,scope,partRequest,filaments,physicalRequest,replacePreview,useProgressiveRings,progressiveRange,physicalIssue,physicalStl,fadeSettings]);
- const exportJob=useRef<Worker|null>(null);
- const exportTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
- const exportReject=useRef<((reason:Error)=>void)|null>(null);
- const [readyExport,setReadyExport]=useState<{request:typeof physicalRequest;blob:Blob}|null>(null);
- const currentExport=enabled&&!physicalIssue&&readyExport?.request===physicalRequest?readyExport:null;
- useEffect(()=>{setReadyExport(null);setExporting(false);setDownloadStatus("");return()=>{
-  if(exportTimer.current)clearTimeout(exportTimer.current);exportTimer.current=null;
-  exportJob.current?.terminate();exportJob.current=null;
-   const reject=exportReject.current;exportReject.current=null;reject?.(Error("Gradient settings changed. Export again."));
- };},[persistenceReady,physicalRequest,enabled,previewMode,stepsDraftValue]);
- const exportValid=persistenceReady&&!!source&&enabled&&!physicalIssue&&stepsDraftValue===undefined&&(scope!=='part'||!!partRequest);
- const exportAvailable=exportValid&&!exporting&&(previewMode!=="physical"||!!currentPhysical?.blob);
- const prepareArchive=():Promise<Blob>=>{
-  if(!exportValid||exporting||exportJob.current)return Promise.reject(Error("The current physical gradient is not ready to export."));
-  if(currentPhysical?.blob&&liveRequest.current===currentPhysical.request)return Promise.resolve(currentPhysical.blob);
-  if(currentExport&&liveRequest.current===currentExport.request)return Promise.resolve(currentExport.blob);
-  if(previewMode==="physical")return Promise.reject(Error("Wait for the physical gradient preview."));
-  setExporting(true);setReadyExport(null);setError("");setDownloadStatus("");
-  return new Promise<Blob>((resolve,reject)=>{
-   let worker:Worker;
-   try{worker=new Worker(new URL("../../lib/gradient/physicalRingsWorker.ts",import.meta.url),{type:"module"});}
-   catch{const message="Gradient export worker could not start. Try again.";setExporting(false);setError(message);reject(Error(message));return;}
-   exportJob.current=worker;exportReject.current=reject;
-   const current=()=>exportJob.current===worker&&liveRequest.current===physicalRequest;
-   const done=()=>{clearTimeout(timer);exportTimer.current=null;worker.terminate();exportJob.current=null;exportReject.current=null;setExporting(false);};
-   const fail=(message:string)=>{if(!current())return;done();setError(message);reject(Error(message));};
-   const timer=setTimeout(()=>fail("Gradient export timed out. Reduce mesh size or steps and try again."),180_000);
-   exportTimer.current=timer;
-   worker.onmessage=async(e:MessageEvent<{blob?:Blob;error?:string;exportIssue?:string|null}>)=>{
-    if(!current())return;
-    try{
-     if(e.data?.error||e.data?.exportIssue)throw Error(e.data.error||e.data.exportIssue!);
-     await validateGradientArchive(e.data?.blob);
-     if(!current())return;
-     done();setReadyExport({request:physicalRequest,blob:e.data.blob!});
-     if(!onThreeMfExportChange)setDownloadStatus("3MF ready. Select Download to save it.");
-     resolve(e.data.blob!);
-    }catch(e){fail(e instanceof Error?e.message:"Invalid gradient export response.");}
-   };
-   worker.onerror=worker.onmessageerror=()=>fail("Gradient export worker failed. Try again.");
-   try{worker.postMessage(physicalRequest);}
-   catch{fail("Gradient export request failed. Try again.");}
-  });
- };
- const exportFile=()=>{void prepareArchive().catch(()=>{});};
- // Publish the current physical archive to the standard model export route.
- // The stable accessor checks the live request before AND after async work,
- // so an old toolbar callback cannot export stale settings or source data.
- const sharedExportRef=useRef({request:physicalRequest,mode:previewMode,valid:exportValid,available:exportAvailable,prepareArchive});
- sharedExportRef.current={request:physicalRequest,mode:previewMode,valid:exportValid,available:exportAvailable,prepareArchive};
- const sharedMounted=useRef(true);
- const getArchive=useCallback(async()=>{
-  const current=sharedExportRef.current;
-  if(!sharedMounted.current||!current.available)throw Error("The current physical gradient is not ready to export.");
-  const blob=await current.prepareArchive();
-  const live=sharedExportRef.current;
-  if(!sharedMounted.current||!live.valid||live.request!==current.request||live.mode!==current.mode)throw Error("Gradient settings changed. Export again.");
-  return blob;
- },[]);
- const sharedExport=useMemo<GradientThreeMfExport|null>(()=>enabled?{source,physicalStl,available:exportAvailable,nozzle:profile.nozzle,lineWidth:profile.lineWidth,getArchive}:null,[enabled,source,physicalStl,exportAvailable,profile.nozzle,profile.lineWidth,getArchive]);
- useLayoutEffect(()=>{sharedMounted.current=true;return()=>{sharedMounted.current=false;onThreeMfExportChange?.(null);};},[onThreeMfExportChange]);
- useLayoutEffect(()=>{onThreeMfExportChange?.(sharedExport);},[onThreeMfExportChange,sharedExport]);
+ },[persistenceReady,source,axis,radialAxis,radialMetric,kind,centerOffset,rotation,reverse,stops,previewCount,mode,enabled,previewMode,onPreview,scope,partRequest,filaments,physicalRequest,replacePreview,useProgressiveRings,progressiveRange,physicalIssue,physicalStl,fadeSettings]);
+ const {exporting}=useGradientArchive({persistenceReady,source,physicalStl,enabled,physicalIssue,stepsDraftValue,scope,partRequest,previewMode,physicalRequest,liveRequest,currentPhysical,profile,onThreeMfExportChange,setError});
  const update=(i:number,patch:Partial<FilamentStop>)=>setAnchors(old=>old.map((s,j)=>i===j?{...s,...patch}:s));
  const add=()=>{
   if(anchors.length>=30)return;
@@ -399,7 +322,6 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  const colorStrip="linear-gradient(to right,"+displayStops.map(s=>s.color+" "+(range.start+(range.end-range.start)*s.position)*100+"%").join(",")+")";
  const firstColor=displayStops[0].color,lastColor=displayStops.at(-1)!.color;
  const colorAt=(position:number)=>displayStops.reduce((best,s)=>Math.abs(s.position-position)<Math.abs(best.position-position)?s:best).color;
- const patternNames={rings:'Rings',lines:'Lines',dither:'Dither'} as const;
  return <section aria-label="Gradient controls" data-testid="gradient-panel" className="gradient-controls space-y-3 p-3 text-xs text-adam-text-primary">
  <fieldset disabled={!persistenceReady} className="min-w-0 space-y-3">
  <div data-testid="gradient-colors" className="space-y-2">
@@ -409,33 +331,8 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
 
  <div aria-hidden="true" className="h-3 rounded-sm border border-white/10" style={{background:colorStrip}}/>
  </div>
- <div data-testid="gradient-pattern-tiles" className="space-y-2">
- <div className="flex items-center justify-between gap-2"><span className="font-medium">Pattern</span>{scope==='part'&&<span className="text-adam-neutral-300">Part {(currentPart?.index??0)+1}</span>}</div>
- <div className="grid min-w-0 grid-cols-3 gap-2">
- {(['rings','lines','dither'] as const).map(next=><button type="button" key={next} aria-label={patternNames[next]+' pattern'} aria-pressed={pattern===next} onClick={()=>selectPattern(next)} className="flex min-w-0 flex-col items-center gap-1 px-1 py-2">
- <svg viewBox="0 0 96 48" aria-hidden="true" focusable="false" className="h-10 w-full overflow-hidden rounded-sm">
- <rect width="96" height="48" fill={lastColor}/>
- {next==='rings'?<>{[26,19,13,8,4].map((r,i)=><circle key={r} cx="48" cy="24" r={r} fill="none" stroke={colorAt(i/6)} strokeWidth={2+i*.9}/>)}<circle cx="48" cy="24" r="2" fill={firstColor}/></>:next==='lines'?<>{Array.from({length:9},(_,i)=><rect key={i} x={i*11} y="0" width={Math.max(1,9-i)} height="48" fill={colorAt(i/9)}/>)}</>:<>{Array.from({length:72},(_,i)=>{const x=i%12,y=Math.floor(i/12),density=1-x/11;return <rect key={i} x={x*8} y={y*8} width="8" height="8" fill={((x*7+y*13)%17)/17<density?colorAt(x/18):lastColor}/>;})}</>}
- </svg>
- <span className="max-w-full truncate">{patternNames[next]}</span>
- </button>)}
- </div>
- {pattern==='rings'&&<p className="text-adam-neutral-300">{useProgressiveRings?'Progressive · High precision':usePreciseRings?'High precision · Legacy':'Standard precision'}</p>}
- {(pattern==='rings'||fadeSettings)&&<p className="text-adam-neutral-300">Rings and Fade: flat XY models.</p>}
- </div>
- {progressiveRange&&<div data-testid="gradient-ring-range" className="space-y-1">
- <div className="flex items-center justify-between gap-2"><span className="font-medium">Gradient range</span><span className="tabular-nums">{Number((range.start*100).toFixed(1))}% – {Number((range.end*100).toFixed(1))}%</span></div>
- {(['start','end'] as const).map(edge=><label key={edge} className="gradient-range-row"><span>{edge==='start'?'Start':'End'}</span><input aria-label={edge==='start'?'Gradient start':'Gradient end'} type="range" min="0" max="100" step="0.1" value={range[edge]*100} onChange={e=>updateRange(edge,e.target.value)}/><output className="w-12 text-right tabular-nums">{Number((range[edge]*100).toFixed(1))}%</output></label>)}
- </div>}
- {fadeSettings&&<div data-testid="gradient-fade-controls" className="space-y-2">
- <label className="w-full"><span className="shrink-0">Fade preset</span><select aria-label="Fade preset" className="min-w-0 flex-1" value={fadePresets.find(p=>p.thickness===fadeSettings.thickness&&p.fade===fadeSettings.fade)?.id??'custom'} onChange={e=>{
-  const preset=fadePresets.find(p=>p.id===e.target.value);
-  if(preset)updateConfig(()=>({fadeSettings:{thickness:preset.thickness,fade:preset.fade}}));
- }}><option value="custom" disabled>Custom</option>{fadePresets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
- <label className="gradient-range-row"><span>Line thickness</span><input aria-label="Line thickness" type="range" min="1" max="5" step="0.1" value={fadeSettings.thickness} onChange={e=>{const thickness=Number(e.target.value);updateConfig(before=>({fadeSettings:{...(before.fadeSettings??defaultFadeSettings),thickness}}));}}/><output className="w-12 text-right tabular-nums">{fadeSettings.thickness.toFixed(1)}×</output></label>
- <label className="gradient-range-row"><span>Fade</span><input aria-label="Fade" type="range" min="0" max="500" step="1" value={fadeSettings.fade} onChange={e=>{const fade=Number(e.target.value);updateConfig(before=>({fadeSettings:{...(before.fadeSettings??defaultFadeSettings),fade}}));}}/><output className="w-12 text-right tabular-nums">{fadeSettings.fade}</output></label>
- <p className="text-adam-neutral-300 tabular-nums" data-testid="gradient-fade-summary">{(profile.lineWidth*fadeSettings.thickness).toFixed(2)} mm{currentPhysical?.result.fadeLineCount!==undefined?' · '+currentPhysical.result.fadeLineCount+(pattern==='rings'?' rings':' lines'):''}</p>
- </div>}
+ <GradientPatternTiles pattern={pattern} scope={scope} currentPartIndex={currentPart?.index??0} useProgressiveRings={useProgressiveRings} usePreciseRings={usePreciseRings} hasFadeSettings={!!fadeSettings} firstColor={firstColor} lastColor={lastColor} colorAt={colorAt} onSelectPattern={selectPattern}/>
+ <GradientRangeAndFadeControls progressiveRange={progressiveRange} range={range} fadeSettings={fadeSettings} lineWidth={profile.lineWidth} fadeLineCount={currentPhysical?.result.fadeLineCount} pattern={pattern} onUpdateRange={updateRange} updateConfig={updateConfig}/>
  <div className="flex flex-wrap gap-2"><button className="rounded border px-2 py-1" type="button" disabled={!source} onClick={()=>{cancelPick();setEnabled(v=>!v);}}>{enabled?"Restore original":"Apply gradient"}</button>
  <button className="rounded border px-2 py-1" type="button" aria-pressed={reverse} onClick={()=>setReverse(v=>!v)}>Reverse</button>
  </div>
@@ -444,8 +341,6 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  {error&&<p role="alert" className="text-red-400">{error}</p>}
   {storageNotice&&<p role="status">{storageNotice}</p>}
  {sourceNotice&&<p role="status">{sourceNotice}</p>}
-
- {downloadStatus&&<p role="status" aria-live="polite">{downloadStatus}</p>}
  {enabled&&<p role="status" aria-live="polite" data-testid="gradient-preview-status">{previewStatus}</p>}
  <div className="space-y-1" data-testid="physical-gradient-status" aria-live="polite">
  {shownPatternIssue&&<div data-testid="physical-pattern-recovery">
@@ -461,7 +356,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  {currentPhysical?.exportIssue&&<p role="alert" className="text-amber-300">{currentPhysical.exportIssue}</p>}
  </div>
  {assessment?.valid&&assessment.risk&&<p role="status" className="text-amber-300">Narrow color bands; check in slicer.</p>}
- {onThreeMfExportChange?enabled&&<p className="text-adam-neutral-300" data-testid="gradient-shared-export">{exporting?"Preparing 3MF…":"Use Export → .3MF to save the physical gradient."}</p>:<><button className="w-full rounded border border-adam-blue px-3 py-2 font-medium" type="button" disabled={!enabled||!source||exporting||!!physicalIssue||stepsDraftValue!==undefined||previewMode==="physical"&&!currentPhysical?.blob} onClick={()=>currentPhysical?.blob?exportPhysical():currentExport?saveArchive(currentExport.blob,"physical-"+(scope==='part'?'parts':pattern)):exportFile()}>{exporting?"Exporting…":currentPhysical?.blob||currentExport?"Download physical 3MF":"Prepare physical 3MF"}</button></>}
+ {enabled&&<p className="text-adam-neutral-300" data-testid="gradient-shared-export">{exporting?"Preparing 3MF…":"Use Export → .3MF to save the physical gradient."}</p>}
  <details className="rounded border border-white/15 p-2" data-testid="gradient-advanced"><summary className="cursor-pointer py-1 font-medium">Advanced settings</summary><div className="mt-2 space-y-3 min-w-0">
  <label className="flex items-center gap-2">Type <select aria-label="Gradient type" value={kind} onChange={e=>{cancelPick();setKind(e.target.value as typeof kind);}}><option value="linear">Linear</option><option value="radial">Radial</option><option value="circular">Circular</option></select></label>
  <label>Scope <select aria-label="Gradient scope" value={scope} onChange={e=>{cancelPick();setScope(e.target.value as typeof scope);setSelectedStop(0);}}><option value="whole">Whole model</option><option value="part" disabled={!catalog}>Per part</option></select></label>

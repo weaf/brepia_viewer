@@ -11,7 +11,7 @@ import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import {exportPhysicalMeshAsOrcaThreeMf} from '../../utils/orcaThreeMfExport';
 import {angularValue} from './gradientNonlinearPrototype';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 const dir=process.env.G53_DIR;
 // Actual retained OpenSCAD cube OFF polygons, transformed without changing topology.
 const cube=parsePhysicalOff(`OFF 8 6 0\n0 0 0\n24 0 0\n0 20 0\n24 20 0\n0 0 18\n24 0 18\n0 20 18\n24 20 18\n4 4 5 7 6\n4 2 3 1 0\n4 0 1 5 4\n4 1 3 7 5\n4 3 2 6 7\n4 2 0 4 6`);

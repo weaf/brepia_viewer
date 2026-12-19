@@ -1,6 +1,6 @@
 import {exactPredicateContext} from './exactPredicates';
 import {triangleContactClassifier} from './triangleContact';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 
 type Tri = [number,number,number];
 type Box = {lo:number[];hi:number[]};

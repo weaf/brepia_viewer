@@ -7,7 +7,7 @@ import {assignPhysicalRings,type PhysicalRingsOptions} from './physicalRings';
 import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import {exportPhysicalMeshAsOrcaThreeMf,physicalPaintExportIssue} from '../../utils/orcaThreeMfExport';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 
 const colors=[{id:'blue',color:'#164FCA'},{id:'white',color:'#FFFFFF'},{id:'red',color:'#D73739'}];
 function fixture():ParsedOff {

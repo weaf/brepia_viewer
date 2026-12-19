@@ -26,6 +26,22 @@ describe("shared model links", () => {
   ])("rejects malformed link %s", (search) => {
     expect(() => parseViewerModelLink(search)).toThrow();
   });
+  it("round-trips validated parameter values", () => {
+    const link = {
+      kind: "library" as const,
+      repositoryId: "parametric-designs",
+      path: "Box/Box.scad",
+      parameters: { width: 42, label: "låda", rounded: true, size: [1, 2, 3] },
+    };
+    expect(parseViewerModelLink(new URL(createViewerModelLink(link)).search)).toEqual(link);
+  });
+  it.each([
+    "?library=parametric-designs&file=a.scad&params=not*base64",
+    "?library=parametric-designs&file=a.scad&params=" + "a".repeat(5000),
+    "?library=parametric-designs&file=a.scad&params=eyJ4IjogeyJ5IjogMX19",
+  ])("rejects malformed parameters %s", (search) => {
+    expect(() => parseViewerModelLink(search)).toThrow(/parameters/);
+  });
   it("ignores unrelated URL parameters", () => {
     expect(parseViewerModelLink("?utm_campaign=demo")).toBeNull();
   });

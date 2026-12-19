@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import type {MixRecipe,PhysicalFilament} from './filamentRecipes';
 import {buildGeneral3dPrototype} from './general3dVolumes';
 import {closedSurface,recheckSurface,assertEmbeddedParts} from './physicalLinear3d';
@@ -77,14 +77,16 @@ export async function measureDitherCells(p:ReturnType<typeof planDitherCells>,re
 export async function buildDitherMaterialProbe(input:ParsedOff,p:ReturnType<typeof planDitherCells>,measured:Awaited<ReturnType<typeof measureDitherCells>>,filaments:PhysicalFilament[],render:(s:string,id:string)=>Promise<ParsedOff>){
  const checked=closedSurface(input);
  const byId=new Map(p.cells.map(c=>[c.id,c]));
- const scripts=filaments.flatMap(f=>{
+ const regions=filaments.flatMap(f=>{
   const boxes=measured.cells.filter(c=>c.filamentId===f.id).map(c=>{
    const box=byId.get(c.id)!;
    return 'translate('+JSON.stringify(box.lo)+') cube('+JSON.stringify(box.hi.map((v,k)=>v-box.lo[k]))+');';
   });
-  return boxes.length?[{filamentId:f.id,script:p.source+'intersection(){source();union(){'+boxes.join('')+'}}'}]:[];
+  return boxes.length?[{filamentId:f.id,boxes}]:[];
  });
- const result=await buildGeneral3dPrototype({origin:p.origin,sourceVolume:p.sourceVolume,lo:checked.lo,hi:checked.hi,span:p.span,filaments,recipes:[...p.recipes],bands:[],warnings:['Experimental coarse Dither material probe'],minimumNominalWidth:0,fadeLineCount:0,scripts,radialChordError:0,boundaryTolerance:p.tolerance},render);
+ const scripts=regions.map(r=>({filamentId:r.filamentId,script:p.source+'intersection(){source();union(){'+r.boxes.join('')+'}}'}));
+ const masksByFilament=regions.map(r=>({filamentId:r.filamentId,mask:'union(){'+r.boxes.join('')+'}'}));
+ const result=await buildGeneral3dPrototype({origin:p.origin,sourceVolume:p.sourceVolume,lo:checked.lo,hi:checked.hi,span:p.span,filaments,recipes:[...p.recipes],bands:[],warnings:['Experimental coarse Dither material probe'],minimumNominalWidth:0,fadeLineCount:0,scripts,masksByFilament,radialChordError:0,boundaryTolerance:p.tolerance},render);
  const diagnostics=result.materialVolumes.map(r=>{
   const part:ParsedOff={vertices:result.mesh.vertices.slice(r.firstVertex,r.firstVertex+r.vertexCount),faces:result.mesh.faces.slice(r.firstFace,r.firstFace+r.faceCount).map(f=>({...f,vertices:f.vertices.map(i=>i-r.firstVertex) as V}))};
   const actual=closedSurface(part).volume,expected=measured.cells.filter(c=>c.filamentId===r.filamentId).reduce((a,c)=>a+c.volume,0);

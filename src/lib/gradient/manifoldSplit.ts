@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 type Vec=[number,number,number];
 const edgeKey=(a:number,b:number)=>Math.min(a,b)+','+Math.max(a,b);
 const cross=(a:number[],b:number[]):Vec=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];

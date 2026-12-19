@@ -1,0 +1,23 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/client.tsx",
+    "scripts/*.mjs",
+    ".github/scripts/*.mjs"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "shared/**/*.ts"
+  ],
+  "ignore": [
+    "src/vendor/**"
+  ],
+  "ignoreDependencies": [
+    "prettier"
+  ],
+  "rules": {
+    "exports": "off",
+    "types": "off",
+    "enumMembers": "off"
+  }
+}

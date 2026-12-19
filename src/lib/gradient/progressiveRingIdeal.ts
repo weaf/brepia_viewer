@@ -1,5 +1,5 @@
 import {flatMesh} from './physicalRings';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {smoothField,type SmoothField} from './smoothField';
 import {validRingRange,type RingRange} from './progressiveRingBands';
 

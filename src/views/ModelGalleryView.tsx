@@ -4,18 +4,12 @@ import { BuiltInFolderCard } from "@/components/gallery/BuiltInFolderCard";
 import { buildBuiltInGalleryCards } from "@/lib/builtInGalleryGroups";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
-import { ChainGeneratorPanel } from "@/components/experimental/ChainGeneratorPanel";
 import { createChain } from "@/lib/chainGenerator/chainGenerator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ProjectFilesEditor } from "@/components/parameter/ProjectFilesEditor";
 import { ParameterInput } from "@/components/parameter/ParameterInput";
 import { SavedVariantsPanel } from "@/components/parameter/SavedVariantsPanel";
 import { createSavedVariantActions } from "@/lib/savedVariantActions";
-import {
-  LocalOpenScadPreview,
-  type LocalOpenScadPreviewExportState,
-} from "@/components/viewer/LocalOpenScadPreview";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,21 +18,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { downloadFile } from "@/utils/downloadUtils";
-import { createLocalProjectBackup, readLocalProjectBackup } from "@/lib/localProjectBackup";
-import { getOrcaPartsExportOutcome } from "@/utils/orcaSplitSafeThreeMf";
-import { isThreeMfFormat } from "@/lib/gradient/gradientDownload";
-import { adaptOrca3mfToSnapmakerU1, matchesU1GradientProfile, type SnapmakerU1Nozzle } from "@/utils/snapmakerU1ThreeMf";
-import { getSafeFilename } from "@/utils/file-utils";
-import { generatePreview, generateColoredPreview } from "@/utils/meshUtils";
-import {
-  getCachedModelThumbnail,
-  saveCachedModelThumbnail,
-} from "@/services/localModelLibrary";
+import { matchesU1GradientProfile } from "@/utils/snapmakerU1ThreeMf";
 import { useOpenSCAD } from "@/hooks/useOpenSCAD";
+import { useLocalProjectBackup } from "@/hooks/useLocalProjectBackup";
+import { useModelThumbnails } from "@/hooks/useModelThumbnails";
+import { useModelExport } from "@/hooks/useModelExport";
+import { formatStorageBytes } from "@/lib/storageStatus";
 import { useToast } from "@/hooks/use-toast";
 import { fetchScadSourceFromUrl } from "@/lib/scadUrlImport";
-import { parseViewerModelLink, createViewerModelLink } from "@/lib/modelDeepLinks";
+import { parseViewerModelLink, createViewerModelLink, type LinkParameterValue } from "@/lib/modelDeepLinks";
+import { applyLinkParameters } from "@/lib/applyLinkParameters";
 import {
   inspectGithubScadUrl,
   downloadGithubScadProject,
@@ -60,13 +49,10 @@ import {
 import {
   BUILT_IN_MODELS_REFRESH_INTERVAL_MS,
   builtInModelRecordId,
-  clearLocalModelData,
   createUploadedModel,
   getBuiltInCatalog,
   getLocalModels,
-  getAllSavedModels,
   getStoredModel,
-  saveLocalModelCopies,
   setLastOpenedLocalModel,
   loadBuiltInProject,
   removeUploadedModel,
@@ -84,7 +70,6 @@ import { validateParameterValue } from "@/utils/parameterUtils";
 import type { Parameter } from "@shared/types";
 import {
   OPENSCAD_EXPORT_FORMATS,
-  type EnabledOpenScadExportFormat,
 } from "@/lib/openScadExportFormats";
 import {
   ArrowLeft,
@@ -104,26 +89,28 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+
+// Workspace code (Three.js preview, CodeMirror editor, chain generator) is
+// loaded on demand so the gallery shell stays light on first paint.
+const LocalOpenScadPreview = lazy(() =>
+  import("@/components/viewer/LocalOpenScadPreview").then((m) => ({ default: m.LocalOpenScadPreview })),
+);
+const ProjectFilesEditor = lazy(() =>
+  import("@/components/parameter/ProjectFilesEditor").then((m) => ({ default: m.ProjectFilesEditor })),
+);
+const ChainGeneratorPanel = lazy(() =>
+  import("@/components/experimental/ChainGeneratorPanel").then((m) => ({ default: m.ChainGeneratorPanel })),
+);
+const workspaceFallback = (
+  <div role="status" className="flex min-h-40 items-center justify-center p-6 text-sm text-adam-neutral-300">
+    Loading workspace…
+  </div>
+);
 
 const supportedSourceFile = /\.scad(?:\.txt)?$/i;
 const refreshTime = (updatedAt: number) => new Date(updatedAt).toLocaleString();
-type ModelExportFormat = "scad" | EnabledOpenScadExportFormat;
-
-async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
-  const separator = dataUrl.indexOf(",");
-  if (separator < 0) throw new Error("Could not decode model preview image.");
-  const metadata = dataUrl.slice(0, separator);
-  const encoded = dataUrl.slice(separator + 1);
-  const mimeType = metadata.match(/^data:([^;,]+)/)?.[1] ?? "image/png";
-  const binary = atob(encoded);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-  return new Blob([bytes], { type: mimeType });
-}
 
 export function ModelGalleryView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -164,10 +151,6 @@ export function ModelGalleryView() {
   useEffect(() => {
     activeRecordRef.current = activeRecord;
   }, [activeRecord]);
-  const [previewExportState, setPreviewExportState] =
-    useState<LocalOpenScadPreviewExportState | null>(null);
-  const [exportingFormat, setExportingFormat] =
-    useState<ModelExportFormat | null>(null);
   const [isOpeningModel, setIsOpeningModel] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingFolder, setPendingFolder] =
@@ -180,7 +163,6 @@ export function ModelGalleryView() {
   const [githubScope, setGithubScope] = useState("");
   const [githubEntrypoint, setGithubEntrypoint] = useState("");
   const [urlImportProgress, setUrlImportProgress] = useState<string | null>(null);
-  const [isBackupBusy, setIsBackupBusy] = useState(false);
   const [layoutLocked, setLayoutLocked] = useState(false);
   // Fast STL preview remains session-only and does not enable visual movement.
   const [fastPreviewEnabled, setFastPreviewEnabled] = useState(false);
@@ -217,22 +199,29 @@ export function ModelGalleryView() {
     };
   }, []);
 
-  const [thumbnails, setThumbnails] = useState<
-    Record<string, { revision: string; url: string }>
-  >({});
-  const thumbnailUrlsRef = useRef(new Map<string, string>());
-  const thumbnailInFlightRef = useRef(new Set<string>());
-  const thumbnailQueueRef = useRef<Promise<void>>(Promise.resolve());
   const { previewProjectColored, writeFile } = useOpenSCAD();
 
   const refreshLocalModels = useCallback(async () => {
     setLocalModels(await getLocalModels());
   }, []);
 
-  const handlePreviewExportStateChange = useCallback(
-    (state: LocalOpenScadPreviewExportState) => setPreviewExportState(state),
-    [],
-  );
+  const {
+    isBackupBusy,
+    storageStatus,
+    clearViewerData,
+    downloadProjectBackup,
+    restoreProjectBackup,
+  } = useLocalProjectBackup({
+    onRestored: refreshLocalModels,
+    onCleared: useCallback(() => {
+      setActiveRecord(null);
+      setLocalModels([]);
+      setBuiltIns([]);
+      setBuiltInsUpdatedAt(null);
+    }, []),
+    onError: setErrorMessage,
+  });
+
 
   const reloadBuiltIns = useCallback(
     async (force = false) => {
@@ -303,209 +292,57 @@ export function ModelGalleryView() {
     );
   }, [localModels, search, repositoryFilter]);
 
-  const getModelRevision = useCallback(
-    async (record: LocalModelRecord): Promise<string> => {
-      const assetDigests = await Promise.all(
-        Object.entries(record.assetBlobs)
-          .sort(([left], [right]) => left.localeCompare(right))
-          .map(async ([path, blob]) => {
-            const digest = await crypto.subtle.digest(
-              "SHA-256",
-              await blob.arrayBuffer(),
-            );
-            return [
-              path,
-              Array.from(new Uint8Array(digest), (byte) =>
-                byte.toString(16).padStart(2, "0"),
-              ).join(""),
-            ];
-          }),
-      );
-      const source = JSON.stringify({
-        entrypointPath: record.project.entrypointPath,
-        files: [...record.project.files]
-          .sort((left, right) => left.path.localeCompare(right.path))
-          .map(({ path, content }) => [path, content]),
-        assets: assetDigests,
-      });
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(source),
-      );
-      return Array.from(new Uint8Array(digest), (byte) =>
-        byte.toString(16).padStart(2, "0"),
-      ).join("");
-    },
-    [],
-  );
+  const thumbnails = useModelThumbnails({
+    localModels,
+    builtIns,
+    builtInGalleryCards,
+    previewProjectColored,
+    writeFile,
+  });
 
-  const createModelThumbnail = useCallback(
-    async (record: LocalModelRecord): Promise<Blob> => {
-      for (const asset of record.project.assets ?? []) {
-        const blob = record.assetBlobs[asset.path];
-        if (!blob) throw new Error(`Missing local model asset: ${asset.path}`);
-        await writeFile(asset.path, blob);
-      }
-      let render: Awaited<ReturnType<typeof previewProjectColored>>;
-      try {
-        render = await previewProjectColored(record.project);
-      } catch (error) {
-        if (
-          !(error instanceof Error) ||
-          !error.message.includes("OpenSCAD output exceeds")
-        ) {
-          throw error;
-        }
-        console.warn(
-          `[Model gallery] Color data exceeded the output limit for ${record.name}; retrying as STL:`,
-          error,
-        );
-        render = await previewProjectColored(record.project, {
-          includeColorData: false,
-        });
-      }
-      const { stl, off } = render;
-      if (off) {
-        try {
-          const colorData = await generateColoredPreview(off);
-          if (colorData) return dataUrlToBlob(colorData);
-        } catch (error) {
-          console.warn(
-            `[Model gallery] Could not render colored preview for ${record.name}; using STL instead:`,
-            error,
-          );
-        }
-      }
-      return dataUrlToBlob(await generatePreview(stl, "stl"));
-    },
-    [previewProjectColored, writeFile],
-  );
 
-  const ensureModelThumbnail = useCallback(
-    async (
-      record: LocalModelRecord,
-      revision: string,
-      displayRevision = revision,
-    ) => {
-      const cacheKey = `${record.id}:${revision}`;
-      if (thumbnailInFlightRef.current.has(cacheKey)) return;
-      thumbnailInFlightRef.current.add(cacheKey);
-      try {
-        let cached: Blob | undefined;
-        try {
-          cached = await getCachedModelThumbnail(record.id, revision);
-        } catch (error) {
-          console.warn(
-            `[Model gallery] Could not read cached thumbnail for ${record.name}; rendering a fresh one:`,
-            error,
-          );
-        }
-        let blob = cached;
-        if (!blob) {
-          const renderJob = thumbnailQueueRef.current.then(() =>
-            createModelThumbnail(record),
-          );
-          thumbnailQueueRef.current = renderJob.then(
-            () => undefined,
-            () => undefined,
-          );
-          blob = await renderJob;
-          try {
-            await saveCachedModelThumbnail(record.id, revision, blob);
-          } catch (error) {
-            console.warn(
-              `[Model gallery] Could not cache thumbnail for ${record.name}:`,
-              error,
-            );
-          }
-        }
-        const url = URL.createObjectURL(blob);
-        const previousUrl = thumbnailUrlsRef.current.get(record.id);
-        if (previousUrl) URL.revokeObjectURL(previousUrl);
-        thumbnailUrlsRef.current.set(record.id, url);
-        setThumbnails((current) => ({
-          ...current,
-          [record.id]: { revision: displayRevision, url },
-        }));
-      } catch (error) {
-        console.warn(`[Model gallery] Could not render ${record.name}:`, error);
-      } finally {
-        thumbnailInFlightRef.current.delete(cacheKey);
-      }
-    },
-    [createModelThumbnail],
-  );
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const id = (entry.target as HTMLElement).dataset.galleryModelId;
-          if (!id) continue;
-          observer.unobserve(entry.target);
-          const uploaded = localModels.find((model) => model.id === id);
-          if (uploaded) {
-            void getModelRevision(uploaded)
-              .then((revision) =>
-                ensureModelThumbnail(uploaded, revision, uploaded.updatedAt),
-              )
-              .catch((error: unknown) => {
-                console.warn(
-                  `[Model gallery] Could not fingerprint ${uploaded.name}:`,
-                  error,
-                );
-              });
-            continue;
-          }
-          const builtIn = builtIns.find(
-            (model) =>
-              builtInModelRecordId(model.path, model.repositoryId) === id,
-          );
-          if (builtIn) {
-            void loadBuiltInProject(builtIn)
-              .then(async ({ project, assetBlobs }) => {
-                const record: LocalModelRecord = {
-                  id,
-                  name: builtIn.name,
-                  origin: "built-in",
-                  project,
-                  assetBlobs,
-                  updatedAt: builtIn.sha,
-                  sourcePath: builtIn.path,
-                  sourceRepositoryId: builtIn.repositoryId,
-                  sourceSha: builtIn.sha,
-                };
-                const revision = await getModelRevision(record);
-                await ensureModelThumbnail(record, revision, builtIn.sha);
-              })
-              .catch((error: unknown) => {
-                console.warn(
-                  `[Model gallery] Could not load ${builtIn.name} for its thumbnail:`,
-                  error,
-                );
-              });
-          }
-        }
-      },
-      { rootMargin: "160px" },
+  const applySharedParameters = async (
+    record: LocalModelRecord,
+    values?: Record<string, LinkParameterValue>,
+  ): Promise<LocalModelRecord> => {
+    if (!values || !Object.keys(values).length) return record;
+    const entrypoint = record.project.files.find(
+      (file) => file.path === record.project.entrypointPath,
     );
-    document
-      .querySelectorAll<HTMLElement>("[data-gallery-model-id]")
-      .forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, [builtIns, builtInGalleryCards, ensureModelThumbnail, getModelRevision, localModels]);
+    if (!entrypoint) return record;
+    const result = applyLinkParameters(entrypoint.content, values);
+    if (result.applied.length) {
+      toast({
+        title: "Shared parameters applied",
+        description:
+          result.applied.join(", ") +
+          (result.skipped.length ? `. Skipped unknown: ${result.skipped.join(", ")}` : ""),
+      });
+    } else if (result.skipped.length) {
+      toast({
+        title: "Shared parameters skipped",
+        description: `This model has no matching parameters: ${result.skipped.join(", ")}`,
+        variant: "destructive",
+      });
+    }
+    if (result.code === entrypoint.content) return record;
+    const next = {
+      ...record,
+      project: replaceOpenScadProjectFileContent(
+        record.project,
+        record.project.entrypointPath,
+        result.code,
+      ),
+      updatedAt: new Date().toISOString(),
+    };
+    await saveLocalModel(next);
+    return next;
+  };
 
-  useEffect(
-    () => () => {
-      for (const url of thumbnailUrlsRef.current.values())
-        URL.revokeObjectURL(url);
-      thumbnailUrlsRef.current.clear();
-    },
-    [],
-  );
-
-  const openBuiltIn = async (entry: BuiltInModel) => {
+  const openBuiltIn = async (
+    entry: BuiltInModel,
+    sharedParameters?: Record<string, LinkParameterValue>,
+  ) => {
     setIsOpeningModel(true);
     setErrorMessage(null);
     try {
@@ -566,6 +403,7 @@ export function ModelGalleryView() {
       }
       if (!record)
         throw new Error("Could not create a local copy of this model.");
+      record = await applySharedParameters(record, sharedParameters);
       setActiveRecord(record);
       if (record.savedVariants && Object.keys(record.savedVariants.parameterSets).length) {
         setSavedVariantsVisible(true);
@@ -600,7 +438,7 @@ export function ModelGalleryView() {
       setErrorMessage("The linked library model was not found. Check the library ID and file path.");
       return;
     }
-    void openBuiltIn(match);
+    void openBuiltIn(match, link.parameters);
   // The initial catalog is the explicit readiness gate; do not reopen on refresh.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoadingGallery, isReloading, builtIns]);
@@ -619,113 +457,14 @@ export function ModelGalleryView() {
     if (next.origin === "upload") await refreshLocalModels();
   };
 
-  const gradientThreeMf=gradientEnabled&&previewExportState?.project===activeRecord?.project?previewExportState?.gradientThreeMf??null:null;
-  const exportFormatAvailable = (format: ModelExportFormat): boolean => {
-    if (
-      !activeRecord ||
-      !previewExportState ||
-      previewExportState.project !== activeRecord.project ||
-      previewExportState.isCompiling
-    ) {
-      return false;
-    }
-    if (format === "scad" || format === "dxf") return true;
-    if(isThreeMfFormat(format)&&gradientThreeMf)return gradientThreeMf.available;
-    if (format === "stl" || format === "3mf" || format === "orca3mf" || format === "orcaparts3mf")
-      return Boolean(previewExportState.output);
-    return OPENSCAD_EXPORT_FORMATS.some(
-      (candidate) => candidate.id === format && candidate.enabled,
-    );
-  };
+  const {
+    handlePreviewExportStateChange,
+    exportingFormat,
+    gradientThreeMf,
+    exportFormatAvailable,
+    exportModel,
+  } = useModelExport({ activeRecord, gradientEnabled });
 
-  const exportModel = async (format: ModelExportFormat, u1Nozzle?: SnapmakerU1Nozzle) => {
-    if (
-      !activeRecord ||
-      !previewExportState ||
-      !exportFormatAvailable(format)
-    ) {
-      return;
-    }
-    setExportingFormat(format);
-    try {
-      const filename = getSafeFilename(activeRecord.name, "model");
-      if (format === "scad") {
-        const entrypoint = previewExportState.project.files.find(
-          (file) => file.path === previewExportState.project.entrypointPath,
-        );
-        if (!entrypoint) throw new Error("The OpenSCAD entrypoint is missing.");
-        downloadFile({
-          content: entrypoint.content,
-          filename: `${filename}.scad`,
-          mimeType: "text/plain",
-        });
-      } else if (format === "dxf") {
-        const dxf = await previewExportState.exportDxf();
-        downloadFile({
-          content: dxf,
-          filename: `${filename}.dxf`,
-          mimeType: "application/dxf",
-        });
-      } else {
-        const metadata = OPENSCAD_EXPORT_FORMATS.find(
-          (candidate) => candidate.id === format && candidate.enabled,
-        );
-        if (!metadata) throw new Error(`Unsupported export format: ${format}`);
-        if(u1Nozzle&&gradientThreeMf&&!matchesU1GradientProfile(u1Nozzle,gradientThreeMf))throw Error("Match the gradient nozzle and line width to the U1 profile, or use .3MF.");
-        const baseExport = await previewExportState.exportFormat(format);
-        const exported = u1Nozzle
-          ? await adaptOrca3mfToSnapmakerU1(baseExport,u1Nozzle)
-          : baseExport;
-        downloadFile({
-          content: exported,
-              filename: u1Nozzle ? filename + ".u1-" + u1Nozzle.replace(".","") + (format === "orcaparts3mf" ? "-parts.3mf" : "-single.3mf") : format === "orca3mf" ? `${filename}.orca.3mf` : format === "orcaparts3mf" ? `${filename}.orca-parts.3mf` : `${filename}.${format}`,
-          mimeType: metadata.mimeType,
-          revokeDelayMs: gradientThreeMf&&isThreeMfFormat(format)?60000:0,
-        });
-        if(gradientThreeMf&&isThreeMfFormat(format)){
-          toast({title:"Physical gradient 3MF exported",description:"The selected physical filament identities are retained. Verify material profiles and toolpaths in your slicer."});
-        }else if (format === "orcaparts3mf") {
-          const outcome = getOrcaPartsExportOutcome(baseExport);
-          const fallback = outcome?.mode === "color-only";
-          const partial = outcome?.mode === "partial";
-          const reason = outcome?.reason;
-          const description = fallback
-            ? reason === "single-shell"
-              ? "This model is one connected shell. Exported with its original colors, without inventing separate printable parts. Cutting in Orca may remove surface painting."
-              : reason === "complexity"
-                ? "This model is too detailed for safe browser part detection. Exported with all colors intact; automatic splitting is not guaranteed."
-                : reason === "part-count"
-                  ? "Too many separate components for safe browser part detection. Exported with all colors intact; splitting may remove surface painting."
-                  : "No independently closed solids were detected. Exported with all colors intact; verify geometry and filament assignments in Orca."
-            : partial
-              ? `${outcome.closedParts} closed parts and ${outcome.separatedOpenParts ?? 0} isolated OPEN mesh parts exported. Single-color islands keep their filament assignment, but open meshes require repair before slicing; overlapping open surfaces remain grouped.`
-              : `${outcome?.closedParts ?? "Multiple"} closed solids exported as separately colored parts. Check filament slots and slicing in Orca.`;
-          toast({
-            title: fallback ? "Orca color 3MF fallback exported" : partial ? "Orca parts 3MF partially separated" : "Orca parts 3MF exported",
-            description,
-          });
-        }
-        if (!gradientThreeMf&&format === "orca3mf") {
-          toast({
-            title: "Orca color 3MF exported",
-            description: "The 3MF stores all model colors. Orca paint assignments are included for palettes of up to 16 colors; larger palettes retain RGB without automatic painting. Map colors to available printer slots and select actual material profiles before slicing.",
-          });
-        }
-      }
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : `Could not export ${format.toUpperCase()}.`;
-      toast({
-        title: `${format.toUpperCase()} export failed`,
-        description: message,
-        variant: "destructive",
-      });
-    } finally {
-      setExportingFormat(null);
-    }
-  };
 
   const saveActiveRecord = async () => {
     if (!activeRecord) return;
@@ -748,93 +487,6 @@ export function ModelGalleryView() {
         description: message,
         variant: "destructive",
       });
-    }
-  };
-
-  const clearViewerData = async () => {
-    if (
-      !window.confirm(
-        "Clear all locally saved models, uploaded files, and changes from this browser?",
-      )
-    )
-      return;
-    try {
-      await clearLocalModelData();
-      setActiveRecord(null);
-      setLocalModels([]);
-      setBuiltIns([]);
-      setBuiltInsUpdatedAt(null);
-      setErrorMessage(null);
-      toast({
-        title: "Local data cleared",
-        description:
-          "Saved models, files, and changes have been removed from this browser.",
-      });
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Could not clear local data.";
-      setErrorMessage(message);
-      toast({
-        title: "Could not clear local data",
-        description: message,
-        variant: "destructive",
-      });
-    }
-  };
-
-  const downloadProjectBackup = async () => {
-    setIsBackupBusy(true);
-    try {
-      const records = await getAllSavedModels();
-      if (!records.length) {
-        toast({
-          title: "No saved projects",
-          description: "Upload or save a project before creating a backup.",
-        });
-        return;
-      }
-      const zip = await createLocalProjectBackup(records);
-      downloadFile({
-        content: zip,
-        filename: "brepia-viewer-backup-" + new Date().toISOString().slice(0, 10) + ".zip",
-        mimeType: "application/zip",
-      });
-      toast({
-        title: "Project backup downloaded",
-        description: records.length + " saved project(s), including their files and assets.",
-      });
-    } catch (error) {
-      toast({
-        title: "Backup failed",
-        description: error instanceof Error ? error.message : "Could not create backup ZIP.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsBackupBusy(false);
-    }
-  };
-
-  const restoreProjectBackup = async (file: File) => {
-    setIsBackupBusy(true);
-    try {
-      const copies = await readLocalProjectBackup(file);
-      if (!window.confirm(
-        "Restore " + copies.length + " project(s) as new local copies? Existing projects will not be overwritten.",
-      )) return;
-      await saveLocalModelCopies(copies);
-      await refreshLocalModels();
-      toast({
-        title: "Project backup restored",
-        description: copies.length + " new local project(s) added. Existing models were kept.",
-      });
-    } catch (error) {
-      toast({
-        title: "Restore failed",
-        description: error instanceof Error ? error.message : "Invalid project backup ZIP.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsBackupBusy(false);
     }
   };
 
@@ -921,7 +573,7 @@ export function ModelGalleryView() {
     setErrorMessage(null);
   };
 
-  const importSourceUrl = async (linkedUrl?: string) => {
+  const importSourceUrl = async (linkedUrl?: string, sharedParameters?: Record<string, LinkParameterValue>) => {
     if (isUploading) return;
     const sourceUrl = linkedUrl ?? urlToImport;
     const fromDeepLink = typeof linkedUrl === "string";
@@ -948,7 +600,7 @@ export function ModelGalleryView() {
               savedVariants: result.savedVariants,
             });
             await refreshLocalModels();
-            openUploadedModel(record);
+            openUploadedModel(await applySharedParameters(record, sharedParameters));
             if (result.savedVariants) {
               setSavedVariantsVisible(true);
               toast({ title: "Customizer presets loaded",
@@ -986,7 +638,7 @@ export function ModelGalleryView() {
           savedVariants: result.savedVariants,
         });
         await refreshLocalModels();
-        openUploadedModel(record);
+        openUploadedModel(await applySharedParameters(record, sharedParameters));
         if (result.savedVariants) setSavedVariantsVisible(true);
         if (result.presetWarning) {
           toast({ title: "Customizer JSON skipped", description: result.presetWarning,
@@ -1008,7 +660,7 @@ export function ModelGalleryView() {
       const file = new File([new Uint8Array(bytes)], filename, { type: "text/plain" });
       const record = await uploadSourceFile(file);
       await refreshLocalModels();
-      openUploadedModel(record);
+      openUploadedModel(await applySharedParameters(record, sharedParameters));
       showUploadConfirmation(record.name);
       resetGithubSelection();
       setShowUrlImport(false);
@@ -1038,7 +690,7 @@ export function ModelGalleryView() {
     if (link.kind === "url") {
       setShowUrlImport(true);
       setUrlToImport(link.url);
-      void importSourceUrl(link.url);
+      void importSourceUrl(link.url, link.parameters);
     }
   // This is an intentional one-shot deep-link bootstrap, not a reactive import.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1179,7 +831,9 @@ export function ModelGalleryView() {
 
   if (chainVisible) {
     return <main className="flex h-full min-h-0 flex-col bg-[#191a1a] p-2 text-adam-text-primary sm:p-4">
-      <ChainGeneratorPanel config={chainConfig} onConfigChange={setChainConfig} onClose={() => setChainVisible(false)} onOpenPreview={openChainPreview} />
+      <Suspense fallback={workspaceFallback}>
+        <ChainGeneratorPanel config={chainConfig} onConfigChange={setChainConfig} onClose={() => setChainVisible(false)} onOpenPreview={openChainPreview} />
+      </Suspense>
     </main>;
   }
 
@@ -1221,9 +875,16 @@ export function ModelGalleryView() {
                     kind: "library",
                     repositoryId: activeRecord.sourceRepositoryId!,
                     path: activeRecord.sourcePath!,
+                    ...(parameters.length
+                      ? {
+                          parameters: Object.fromEntries(
+                            parameters.map((parameter) => [parameter.name, parameter.value]),
+                          ),
+                        }
+                      : {}),
                   });
                   void navigator.clipboard.writeText(url).then(
-                    () => toast({ title: "Model link copied", description: "Share this link to open the model directly." }),
+                    () => toast({ title: "Model link copied", description: "Share this link to open the model with the current parameter values." }),
                     () => toast({ title: "Could not copy link", description: url, variant: "destructive" }),
                   );
                 }}>
@@ -1385,6 +1046,7 @@ export function ModelGalleryView() {
               : "overflow-auto lg:overflow-hidden",
           )}
         >
+          <Suspense fallback={workspaceFallback}>
           <LocalOpenScadPreview
             constrained={layoutLocked}
             key={activeRecord.id}
@@ -1401,6 +1063,7 @@ export function ModelGalleryView() {
             onApplySourceMove={saveProjectFile}
             onExportStateChange={handlePreviewExportStateChange}
           />
+          </Suspense>
           <aside className={cn(
             "flex min-w-0 flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-bg-secondary-dark",
             layoutLocked ? "min-h-0" : "min-h-[32rem] lg:min-h-0",
@@ -1469,12 +1132,14 @@ export function ModelGalleryView() {
                 layoutLocked && "overscroll-contain touch-pan-y",
               )}
             >
+              <Suspense fallback={workspaceFallback}>
               <ProjectFilesEditor
                 key={`local:${activeRecord.id}:${activeRecord.project.files.length}`}
                 project={activeRecord.project}
                 onSaveFile={saveProjectFile}
                 onEditorOpen={dismissUploadConfirmation}
               />
+              </Suspense>
               {savedVariantsVisible && (
                 <SavedVariantsPanel
                   key={activeRecord.id}
@@ -1537,6 +1202,31 @@ export function ModelGalleryView() {
               View and edit OpenSCAD models directly in your browser. No sign-in
               required; uploaded models are saved locally on this device.
             </p>
+            {storageStatus && storageStatus.usageBytes !== null && (
+              <p className="mt-2 text-xs text-adam-neutral-400" data-testid="storage-status">
+                Local storage: {formatStorageBytes(storageStatus.usageBytes)}
+                {storageStatus.quotaBytes !== null &&
+                  ` of ${formatStorageBytes(storageStatus.quotaBytes)} used`}
+                {storageStatus.persisted === true
+                  ? " · persistent"
+                  : storageStatus.persisted === false
+                    ? " · not persistent, the browser may clear it under storage pressure"
+                    : ""}
+                {storageStatus.nearQuota && (
+                  <>
+                    {" "}
+                    <span className="text-amber-300">Storage is nearly full.</span>{" "}
+                    <button
+                      type="button"
+                      className="font-medium underline underline-offset-4"
+                      onClick={() => void downloadProjectBackup()}
+                    >
+                      Download a project backup
+                    </button>
+                  </>
+                )}
+              </p>
+            )}
             <a
               href="/about/"
               className="mt-3 inline-flex min-h-9 items-center text-xs font-medium text-adam-neutral-200 underline underline-offset-4 hover:text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
@@ -1867,7 +1557,7 @@ export function ModelGalleryView() {
                       {filteredUploads.length}
                     </span>
                   </h2>
-                  <span className="text-[10px] text-adam-neutral-500">
+                  <span className="text-[10px] text-adam-neutral-400">
                     Saved in this browser
                   </span>
                 </div>
@@ -1907,7 +1597,7 @@ export function ModelGalleryView() {
                             <h3 className="truncate text-sm font-medium">
                               {record.name}
                             </h3>
-                            <p className="mt-1 truncate font-mono text-[10px] text-adam-neutral-500">
+                            <p className="mt-1 truncate font-mono text-[10px] text-adam-neutral-400">
                               {record.project.entrypointPath}
                             </p>
                           </div>
@@ -1922,7 +1612,7 @@ export function ModelGalleryView() {
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
-                      <div className="relative z-[1] mt-5 flex items-center justify-between text-[10px] text-adam-neutral-500 pointer-events-none">
+                      <div className="relative z-[1] mt-5 flex items-center justify-between text-[10px] text-adam-neutral-400 pointer-events-none">
                         <span>
                           {record.project.files.length} source{" "}
                           {record.project.files.length === 1 ? "file" : "files"}
@@ -2034,7 +1724,7 @@ export function ModelGalleryView() {
                             </div>
                           </div>
                         </div>
-                        <div className="mt-5 flex items-center justify-between text-[10px] text-adam-neutral-500">
+                        <div className="mt-5 flex items-center justify-between text-[10px] text-adam-neutral-400">
                           <span className="truncate font-mono">
                             {entry.path}
                           </span>
@@ -2075,7 +1765,7 @@ export function ModelGalleryView() {
             )}
 
             {!filteredUploads.length && !search && (
-              <p className="mt-8 text-center text-xs text-adam-neutral-500">
+              <p className="mt-8 text-center text-xs text-adam-neutral-400">
                 Upload a .scad file or an entire OpenSCAD project folder to add
                 your own model.
               </p>

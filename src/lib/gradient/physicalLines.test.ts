@@ -5,7 +5,7 @@ import {unzipSync} from 'fflate';
 import {assignPhysicalLines,occupiedLinearArea} from './physicalLines';
 import {assignPhysicalDither} from './physicalDither';
 import type {PhysicalRingsOptions} from './physicalRings';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import {exportPhysicalMeshAsOrcaThreeMf} from '../../utils/orcaThreeMfExport';

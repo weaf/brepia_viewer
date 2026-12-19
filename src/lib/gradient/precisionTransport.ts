@@ -1,5 +1,5 @@
 import {parsePhysicalOff} from './physicalOff';
-import {parseColoredOff,type ParsedOff} from './offParser';
+import {parseColoredOff,type ParsedOff} from '../../utils/offParser';
 import {provePolygonRegions,polygonProofContext} from './polygonRegionProof';
 import {exactPredicateContext} from './exactPredicates';
 /** One OFF text plus its companion STL text for a single physical render.

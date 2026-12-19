@@ -3,7 +3,7 @@ import {ExtrudeGeometry,Shape,Path} from 'three';
 import {assignPhysicalLines,occupiedLinearArea} from './physicalLines';
 import {closedSurface} from './physicalLinear3d';
 import {assertEmbeddedSurface} from './surfaceIntersections';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import type {PhysicalRingsOptions} from './physicalRings';
 function fixture():ParsedOff{
  const s=new Shape();s.moveTo(0,0);s.lineTo(90,0);s.lineTo(90,50);s.lineTo(0,50);s.closePath();

@@ -1,6 +1,6 @@
 import {it,expect,vi} from 'vitest';
 import OpenSCADWrapper from './openSCAD';
-const project={entrypointPath:'main.scad',files:[{path:'main.scad',content:'cube(1);'}]};
+const project={schemaVersion:1 as const,entrypointPath:'main.scad',files:[{path:'main.scad',content:'cube(1);'}]};
 it('keeps same-render ASCII STL/OFF companions and the binary STL-only fast path separate',async()=>{
  const wrapper=new OpenSCADWrapper();
  const result={output:new Uint8Array([1,2]),exitCode:0,duration:1,fileType:'stl',log:{stdErr:[],stdOut:[]}};

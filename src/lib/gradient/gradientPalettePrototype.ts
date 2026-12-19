@@ -1,4 +1,4 @@
-import type {OffFace} from './offParser.ts';
+import type {OffFace} from '../../utils/offParser';
 type Color=NonNullable<OffFace['color']>;
 type Stop={position:number;color:Color};
 export function printPalette(stops:Stop[],steps:number,mode:'smooth'|'step'):Stop[]{

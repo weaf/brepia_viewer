@@ -1,5 +1,5 @@
 import {Triangle,Vector3} from 'three';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {radiusRange} from './radialAdaptive';
 type V=[number,number,number];
 /** Ideal Radial historically means spherical distance. Cylindrical is explicit;

@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {filamentRecipes, type PhysicalFilament, type FilamentStop, type MixRecipe} from './filamentRecipes';
 import {occupiedRadialArea,refineRadialBoundaries} from './radialAdaptive';
 import {smoothField} from './smoothField';

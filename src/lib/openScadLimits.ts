@@ -1,5 +1,7 @@
 export const OPENSCAD_MAX_SOURCE_BYTES = 256_000;
-export const OPENSCAD_COMPILE_TIMEOUT_MS = 20_000;
+// Queued compiles on a slow mobile device can legitimately take a while;
+// 20s timed out intermittent parameter-change recompiles in CI.
+export const OPENSCAD_COMPILE_TIMEOUT_MS = 45_000;
 export const OPENSCAD_EXPORT_TIMEOUT_MS = 60_000;
 export const OPENSCAD_OUTPUT_LIMIT_CHOICES = [64, 128, 256, 512] as const;
 export type OpenScadOutputLimitMiB = typeof OPENSCAD_OUTPUT_LIMIT_CHOICES[number];

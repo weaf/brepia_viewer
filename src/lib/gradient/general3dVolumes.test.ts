@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {planGeneral3dVolumes,buildGeneral3dPrototype} from './general3dVolumes';
 import {closedSurface} from './physicalLinear3d';
 import type {PhysicalRingsOptions} from './physicalRings';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 type V=[number,number,number];
 const cube=(x0:number,x1:number,y0:number,y1:number,z0:number,z1:number):ParsedOff=>({
  vertices:[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],

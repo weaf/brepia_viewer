@@ -49,16 +49,16 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/contexts/**/*.{jsx,tsx}"],
-    rules: { "react-refresh/only-export-components": "off" },
-  },
-  {
     files: ["src/**/*.{jsx,tsx}"],
     ...reactRefresh.configs.vite,
     rules: {
       ...reactRefresh.configs.vite.rules,
       "react-refresh/only-export-components": "warn",
     },
+  },
+  {
+    files: ["src/contexts/**/*.{jsx,tsx}", "src/components/ui/**/*.{jsx,tsx}"],
+    rules: { "react-refresh/only-export-components": "off" },
   },
   prettier,
 );

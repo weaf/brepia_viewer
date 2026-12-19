@@ -5,7 +5,7 @@ import {exactPredicateContext} from './exactPredicates';
 import {correspondingPhysicalOff} from './precisionTransport';
 import fixture from './generatedTopology.fixture.json';
 import precision from './contactPrecision.fixture.json';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 type V=[number,number,number];
 const cube=()=>correspondingPhysicalOff(fixture.cube.off,fixture.cube.stl);
 const combine=(a:ParsedOff,b:ParsedOff):ParsedOff=>({vertices:[...a.vertices,...b.vertices],faces:[...a.faces,...b.faces.map(f=>({...f,vertices:f.vertices.map(i=>i+a.vertices.length) as V}))]});

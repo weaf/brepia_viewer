@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {angleFrame} from './gradientNonlinearPrototype';
 import type {MixRecipe} from './filamentRecipes';
 import {radiusRange} from './radialAdaptive';

@@ -509,6 +509,7 @@ class OpenSCADWrapper {
           throw new Error(
             `Failed to load OpenSCAD library ${library.name}: ` +
               (error instanceof Error ? error.message : String(error)),
+            { cause: error },
           );
         }
       }
@@ -547,9 +548,9 @@ class OpenSCADWrapper {
         output = instance.FS.readFile(outputFile, { encoding: 'binary' });
       } catch (error) {
         if (error instanceof Error) {
-          throw new Error('Brepia cannot read created file: ' + error.message);
+          throw new Error('Brepia cannot read created file: ' + error.message, { cause: error });
         } else {
-          throw new Error('Brepia cannot read created file');
+          throw new Error('Brepia cannot read created file', { cause: error });
         }
       }
 

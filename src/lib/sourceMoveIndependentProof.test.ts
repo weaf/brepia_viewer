@@ -105,7 +105,7 @@ describe("Source Move independent top-level proof",()=>{
   it("rejects a selected shell deformed within the SAME bounding box",async()=>{
     const wrong=remeshedMoved();
     wrong.vertices[wrong.vertices.length-1][2]+=3;
-    const compile=vi.fn(async()=>tetra(-40));
+    const compile=vi.fn(async(_src:string)=>tetra(-40));
     const reasons:string[]=[];
     expect(await verifyIndependentSourceMove({
       source,modified,candidate,baseline:original,moved:wrong,
@@ -216,7 +216,7 @@ describe("Source Move independent top-level proof",()=>{
     const chosen=candidateFor(nestedSource,"head");
     expect(isIndependentNestedModuleCall(nestedSource,chosen)).toBe(true);
     const rewritten=writeSourceMoveTranslation(nestedSource,chosen,delta);
-    const compile=vi.fn(async()=>tetra(-40));
+    const compile=vi.fn(async(_src:string)=>tetra(-40));
     expect(await verifyIndependentSourceMove({
       source:nestedSource,modified:rewritten,candidate:chosen,
       baseline:original,moved,targetPart:1,delta,compile,

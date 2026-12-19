@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {correspondingPhysicalOff,physicalSourceMesh,sixDigitCoordinate} from './precisionTransport';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {gradientPartCatalog} from './perPart';
 function stl(vertices:number[][],faces:number[][]){return ['solid OpenSCAD_Model',...faces.flatMap(f=>['facet normal 0 0 1','outer loop',...f.map(i=>'vertex '+vertices[i].join(' ')),'endloop','endfacet']),'endsolid OpenSCAD_Model'].join('\n');}
 const vertices=[[123456.5,0,-0],[0,1e-8,0],[0,0,2.345678901234567]],faces=[[0,1,2]];

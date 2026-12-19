@@ -5,7 +5,7 @@ import {assignPhysicalDither,type DitherOptions} from './physicalDither';
 import {assignPhysicalLinear3d,closedSurface} from './physicalLinear3d';
 import {assertEmbeddedSurface} from './surfaceIntersections';
 import {clipScalar} from './gradientScalarPrototype';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 type V=[number,number,number];
 const options=():DitherOptions=>({filaments:[{id:'f1',color:'#ff0000'},{id:'f2',color:'#0000ff'}],stops:[{position:0,filamentId:'f1'},{position:1,filamentId:'f2'}],steps:2,kind:'linear',pattern:'dither',ditherPitch:1.68,mode:'smooth',axis:[1,0,0],centerOffset:[0,0,0],reverse:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}});
 const cube=()=>correspondingPhysicalOff(fixture.cube.off,fixture.cube.stl);
