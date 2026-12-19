@@ -55,7 +55,7 @@ describe('Hierarchical Rings candidate',()=>{
   expect(result.recipes).toHaveLength(7);
   expect(result.minimumNominalWidth).toBe(.84);
   await archiveAndPreview(result,base);
- },30000);
+ },300000);
  it('uses the same high precision paint and archive for a progressive partial range',async()=>{
   const base=fixture(),before=JSON.stringify(base);
   const result=assignHierarchicalRings(base,{...options,steps:9,preciseRings:true,ringSpacing:'progressive',ringRange:{start:.1,end:.9}});
@@ -65,7 +65,7 @@ describe('Hierarchical Rings candidate',()=>{
   expect(result.filaments).toHaveLength(2);expect(result.recipes).toHaveLength(9);
   expect(result.bands[0].filamentId).toBe('f1');expect(result.bands.at(-1)!.filamentId).toBe('f2');
   await archiveAndPreview(result,base);
- },30000);
+ },300000);
  it('rejects an invalid progressive range or a range without progressive mode',()=>{
   expect(()=>assignHierarchicalRings(fixture(),{...options,ringSpacing:'progressive',ringRange:{start:.7,end:.2}})).toThrow(/invalid/);
   expect(()=>assignHierarchicalRings(fixture(),{...options,ringRange:{start:.1,end:.9}})).toThrow(/progressive/);

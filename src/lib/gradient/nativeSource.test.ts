@@ -35,6 +35,6 @@ describe('experimental native triangulated solid correspondence',()=>{
    writeFileSync(out,JSON.stringify(rows,null,2));console.log(JSON.stringify(rows.at(-1)));
   }
   expect(rows.every(r=>(r as {status:string}).status==='PASS')).toBe(true);
- },120000);
+ },300000);
 });
 

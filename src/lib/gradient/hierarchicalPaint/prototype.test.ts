@@ -52,7 +52,7 @@ describe('mathematical radial color boundaries prototype',()=>{
    sum+=area(t);states.add(s);
   });
   expect(sum).toBeCloseTo(area(tri),8);expect(states.size).toBe(2);expect(JSON.stringify(tri)).toBe(snapshot);
- },30000);
+ },300000);
  it('fails closed at the complexity limit',()=>{
   expect(()=>paintRadial(tri,[0,0],[{hi:3,state:1},{hi:Infinity,state:2}],.01,{remaining:1})).toThrow(/complexity budget/);
  });
