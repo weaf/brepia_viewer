@@ -811,7 +811,7 @@ export function ThreeScene({
       </div>
       </div>
        {visualEditAllowed && visualMoving && isMobile && (
-         <div className="relative z-10 flex w-full shrink-0 flex-col border-t border-white/15 bg-adam-background-1/95 px-2 py-1 text-xs text-adam-text-primary"
+         <div className="relative z-30 flex w-full shrink-0 flex-col border-t border-white/15 bg-adam-background-1/95 px-2 py-1 text-xs text-adam-text-primary"
             data-testid="visual-move-mobile-controls">
             {partModelElement && (
               <div className="flex h-10 min-w-0 items-center gap-1"

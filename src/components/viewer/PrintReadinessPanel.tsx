@@ -11,9 +11,9 @@ export function PrintReadinessPanel({ readiness }: { readiness: PrintReadiness }
     <section
       data-testid="print-readiness"
       aria-label="Print readiness"
-      className="z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 px-3 py-2 text-xs text-adam-text-primary"
+      className="z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 px-3 py-1.5 text-xs text-adam-text-primary"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div className="flex items-center gap-x-4 overflow-x-auto whitespace-nowrap">
         <span className="font-medium">Print readiness</span>
         <span>
           {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm
@@ -30,7 +30,7 @@ export function PrintReadinessPanel({ readiness }: { readiness: PrintReadiness }
         </span>
       </div>
       {readiness.warnings.length > 0 && (
-        <ul className="mt-1 space-y-0.5 text-amber-300" role="alert">
+        <ul className="mt-0.5 flex gap-x-4 overflow-x-auto whitespace-nowrap text-amber-300" role="alert">
           {readiness.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
