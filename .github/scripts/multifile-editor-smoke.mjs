@@ -154,6 +154,19 @@ async function deviceCheck(device) {
     const textbox = () => dialog.getByRole('textbox', { name: /OpenSCAD source for/i });
     const more = toolbar.getByRole('button', { name: 'More editor tools' });
     const save = toolbar.getByRole('button', { name: 'Save', exact: true });
+    // Switching files updates the editor asynchronously; poll until the
+    // expected draft is visible instead of reading immediately after
+    // selectOption (intermittent failure on slow runners).
+    const expectEditorText = async (needle) => {
+      const deadline = Date.now() + 15000;
+      for (;;) {
+        if ((await read(textbox())).includes(needle)) return;
+        if (Date.now() > deadline) {
+          assert.ok(false, 'editor never showed: ' + needle);
+        }
+        await sleep(200);
+      }
+    };
     const discard = toolbar.getByRole('button', { name: 'Discard', exact: true });
 
     await step('upload confirmation does not obscure editor toolbar', async () => {
@@ -239,9 +252,9 @@ async function deviceCheck(device) {
       assert.ok(helperSource.includes('module make_block'));
       await textbox().fill(helperSource + '\n// helper draft only');
       await selector.selectOption('main.scad');
-      assert.ok((await read(textbox())).includes('// main draft only'), 'main draft was lost');
+      await expectEditorText('// main draft only');
       await selector.selectOption('lib/geometry.scad');
-      assert.ok((await read(textbox())).includes('// helper draft only'), 'helper draft was lost');
+      await expectEditorText('// helper draft only');
     });
 
     await step('discard affects only selected file', async () => {
@@ -249,7 +262,7 @@ async function deviceCheck(device) {
       await discard.click();
       assert.equal((await read(textbox())).includes('// helper draft only'), false, 'helper draft not discarded');
       await selector.selectOption('main.scad');
-      assert.ok((await read(textbox())).includes('// main draft only'), 'discard unexpectedly erased main draft');
+      await expectEditorText('// main draft only');
     });
 
     await step('save one file without losing the other draft', async () => {
@@ -260,7 +273,7 @@ async function deviceCheck(device) {
       // alone does not mean onSaveFile has resolved. Wait for the clean state.
       await dialog.getByText('Saved', { exact: true }).waitFor({ state: 'visible', timeout: 25000 });
       await selector.selectOption('main.scad');
-      assert.ok((await read(textbox())).includes('// main draft only'));
+      await expectEditorText('// main draft only');
       await textbox().fill((await read(textbox())) + '\n// main saved');
       await save.click();
       await dialog.waitFor({ state: 'hidden', timeout: 35000 });
