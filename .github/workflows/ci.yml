@@ -44,14 +44,13 @@ jobs:
       # timeouts on a single runner (slow gradient proof tests), so coverage
       # runs sharded and the blob reports are merged in the coverage job.
       - name: Test coverage shard ${{ matrix.shard }}/8
-        run: bash .github/scripts/run-annotated.sh "coverage shard ${{ matrix.shard }}" -- npx vitest run --coverage --testTimeout=180000 --hookTimeout=180000 --shard=${{ matrix.shard }}/8 --reporter=blob --reporter=default
+        run: bash .github/scripts/run-annotated.sh "coverage shard ${{ matrix.shard }}" -- npx vitest run --coverage --testTimeout=180000 --hookTimeout=180000 --shard=${{ matrix.shard }}/8 --coverage.reporter=json --coverage.reporter=json-summary --reporter=default
       - name: Upload blob report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-blob-${{ matrix.shard }}
-          path: .vitest-reports/
-          include-hidden-files: true
+          name: coverage-shard-${{ matrix.shard }}
+          path: coverage/coverage-final.json
           if-no-files-found: ignore
 
   coverage:
@@ -69,19 +68,14 @@ jobs:
       - name: Download blob reports
         uses: actions/download-artifact@v4
         with:
-          pattern: coverage-blob-*
-          path: .vitest-reports
-          merge-multiple: true
+          pattern: coverage-shard-*
+          path: coverage-shards
+      # vitest --merge-reports loads the Vite/Nitro config and crashed in CI,
+      # so shard coverage-final.json files are merged with istanbul instead.
       - name: Merge coverage reports and enforce thresholds
-        run: bash .github/scripts/run-annotated.sh "coverage merge" -- npx vitest run --merge-reports --coverage
-      - name: Report coverage totals
-        if: always()
         run: |
-          if [ -f coverage/coverage-summary.json ]; then
-            totals="$(node -e "const t=require('./coverage/coverage-summary.json').total; console.log(['lines','statements','functions','branches'].map(k=>k+'='+t[k].pct+'% ('+t[k].covered+'/'+t[k].total+')').join(' '))")"
-            echo "::notice title=Coverage totals::${totals}"
-            echo "### Coverage totals" >> "$GITHUB_STEP_SUMMARY"
-            echo "$totals" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning title=Coverage totals::coverage/coverage-summary.json missing"
-          fi
+          bash .github/scripts/run-annotated.sh "coverage merge" -- node scripts/merge-coverage.mjs coverage-shards | tee merge-output.txt
+          totals="$(grep -E '^(lines|statements|functions|branches)=' merge-output.txt | tr '\n' ' ')"
+          echo "::notice title=Coverage totals::${totals}"
+          echo "### Coverage totals" >> "$GITHUB_STEP_SUMMARY"
+          echo "$totals" >> "$GITHUB_STEP_SUMMARY"
