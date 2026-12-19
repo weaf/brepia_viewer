@@ -32,7 +32,7 @@ jobs:
         env:
           SOURCE_MOVE_CHAIN_BROWSER_FIXTURE: "1"
       - name: Verify real chain index-specific source save, reload and SCAD export in Chrome mobile
-        run: node .github/scripts/source-move-chain-browser.mjs
+        run: bash .github/scripts/run-annotated.sh "chain-chrome acceptance" -- node .github/scripts/source-move-chain-browser.mjs
         env:
           SOURCE_MOVE_CHAIN_FILE: .output/source-move-chain-fixture.scad
       - name: Retain real chain Chrome screenshots

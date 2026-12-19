@@ -44,11 +44,11 @@ jobs:
       - name: Build canonical static Viewer
         run: STATIC_VIEWER=1 VITE_STATIC_VIEWER=1 npm run build
       - name: Verify real Box move, SCAD update and persistence in mobile Chrome
-        run: node .github/scripts/source-move-box-browser.mjs
+        run: bash .github/scripts/run-annotated.sh "native-box browser" -- node .github/scripts/source-move-box-browser.mjs
         env:
           SOURCE_MOVE_BOX_FILE: ${{ runner.temp }}/box.scad
       - name: Verify real Box save and reload in desktop Chrome
-        run: node .github/scripts/source-move-box-browser.mjs
+        run: bash .github/scripts/run-annotated.sh "native-box browser" -- node .github/scripts/source-move-box-browser.mjs
         env:
           SOURCE_MOVE_BOX_FILE: ${{ runner.temp }}/box.scad
           SOURCE_MOVE_BROWSER_DEVICE: desktop

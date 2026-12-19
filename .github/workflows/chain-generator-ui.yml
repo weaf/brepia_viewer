@@ -33,7 +33,7 @@ jobs:
       - name: Build canonical static Viewer
         run: STATIC_VIEWER=1 VITE_STATIC_VIEWER=1 npm run build
       - name: Exercise chain editor, JSON, SCAD and preview on desktop and mobile
-        run: node .github/scripts/chain-generator-smoke.mjs
+        run: bash .github/scripts/run-annotated.sh "chain-ui smoke" -- node .github/scripts/chain-generator-smoke.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:
