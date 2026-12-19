@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "path";
 import http from "node:http";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import type { Plugin } from "vite";
 
 // The Nitro server always runs at /. Static builds support both the GitHub project URL
@@ -189,6 +189,9 @@ export default defineConfig({
     allowedHosts: ["alpine.0r4cl3.se", "db.noty.se"],
   },
   test: {
+    // Playwright specs under tests/e2e run via `npm run test:e2e`, not Vitest;
+    // without this Vitest collects them and crashes on Playwright's test().
+    exclude: [...configDefaults.exclude, "tests/e2e/**"],
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "json-summary"],
