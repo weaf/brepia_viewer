@@ -208,9 +208,10 @@ export function LocalOpenScadPreview({
   useEffect(() => {
     setStlTimings(null);
     if (!(output instanceof Blob)) {
-      mountedGeometryRef.current?.dispose();
-      mountedGeometryRef.current = null;
-      setGeometry(null);
+      // Keep the last successful preview on screen when a recompile fails
+      // or times out; the error banner explains it and export stays
+      // unavailable because output itself is undefined. Switching models
+      // remounts this component, so nothing stale crosses models.
       return;
     }
     let cancelled = false;
@@ -315,16 +316,8 @@ export function LocalOpenScadPreview({
   useEffect(() => {
     setMeshTimings(null);
     if (!(offOutput instanceof Blob)) {
-      if (mountedGroupRef.current) disposeColoredGroup(mountedGroupRef.current);
-      mountedGroupRef.current = null;
-      setColoredGroup(null);
-      if (mountedPartsRef.current) disposePreviewParts(mountedPartsRef.current);
-      mountedPartsRef.current = null;
-      setPartGroup(null);
-      setPartStatus(null);
-      setFeatureEdges([]);
-      setOffInspection(null);
-      setPrintReadiness(null);
+      // Same keep-last-preview policy as the STL path above: a failed
+      // recompile must not blank the viewer.
       return;
     }
     let cancelled = false;
@@ -665,6 +658,24 @@ export function LocalOpenScadPreview({
           meshTimings={meshTimings}
           stlTimings={stlTimings}
         />
+      )}
+      {!isCompiling && (failure || isPreviewCancelled) && (geometry || coloredGroup) && (
+        <div role="alert" className="absolute inset-x-3 top-14 z-30 flex items-center gap-3 rounded-md border border-amber-400/40 bg-amber-950/90 px-3 py-2 text-xs text-amber-100">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold">{isPreviewCancelled ? "Preview cancelled" : failure?.title}</span>{" "}
+            Showing the last successful preview. {isPreviewCancelled ? "" : failure?.message}
+          </p>
+          {(isPreviewCancelled || failure?.canRetry) && (
+            <button
+              type="button"
+              className="shrink-0 rounded-md border border-amber-300/40 px-3 py-1.5 font-medium"
+              onClick={() => void compileProject(project, { includeColorData: experimentalFastPreview ? false : undefined })}
+            >
+              Retry preview
+            </button>
+          )}
+        </div>
       )}
       {isCompiling && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/45 p-4 backdrop-blur-sm">
