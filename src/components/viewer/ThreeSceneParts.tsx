@@ -88,11 +88,13 @@ export function MobileMoveTouchTarget({
     const parentMinScale = Math.max(0.001, Math.min(
       Math.abs(parentScale.x), Math.abs(parentScale.y), Math.abs(parentScale.z),
     ));
-    // A bounded world-space radius prevents an offscreen zoom level from
-    // making an invisible handle cover the entire model.
+    // The 22px screen-space minimum must hold even when the visible ball
+    // is only a few pixels wide (small mobile canvas / zoomed out), so it
+    // is not capped relative to visibleRadius. The target stays bounded
+    // on screen by construction: 44px across at any zoom level.
     const radius = Math.max(
       visibleRadius * 1.15,
-      Math.min(visibleRadius * 4, (22 * worldPerPixel) / parentMinScale),
+      (22 * worldPerPixel) / parentMinScale,
     );
     mesh.scale.setScalar(radius);
   });
