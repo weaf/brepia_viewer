@@ -19,6 +19,7 @@ import {
 } from "@shared/openScadProjectReferences";
 import { OPENSCAD_MAX_SOURCE_BYTES } from "@/lib/openScadLimits";
 import { createUuid } from "@/lib/uuid";
+import { requestPersistentStorage } from "@/lib/storageStatus";
 import { captureCustomizerValues, parseOpenScadPresetJson, type SavedVariants } from "@/lib/openScadPresets";
 import { chooseSiblingCustomizerJson } from "@/lib/githubCustomizerJson";
 import type { ScadFolderAssetInput } from "@/lib/scadImport";
@@ -292,6 +293,8 @@ async function clearLocalModelStores(): Promise<void> {
 
 export async function saveLocalModel(record: LocalModelRecord): Promise<void> {
   await withStore(MODEL_STORE, "readwrite", (store) => store.put(record));
+  // The user's own projects should survive browser storage eviction.
+  if (record.origin === "upload") void requestPersistentStorage();
 }
 
 /** Add all restored projects atomically, never replace an existing ID. */

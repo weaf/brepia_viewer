@@ -3,15 +3,22 @@ import { prepareOffParts } from '../utils/preparedOffParts';
 import { inspectParsedColoredOff } from '../utils/offColorInspector';
 import { extractFeatureEdgeTopology } from '../lib/featureEdgeTopology';
 import { prepareColoredOffMesh, transferableOffMeshBuffers } from '../utils/preparedOffMesh';
+import { assessPrintReadiness } from '../lib/printReadiness';
 
+type WorkerScope = {
+  onmessage: ((event: MessageEvent<{ text: string; prepareBuffers?: boolean; prepareParts?: boolean }>) => void) | null;
+  postMessage: (message: unknown, transfer?: Transferable[]) => void;
+};
+const workerSelf = self as unknown as WorkerScope;
 // Experimental OFF analysis stays isolated from main-thread Three.js objects.
 // Old responses are still supported for worker regression tests and fallback.
-self.onmessage = (event: MessageEvent<{ text: string; prepareBuffers?: boolean; prepareParts?: boolean }>) => {
+workerSelf.onmessage = (event: MessageEvent<{ text: string; prepareBuffers?: boolean; prepareParts?: boolean }>) => {
   try {
     const start = performance.now();
     const parsed = parseColoredOff(event.data.text);
     const parsedAt = performance.now();
     const inspection = inspectParsedColoredOff(parsed);
+    const readiness = assessPrintReadiness(parsed);
     const edges = parsed.faces.length <= 40_000
       ? extractFeatureEdgeTopology(parsed).edges
       : [];
@@ -21,12 +28,13 @@ self.onmessage = (event: MessageEvent<{ text: string; prepareBuffers?: boolean; 
       const prepared = prepareColoredOffMesh(parsed);
       const partAnalysis = event.data.prepareParts ? prepareOffParts(parsed) : null;
       const preparedAt = performance.now();
-      self.postMessage(
+      workerSelf.postMessage(
         {
           ok: true,
           prepared,
           partAnalysis,
           inspection,
+          readiness,
           edges,
           timings: {
             parseMs: parsedAt - start,
@@ -43,9 +51,9 @@ self.onmessage = (event: MessageEvent<{ text: string; prepareBuffers?: boolean; 
       return;
     }
 
-    self.postMessage({ ok: true, parsed, inspection, edges });
+    workerSelf.postMessage({ ok: true, parsed, inspection, readiness, edges });
   } catch (error) {
-    self.postMessage({
+    workerSelf.postMessage({
       ok: false,
       error: error instanceof Error ? error.message : String(error),
     });
