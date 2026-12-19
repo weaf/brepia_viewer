@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import type {PhysicalRingsOptions} from './physicalRings';
 import {closedSurface,recheckSurface,assertEmbeddedParts} from './physicalLinear3d';
 import {pinchedEdges,splitTouchingSheets} from './manifoldSplit';

@@ -23,7 +23,7 @@ vi.mock('@/lib/gradient/physicalPreview',()=>({buildPhysicalPreview:vi.fn(()=>{c
 vi.mock('@/lib/gradient/smoothPreview',()=>({buildSmoothPreview:vi.fn(()=>{const g=new Group();g.add(new Group());return g;})}));
 vi.mock('@/utils/coloredOffMesh',()=>({disposeColoredGroup:vi.fn(),buildColoredGroupFromOff:vi.fn()}));
 type Node=ReactElement<{children?:unknown;onClick:()=>void;onBlur:()=>void;onChange:(e:{target:{value:string}})=>void;onToggle:(e:{currentTarget:{open:boolean}})=>void;[key:string]:unknown}>;
-function nodes(value:unknown):Node[]{if(Array.isArray(value))return value.flatMap(nodes);if(!value||typeof value!=='object'||!('props' in value))return [];const n=value as Node;return [n,...nodes(n.props.children)];}
+function nodes(value:unknown):Node[]{if(Array.isArray(value))return value.flatMap(nodes);if(!value||typeof value!=='object'||!('props' in value))return [];const n=value as Node;if(typeof n.type==='function')return nodes((n.type as (props:unknown)=>unknown)(n.props));return [n,...nodes(n.props.children)];}
 describe('GradientPanel Radial recovery and picker ownership',()=>{
  let pickedPoints:[number,number,number][]|null=null;
  const preview=vi.fn();
@@ -32,14 +32,19 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
  let source=new Blob();
  let active=false;
  let modelId:string|undefined;
- let shared:((state:import('@/lib/gradient/gradientDownload').GradientThreeMfExport|null)=>void)|undefined;
+ let shared:ReturnType<typeof vi.fn<(state:import('@/lib/gradient/gradientDownload').GradientThreeMfExport|null)=>void>>;
  const workers:{onmessage:((e:{data:unknown})=>void)|null;messages:Record<string,unknown>[];terminate:()=>void}[]=[];
  let tree:Node[]=[];
  function render(){hooks.index=0;hooks.effects=[];tree=nodes(GradientPanel({modelId,active,source,physicalStl,title:'cube',onPreview:preview,onThreeMfExportChange:shared,pickedPoints,onStartPick:start,onCancelPick:cancel}));for(const effect of hooks.effects)effect();}
  const get=(label:string)=>{const n=tree.find(n=>n.props['aria-label']===label);expect(n,label).toBeDefined();return n!;};
  const change=(label:string,value:string)=>{get(label).props.onChange({target:{value}});render();};
  const button=(name:string)=>tree.find(n=>n.type==='button'&&n.props.children===name)!;
- beforeEach(()=>{vi.useFakeTimers();workers.length=0;active=false;modelId=undefined;shared=undefined;physicalStl=undefined;source=new Blob();vi.stubGlobal('Worker',class {onmessage=null;onerror=null;messages:Record<string,unknown>[]=[];constructor(){workers.push(this);}postMessage(m:Record<string,unknown>){this.messages.push(m);}terminate=vi.fn();});hooks.values=[];hooks.deps=[];hooks.cleanups=[];pickedPoints=null;cancel.mockClear();start.mockClear();preview.mockClear();render();expect(get('Gradient preview').props.value).toBe('physical');change('Gradient preview','ideal');});
+ const exportState=()=>shared.mock.calls.at(-1)?.[0];
+ const exportReady=()=>exportState()?.available??false;
+ // The export menu is the only 3MF route: tests trigger preparation through
+ // the shared export state, exactly like the toolbar does.
+ const prepareExport=()=>{void exportState()?.getArchive().catch(()=>{});render();};
+ beforeEach(()=>{vi.useFakeTimers();workers.length=0;active=false;modelId=undefined;shared=vi.fn();physicalStl=undefined;source=new Blob();vi.stubGlobal('Worker',class {onmessage=null;onerror=null;messages:Record<string,unknown>[]=[];constructor(){workers.push(this);}postMessage(m:Record<string,unknown>){this.messages.push(m);}terminate=vi.fn();});hooks.values=[];hooks.deps=[];hooks.cleanups=[];pickedPoints=null;cancel.mockClear();start.mockClear();preview.mockClear();render();expect(get('Gradient preview').props.value).toBe('physical');change('Gradient preview','ideal');});
  afterEach(()=>{for(const clean of hooks.cleanups)clean?.();vi.clearAllTimers();vi.useRealTimers();vi.restoreAllMocks();});
  const mountModel=(id:string,visible:boolean)=>{for(const clean of hooks.cleanups)clean?.();hooks.values=[];hooks.deps=[];hooks.cleanups=[];workers.length=0;modelId=id;active=visible;render();};
  const savedRecord=()=>{const sourceKey='a'.repeat(64);return {version:2,modelId:'model-a',sourceKey,configs:{whole:{...initialConfig,pattern:'rings',count:13}},filaments:defaultFilaments,assigned:[],unassigned:{},scope:'whole',selectedPart:sourceKey+':0',previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}};};
@@ -59,7 +64,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   change('Ring precision','high');vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)?.options).toMatchObject({preciseRings:true,pattern:'rings'});
   change('Physical pattern','dither');vi.advanceTimersByTime(125);expect(tree.some(n=>n.props['aria-label']==='Ring precision')).toBe(false);expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
   change('Physical pattern','rings');vi.advanceTimersByTime(125);expect(get('Ring precision').props.value).toBe('high');expect(latestExport().messages.at(-1)?.options).toMatchObject({preciseRings:true});
-  change('Gradient preview','ideal');button('Prepare physical 3MF').props.onClick();render();expect(latestExport().messages.at(-1)?.options).toMatchObject({preciseRings:true});
+  change('Gradient preview','ideal');prepareExport();expect(latestExport().messages.at(-1)?.options).toMatchObject({preciseRings:true});
   change('Ring precision','standard');change('Gradient preview','physical');vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
  });
  it('selects progressive Rings atomically, wires range, and keeps legacy routes available',()=>{
@@ -74,8 +79,8 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(latestExport().messages.at(-1)).toMatchObject({options:{reverse:true,ringRange:{start:.2,end:.8}}});
   change('Gradient start','100');expect(Number(get('Gradient start').props.value)).toBeLessThan(Number(get('Gradient end').props.value));
   change('Gradient start','20');change('Gradient preview','ideal');vi.advanceTimersByTime(125);
-  expect(latestPreview().messages.at(-1)).toMatchObject({ringRange:{start:.2,end:.8},reverse:true,kind:'radial',exportFile:false});
-  button('Prepare physical 3MF').props.onClick();render();expect(latestExport().messages.at(-1)).toMatchObject({options:{ringRange:{start:.2,end:.8},ringSpacing:'progressive'}});
+  expect(latestPreview().messages.at(-1)).toMatchObject({ringRange:{start:.2,end:.8},reverse:true,kind:'radial'});
+  prepareExport();expect(latestExport().messages.at(-1)).toMatchObject({options:{ringRange:{start:.2,end:.8},ringSpacing:'progressive'}});
   change('Ring precision','standard');change('Gradient preview','physical');vi.advanceTimersByTime(125);
   expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('ringSpacing');expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('ringRange');expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
   expect(tree.some(n=>n.props['aria-label']==='Gradient start')).toBe(false);
@@ -99,7 +104,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(latestExport().messages.at(-1)).toMatchObject({options:{ringSpacing:'progressive',ringRange:{start:.15,end:.9}}});
   button('Restore original').props.onClick();render();expect(saveModelGradientSettings).toHaveBeenLastCalledWith('model-a',expect.objectContaining({enabled:false,configs:expect.objectContaining({whole:expect.objectContaining({ringRange:{start:.15,end:.9}})})}));
   button('Apply gradient').props.onClick();render();change('Radial distance','spherical');vi.advanceTimersByTime(125);
-  expect(tree.some(n=>n.props['data-testid']==='radial-pattern-recovery')).toBe(true);expect(button('Prepare physical 3MF').props.disabled).toBe(true);
+  expect(tree.some(n=>n.props['data-testid']==='radial-pattern-recovery')).toBe(true);expect(exportReady()).toBe(false);
   get('Rings pattern').props.onClick();render();vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)).toMatchObject({options:{ringSpacing:'progressive',ringRange:{start:.15,end:.9},radialMetric:undefined}});
  });
  it('shares thickness and Fade between the main pattern tiles and disables manual steps',()=>{
@@ -161,7 +166,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
    const requestCount=()=>workers.flatMap(w=>w.messages).filter(m=>m.options).length;
    const before=requestCount();
    change('Gradient steps','');expect(get('Gradient steps').props.value).toBe('');vi.advanceTimersByTime(150);expect(requestCount()).toBe(before);
-   expect(button('Prepare physical 3MF').props.disabled).toBe(true);expect(button('Export mix recipes JSON').props.disabled).toBe(true);
+   expect(exportReady()).toBe(false);expect(button('Export mix recipes JSON').props.disabled).toBe(true);
    change('Gradient steps','1');expect(get('Gradient steps').props.value).toBe('1');vi.advanceTimersByTime(150);expect(requestCount()).toBe(before);
    change('Gradient steps','15');expect(get('Gradient steps').props.value).toBe(15);vi.advanceTimersByTime(150);
    expect(latestExport().messages.at(-1)).toMatchObject({options:{steps:15,kind:'radial',pattern:'rings'}});
@@ -187,22 +192,22 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.options)).toHaveLength(0);
   active=true;render();render();vi.advanceTimersByTime(150);
   expect(workers.flatMap(w=>w.messages).filter(m=>m.options)).toHaveLength(1);
-  expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);
-  expect(button('Download target-color 3MF')).toBeUndefined();expect(button('Prepare physical 3MF').props.disabled).toBe(true);
+  expect(workers.flatMap(w=>w.messages).some(m=>'exportFile' in m)).toBe(false);
+  expect(button('Download target-color 3MF')).toBeUndefined();expect(exportReady()).toBe(false);
  });
  it('waits for versioned hydration, retains Restore and does not start an ideal worker on explicit re-entry',async()=>{
   let resolve!:(raw:unknown)=>void;vi.mocked(getModelGradientSettings).mockReturnValue(new Promise(r=>resolve=r));
-  mountModel('model-a',true);render();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(0);
+  mountModel('model-a',true);render();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.kind!==undefined)).toHaveLength(0);
   resolve(savedRecord());await Promise.resolve();render();render();
   const sourceKey='a'.repeat(64);workers.find(w=>w.messages.some(m=>m.catalogOnly))!.onmessage!({data:{catalog:{sourceKey,parts:[{id:sourceKey+':0',originalColors:['uncolored']}]}}});render();render();render();
-  expect(get('Gradient steps').props.value).toBe(13);expect(get('Physical pattern').props.value).toBe('rings');expect(get('Gradient preview').props.value).toBe('ideal');expect(button('Apply gradient')).toBeDefined();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(0);
-  button('Apply gradient').props.onClick();render();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(1);
+  expect(get('Gradient steps').props.value).toBe(13);expect(get('Physical pattern').props.value).toBe('rings');expect(get('Gradient preview').props.value).toBe('ideal');expect(button('Apply gradient')).toBeDefined();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.kind!==undefined)).toHaveLength(0);
+  button('Apply gradient').props.onClick();render();vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.kind!==undefined)).toHaveLength(1);
   expect(saveModelGradientSettings).toHaveBeenCalledWith('model-a',expect.objectContaining({enabled:true}));
-  expect(button('Prepare physical 3MF').props.disabled).toBe(true);const before=workers.length;
-  button('Prepare physical 3MF').props.onClick();render();expect(workers.length).toBe(before);
+  expect(exportReady()).toBe(false);const before=workers.length;
+  prepareExport();expect(workers.length).toBe(before);
   expect(get('Gradient type').props.value).toBe('linear');expect(get('Physical pattern').props.value).toBe('rings');
-  change('Gradient type','radial');expect(button('Prepare physical 3MF').props.disabled).toBe(false);
-  button('Prepare physical 3MF').props.onClick();render();expect(workers.at(-1)!.messages.at(-1)).toEqual(expect.objectContaining({source,options:expect.objectContaining({steps:13,kind:'radial',pattern:'rings',filaments:defaultFilaments})}));expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);
+  change('Gradient type','radial');expect(exportReady()).toBe(true);
+  prepareExport();expect(workers.at(-1)!.messages.at(-1)).toEqual(expect.objectContaining({source,options:expect.objectContaining({steps:13,kind:'radial',pattern:'rings',filaments:defaultFilaments})}));expect(workers.flatMap(w=>w.messages).some(m=>'exportFile' in m)).toBe(false);
  });
  it('ignores a model storage read after unmount rather than attaching it to another model',async()=>{
   let resolve!:(raw:unknown)=>void;vi.mocked(getModelGradientSettings).mockReturnValue(new Promise(r=>resolve=r));mountModel('model-a',false);for(const clean of hooks.cleanups)clean?.();const before=JSON.stringify(hooks.values);resolve(savedRecord());await Promise.resolve();expect(JSON.stringify(hooks.values)).toBe(before);
@@ -211,10 +216,10 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   vi.mocked(getModelGradientSettings).mockResolvedValue({...savedRecord(),enabled:true});
   mountModel('model-a',false);await Promise.resolve();render();render();
   workers.find(w=>w.messages.some(m=>m.catalogOnly))!.onmessage!({data:{error:'catalog unavailable'}});render();render();
-  vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(0);
+  vi.advanceTimersByTime(150);expect(workers.flatMap(w=>w.messages).filter(m=>m.kind!==undefined)).toHaveLength(0);
   expect(tree.find(n=>n.type==='fieldset')?.props.disabled).toBe(false);expect(get('Gradient steps').props.value).toBe(13);
   active=true;render();render();vi.advanceTimersByTime(150);
-  expect(workers.flatMap(w=>w.messages).filter(m=>m.exportFile===false)).toHaveLength(1);
+  expect(workers.flatMap(w=>w.messages).filter(m=>m.kind!==undefined)).toHaveLength(1);
  });
  it.each(['spherical','cylindrical'])('retains %s and exposes recovery after selecting physical Rings',metric=>{
   change('Gradient type','radial');change('Radial distance',metric);change('Gradient preview','physical');change('Physical pattern','rings');
@@ -268,36 +273,36 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(old.terminate).toHaveBeenCalled();expect(workers.length).toBe(before);expect(preview).toHaveBeenLastCalledWith(null);
   expect(get('Physical pattern').props.value).toBe('lines');expect(get('Gradient type').props.value).toBe('radial');
   expect(nodes(get('Physical pattern').props.children).find(n=>n.props.value==='lines')?.props.disabled).toBe(true);
-  expect(button('Prepare physical 3MF').props.disabled).toBe(true);
+  expect(exportReady()).toBe(false);
   expect(tree.some(n=>n.props.children==='Computing physical assignment…')).toBe(false);
   button('Use Rings').props.onClick();render();vi.advanceTimersByTime(125);
   expect(latestExport().messages.at(-1)).toMatchObject({options:{kind:'radial',pattern:'rings',steps:8,filaments:defaultFilaments}});
  });
  it('blocks incompatible physical export in Ideal while retaining the reference preview',()=>{
   open();change('Gradient type','radial');change('Physical pattern','rings');change('Gradient transition','step');vi.advanceTimersByTime(125);
-  expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===false&&m.kind==='radial')).toBe(true);
-  expect(button('Prepare physical 3MF').props.disabled).toBe(true);
-  button('Use Smooth').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);
-  change('Gradient type','circular');expect(button('Prepare physical 3MF').props.disabled).toBe(true);
+  expect(workers.flatMap(w=>w.messages).some(m=>m.kind!==undefined&&m.kind==='radial')).toBe(true);
+  expect(exportReady()).toBe(false);
+  button('Use Smooth').props.onClick();render();expect(exportReady()).toBe(true);
+  change('Gradient type','circular');expect(exportReady()).toBe(false);
   expect(nodes(get('Physical pattern').props.children).filter(n=>n.type==='option'&&n.props.disabled).map(n=>n.props.value)).toEqual(['rings','lines']);
-  button('Use Spatial Dither').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);expect(get('Gradient type').props.value).toBe('circular');
+  button('Use Spatial Dither').props.onClick();render();expect(exportReady()).toBe(true);expect(get('Gradient type').props.value).toBe('circular');
  });
  it('preflights Stepped Bands direction and palette without changing either',()=>{
   open();change('Physical pattern','lines');change('Gradient transition','step');change('Direction Y','1');
-  expect(button('Prepare physical 3MF').props.disabled).toBe(true);expect(get('Direction Y').props.value).toBe(1);
-  button('Use Smooth').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+  expect(exportReady()).toBe(false);expect(get('Direction Y').props.value).toBe(1);
+  button('Use Smooth').props.onClick();render();expect(exportReady()).toBe(true);
   change('Direction Y','0');change('Gradient transition','step');button('+ Filament').props.onClick();render();
-  expect(button('Prepare physical 3MF').props.disabled).toBe(true);expect(get('Filament 3 color')).toBeDefined();
-  button('Use Spatial Dither').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+  expect(exportReady()).toBe(false);expect(get('Filament 3 color')).toBeDefined();
+  button('Use Spatial Dither').props.onClick();render();expect(exportReady()).toBe(true);
  });
  it('checks assigned parts only and locates an incompatible assignment on another part',()=>{
   loadCatalog();open();change('Gradient scope','part');button('Assign selected gradient').props.onClick();render();
   change('Gradient part','source-one:1');change('Physical pattern','rings');
-  expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+  expect(exportReady()).toBe(true);
   button('Assign selected gradient').props.onClick();render();change('Gradient part','source-one:0');
-  expect(button('Prepare physical 3MF').props.disabled).toBe(true);expect(tree.some(n=>String(n.props.children).startsWith('Part 2: Rings requires Radial'))).toBe(true);
+  expect(exportReady()).toBe(false);expect(tree.some(n=>String(n.props.children).startsWith('Part 2: Rings requires Radial'))).toBe(true);
   button('Select part with issue').props.onClick();render();expect(get('Gradient part').props.value).toBe('source-one:1');expect(get('Physical pattern').props.value).toBe('rings');
-  button('Use Spatial Dither').props.onClick();render();expect(button('Prepare physical 3MF').props.disabled).toBe(false);
+  button('Use Spatial Dither').props.onClick();render();expect(exportReady()).toBe(true);
  });
  it('keeps per-part factors independent and omits the field from a Smooth part request',()=>{
   loadCatalog();open();change('Gradient preview','physical');change('Gradient scope','part');change('Gradient part','source-one:0');change('Physical pattern','lines');change('Gradient transition','step');change('Minimum band factor','1.5');button('Assign selected gradient').props.onClick();render();
@@ -338,8 +343,8 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
 
  it('Whole model keeps the exact accepted ideal and physical request payloads',()=>{
   button('Apply gradient').props.onClick();render();vi.advanceTimersByTime(125);
-  const ideal=workers.flatMap(w=>w.messages).find(m=>m.exportFile===false);
-  expect(ideal).toEqual({source,radialMetric:undefined,axis:[1,0,0],kind:'linear',centerOffset:[0,0,0],rotation:0,reverse:false,stops:[{position:0,color:[1,48/255,80/255,1]},{position:1,color:[48/255,96/255,1,1]}],count:0,mode:'smooth',title:'cube',exportFile:false});
+  const ideal=workers.flatMap(w=>w.messages).find(m=>m.kind!==undefined);
+  expect(ideal).toEqual({source,radialMetric:undefined,axis:[1,0,0],kind:'linear',centerOffset:[0,0,0],rotation:0,reverse:false,stops:[{position:0,color:[1,48/255,80/255,1]},{position:1,color:[48/255,96/255,1,1]}],count:0,mode:'smooth'});
   change('Gradient preview','physical');vi.advanceTimersByTime(125);
   const physical=workers.flatMap(w=>w.messages).find(m=>m.options);
   expect(physical).toEqual({source,title:'cube',general3d:true,ditherCellProbe:true,ditherUnionProbe:true,ditherTopologyProbe:true,options:{filaments:[{id:'f1',color:'#ff3050'},{id:'f2',color:'#3060ff'}],stops:[{position:0,filamentId:'f1'},{position:1,filamentId:'f2'}],steps:8,kind:'linear',pattern:'dither',radialMetric:undefined,axis:[1,0,0],rotation:0,mode:'smooth',centerOffset:[0,0,0],reverse:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2},ditherPitch:1.68}});
@@ -356,7 +361,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(latestExport().messages.at(-1)).not.toHaveProperty('general3d');
  });
  const open=()=>{active=true;render();render();};
- const latestPreview=()=>workers.filter(w=>w.messages.some(m=>m.exportFile===false)).at(-1)!;
+ const latestPreview=()=>workers.filter(w=>w.messages.some(m=>m.kind!==undefined)).at(-1)!;
  const latestExport=()=>workers.filter(w=>w.messages.some(m=>m.options)).at(-1)!;
  const replyPreview=(w=latestPreview())=>{w.onmessage!({data:{mesh:{vertices:[],faces:[]},smooth:{kind:"linear",axis:[1,0,0],span:10,stops:[{position:0,color:[1,0,0,1]},{position:1,color:[0,1,0,1]}]}}});render();};
  const flush=async()=>{await vi.advanceTimersByTimeAsync(0);render();};
@@ -378,7 +383,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   button('Pick direction').props.onClick();render();active=false;render();render();expect(pickedPoints).toBeNull();
  });
  it('starts only after explicit editing intent; restore survives edits and reopen',()=>{
-  vi.advanceTimersByTime(125);expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===false)).toBe(false);
+  vi.advanceTimersByTime(125);expect(workers.flatMap(w=>w.messages).some(m=>m.kind!==undefined)).toBe(false);
   open();vi.advanceTimersByTime(125);replyPreview();expect(preview.mock.calls.at(-1)?.[0]).toBeInstanceOf(Group);
   button('Restore original').props.onClick();render();const before=workers.length;
   change('Direction X','2');open();vi.advanceTimersByTime(125);
@@ -407,26 +412,26 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   vi.advanceTimersByTime(120000);render();
   expect(tree.some(n=>String(n.props.children).includes('Physical preview exceeded 180 seconds'))).toBe(true);
  });
- it('validates export and waits for a fresh download gesture; invalidates ready file on edit',async()=>{
-  open();button('Prepare physical 3MF').props.onClick();render();expect(latestExport().messages.at(-1)).toEqual(expect.objectContaining({source,options:expect.objectContaining({filaments:defaultFilaments,steps:8})}));expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);latestExport().onmessage!({data:{blob:zipBlob()}});await flush();
-  expect(button('Download physical 3MF')).toBeDefined();change('Direction X','4');expect(button('Download physical 3MF')).toBeUndefined();
+ it('validates export for the export menu and invalidates the ready archive on edit',async()=>{
+  open();prepareExport();expect(latestExport().messages.at(-1)).toEqual(expect.objectContaining({source,options:expect.objectContaining({filaments:defaultFilaments,steps:8})}));expect(workers.flatMap(w=>w.messages).some(m=>'exportFile' in m)).toBe(false);latestExport().onmessage!({data:{blob:zipBlob()}});await flush();
+  expect(exportReady()).toBe(true);expect(button('Download physical 3MF')).toBeUndefined();change('Direction X','4');expect(button('Download physical 3MF')).toBeUndefined();
  });
  it.each([{}, {blob:new Blob()}, {blob:new Blob(['not a zip'])}, {error:'export rejected'}, {exportIssue:'Physical export supports at most 16 paint slots'}])('reports unusable export response %j',async data=>{
-  open();button('Prepare physical 3MF').props.onClick();render();latestExport().onmessage!({data});await flush();
+  open();prepareExport();latestExport().onmessage!({data});await flush();
   expect(button('Download physical 3MF')).toBeUndefined();expect(tree.some(n=>n.props.role==='alert')).toBe(true);
  });
  it('cancels stale export, ignores late replies, and handles timeout and worker errors',async()=>{
-  open();button('Prepare physical 3MF').props.onClick();render();const old=latestExport();change('Direction X','4');
+  open();prepareExport();const old=latestExport();change('Direction X','4');
   old.onmessage!({data:{blob:zipBlob()}});await flush();expect(button('Download physical 3MF')).toBeUndefined();expect(old.terminate).toHaveBeenCalled();
-  button('Prepare physical 3MF').props.onClick();render();vi.advanceTimersByTime(60125);render();expect(tree.some(n=>String(n.props.children).includes('export timed out'))).toBe(false);vi.advanceTimersByTime(120000);render();expect(tree.some(n=>String(n.props.children).includes('export timed out'))).toBe(true);
-  button('Prepare physical 3MF').props.onClick();render();(latestExport() as unknown as {onerror:()=>void}).onerror();render();expect(tree.some(n=>String(n.props.children).includes('export worker failed'))).toBe(true);
+  prepareExport();vi.advanceTimersByTime(60125);render();expect(tree.some(n=>String(n.props.children).includes('export timed out'))).toBe(false);vi.advanceTimersByTime(120000);render();expect(tree.some(n=>String(n.props.children).includes('export timed out'))).toBe(true);
+  prepareExport();(latestExport() as unknown as {onerror:()=>void}).onerror();render();expect(tree.some(n=>String(n.props.children).includes('export worker failed'))).toBe(true);
  });
 
- it('cancels an Ideal-reference physical export on Restore and never offers a fallback',async()=>{
-  open();button('Prepare physical 3MF').props.onClick();render();const old=latestExport();
+ it('cancels an Ideal-reference physical export on Restore and never offers a direct download',async()=>{
+  open();prepareExport();const old=latestExport();
   button('Restore original').props.onClick();render();expect(old.terminate).toHaveBeenCalled();
   old.onmessage!({data:{blob:zipBlob()}});await flush();expect(button('Download physical 3MF')).toBeUndefined();
-  expect(workers.flatMap(w=>w.messages).some(m=>m.exportFile===true)).toBe(false);
+  expect(workers.flatMap(w=>w.messages).some(m=>'exportFile' in m)).toBe(false);
  });
  it.each(['rings','lines','dither'])('recipe identities and ratios stay physical when viewing Ideal reference: %s',pattern=>{
   change('Physical pattern',pattern);change('Gradient transition',pattern==='dither'?'step':'smooth');button('Reverse').props.onClick();render();
@@ -460,14 +465,14 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
  it('reports worker startup and postMessage exceptions',()=>{
   open();vi.stubGlobal('Worker',class {constructor(){throw Error('blocked worker');}});change('Direction X','5');render();
   expect(tree.some(n=>n.props.children==='Gradient preview worker could not start.')).toBe(true);
-  button('Prepare physical 3MF').props.onClick();render();expect(tree.some(n=>n.props.children==='Gradient export worker could not start. Try again.')).toBe(true);
-  vi.stubGlobal('Worker',class {postMessage(){throw Error('clone failure');}terminate=vi.fn();});button('Prepare physical 3MF').props.onClick();render();expect(tree.some(n=>n.props.children==='Gradient export request failed. Try again.')).toBe(true);
+  prepareExport();expect(tree.some(n=>n.props.children==='Gradient export worker could not start. Try again.')).toBe(true);
+  vi.stubGlobal('Worker',class {postMessage(){throw Error('clone failure');}terminate=vi.fn();});prepareExport();expect(tree.some(n=>n.props.children==='Gradient export request failed. Try again.')).toBe(true);
  });
 
  it('routes a ready physical archive to the standard export and blocks stale settings',async()=>{
   shared=vi.fn();render();open();change('Gradient preview','physical');vi.advanceTimersByTime(125);
-  const state=()=>vi.mocked(shared!).mock.calls.at(-1)?.[0];
-  expect(state()?.available).toBe(false);expect(button('Prepare physical 3MF')).toBeUndefined();
+  const state=()=>shared.mock.calls.at(-1)?.[0];
+  expect(state()?.available).toBe(false);expect(button('Prepare physical 3MF')).toBeUndefined();expect(button('Download physical 3MF')).toBeUndefined();expect(tree.some(n=>n.props['data-testid']==='gradient-shared-export')).toBe(true);
   const blob=zipBlob();
   latestExport().onmessage!({data:{result:{mesh:{faces:[]},recipes:[],warnings:[],minimumNominalWidth:.42,maxEdge:.1},blob,exportIssue:null}});await flush();
   expect(state()?.available).toBe(true);
@@ -477,7 +482,7 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
  });
  it('uses the same physical worker from Ideal and cancels an in-flight toolbar export',async()=>{
   shared=vi.fn();render();open();
-  const state=()=>vi.mocked(shared!).mock.calls.at(-1)?.[0];
+  const state=()=>shared.mock.calls.at(-1)?.[0];
   const pending=state()!.getArchive();render();const job=latestExport();const blob=zipBlob();
   job.onmessage!({data:{blob}});await flush();expect(await pending).toBe(blob);
   change('Direction X','2');

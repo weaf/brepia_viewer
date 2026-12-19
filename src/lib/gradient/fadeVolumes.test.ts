@@ -9,7 +9,7 @@ import {exportPhysicalVolumeThreeMf} from '../../utils/orcaThreeMfExport';
 import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import type {PhysicalRingsOptions} from './physicalRings';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 const box=(x0:number,x1:number,y0=-10,y1=10):ParsedOff=>{
  const s=new Shape();s.moveTo(x0,y0);s.lineTo(x1,y0);s.lineTo(x1,y1);s.lineTo(x0,y1);s.closePath();
  const g=new ExtrudeGeometry(s,{depth:2,bevelEnabled:false}),p=g.getAttribute('position'),vertices:ParsedOff['vertices']=[],faces:ParsedOff['faces']=[];

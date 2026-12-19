@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {exactPredicateContext, type Point3} from './exactPredicates';
 
 /** No construction of rounded intersection coordinates. A plane crossing uses

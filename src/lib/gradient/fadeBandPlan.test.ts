@@ -6,7 +6,7 @@ import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import {exportPhysicalMeshAsOrcaThreeMf} from '../../utils/orcaThreeMfExport';
 import type {PhysicalRingsOptions} from './physicalRings';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {ExtrudeGeometry,Shape,Mesh} from 'three';
 import {unzipSync} from 'fflate';
 const stops=[{position:0,filamentId:'a'},{position:1,filamentId:'b'}];

@@ -9,7 +9,7 @@ import {exportPhysicalMeshAsOrcaThreeMf} from '../../../utils/orcaThreeMfExport'
 import {disposeColoredGroup} from '../../../utils/coloredOffMesh';
 import {correspondingPhysicalOff} from '../precisionTransport';
 import type {PhysicalRingsOptions} from '../physicalRings';
-import type {ParsedOff} from '../offParser';
+import type {ParsedOff} from '../../../utils/offParser';
 
 const options:PhysicalRingsOptions={filaments:[{id:'f1',color:'#1c71d8'},{id:'f2',color:'#f0fff7'}],stops:[{position:0,filamentId:'f1'},{position:1,filamentId:'f2'}],steps:7,kind:'radial',pattern:'rings',mode:'smooth',centerOffset:[0,0,0],reverse:false,profile:{nozzle:0.4,lineWidth:0.42,layerHeight:0.2}};
 function fixture():ParsedOff{

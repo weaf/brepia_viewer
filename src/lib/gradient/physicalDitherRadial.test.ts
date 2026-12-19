@@ -9,7 +9,7 @@ import {occupiedRadialArea} from './radialAdaptive';
 import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import {exportPhysicalMeshAsOrcaThreeMf} from '../../utils/orcaThreeMfExport';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 const evidence=process.env.G52_RADIAL_EVIDENCE_DIR;
 function save(name:string,data:string|Uint8Array){if(evidence)writeFileSync(evidence+'/'+name,data);}
 function fromGeometry(g:ExtrudeGeometry|ReturnType<STLLoader['parse']>):ParsedOff{

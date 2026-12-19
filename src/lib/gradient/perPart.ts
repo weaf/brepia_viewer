@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {connectedClosedShells} from '../../utils/orcaSplitSafeThreeMf';
 import {parsePhysicalOff} from './physicalOff';
 import {assignPhysicalDither,type DitherOptions} from './physicalDither';

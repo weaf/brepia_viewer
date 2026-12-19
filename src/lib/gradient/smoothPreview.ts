@@ -1,5 +1,5 @@
 import {BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,Vector3,Vector4} from "three";
-import type {ParsedOff} from "./offParser";
+import type {ParsedOff} from "../../utils/offParser";
 import type {SmoothField} from "./smoothField";
 export function buildSmoothPreview(mesh:ParsedOff,field:SmoothField):Group {
  const positions=new Float32Array(mesh.faces.length*9);

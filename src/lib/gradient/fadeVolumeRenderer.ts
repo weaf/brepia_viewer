@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 /** Raised for large faded volumes such as multi-body boxes; both limits stay
  * finite so a single generated STL cannot exhaust browser memory. */
 export const GENERATED_STL_SIZE_BUDGET=128*1024*1024;

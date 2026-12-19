@@ -1,4 +1,4 @@
-import type {ParsedOff,OffFace} from './offParser.ts';
+import type {ParsedOff,OffFace} from '../../utils/offParser';
 type Vec=[number,number,number];
 type Stop={position:number;color:NonNullable<OffFace['color']>};
 type Point={id:number;mask:number};

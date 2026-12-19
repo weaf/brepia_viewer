@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {splitTouchingSheets,pinchedEdges} from './manifoldSplit';
 import {assertEmbeddedParts,closedSurface} from './physicalLinear3d';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 type Vec=[number,number,number];
 const cross=(a:Vec,b:Vec):Vec=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 /** Outward-oriented tetrahedron so the volume test is meaningful. */

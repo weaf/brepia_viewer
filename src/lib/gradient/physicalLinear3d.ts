@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import type {DitherOptions,DitherCell} from './physicalDither';
 import type {PhysicalAssignment} from './physicalRings';
 import {clipScalar} from './gradientScalarPrototype';

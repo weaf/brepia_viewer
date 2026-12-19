@@ -1,6 +1,6 @@
 import {assignPhysicalCircular3d} from './physicalCircular3d';
 import {assignPhysicalLinear3d,assignPhysicalRadial3d} from './physicalLinear3d';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {flatMesh,type PhysicalAssignment,type PhysicalRingsOptions} from './physicalRings';
 import {clipScalar} from './gradientScalarPrototype';
 import {smoothField} from './smoothField';

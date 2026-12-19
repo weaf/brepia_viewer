@@ -1,4 +1,4 @@
-import type {ParsedOff} from '../offParser';
+import type {ParsedOff} from '../../../utils/offParser';
 import {filamentRecipes,type PhysicalFilament,type MixRecipe} from '../filamentRecipes';
 import {flatMesh,type PhysicalRingsOptions,type PhysicalBand} from '../physicalRings';
 import {occupiedRadialArea} from '../radialAdaptive';

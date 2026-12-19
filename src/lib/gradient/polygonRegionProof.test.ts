@@ -3,7 +3,7 @@ import {correspondingPhysicalOff,sixDigitCoordinate} from './precisionTransport'
 import {provePolygonRegions,polygonProofContext} from './polygonRegionProof';
 import {parsePhysicalOff} from './physicalOff';
 import {exactPredicateContext} from './exactPredicates';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 type V=[number,number,number];type T=[number,number,number];
 const quad:V[]=[[0,0,0],[4,0,0],[4,4,0],[0,4,0]];
 const ring=[0,1,2,3],fan:T[]=[[0,1,2],[0,2,3]],other:T[]=[[1,2,3],[1,3,0]];

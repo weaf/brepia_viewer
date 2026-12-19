@@ -1,5 +1,5 @@
 import {unzipSync} from 'fflate';
-/** Validate the actual worker archive before exposing a download action. */
+/** Validate the actual worker archive before exposing it to the export menu. */
 export async function validateGradientArchive(blob: unknown): Promise<void> {
  if (!(blob instanceof Blob) || blob.size < 4) throw Error("Gradient export returned no valid 3MF archive. Try again.");
  try {
@@ -10,13 +10,6 @@ export async function validateGradientArchive(blob: unknown): Promise<void> {
   if(required.some(name=>!entries[name]?.length))throw Error('Missing 3MF entries');
  } catch { throw Error("Gradient export returned an invalid 3MF archive. Try again."); }
 }
-export function gradientFilename(title:string,suffix:string):string {
- // Filenames must not contain path separators or control characters.
- // eslint-disable-next-line no-control-regex
- const base=title.normalize('NFKC').replace(/[\\/<>:"|?*\x00-\x1f\x7f]/g,'-').replace(/^[.\s]+|[.\s]+$/g,'').slice(0,100).replace(/[.\s]+$/g,'')||'model';
- return base+'-'+suffix+'.3mf';
-}
-
 export type GradientThreeMfExport = {
  source: Blob | undefined;
  physicalStl: Blob | null | undefined;

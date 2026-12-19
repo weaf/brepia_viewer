@@ -11,7 +11,7 @@ import {flatMesh} from './physicalRings';
 import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import {exportPhysicalMeshAsOrcaThreeMf,physicalPaintExportIssue} from '../../utils/orcaThreeMfExport';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 const evidence=process.env.G52_ANGULAR_EVIDENCE_DIR;
 const save=(name:string,data:string|Uint8Array)=>{if(evidence)writeFileSync(evidence+'/'+name,data);};
 function fixture(kind='hole'):ParsedOff{

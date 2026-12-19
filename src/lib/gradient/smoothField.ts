@@ -1,6 +1,6 @@
 import {radialSurfaceField} from './radialSurfaceField';
 import {Triangle,Vector3} from "three";
-import type {ParsedOff} from "./offParser";
+import type {ParsedOff} from "../../utils/offParser";
 import {angleFrame} from "./gradientNonlinearPrototype";
 type Vec=[number,number,number];
 type Stop={position:number;color:[number,number,number,number]};

@@ -4,7 +4,7 @@ import {Shape,Path,ExtrudeGeometry,Mesh} from 'three';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {unzipSync} from 'fflate';
 import {assignPhysicalDither,type DitherOptions} from './physicalDither';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';
 import {exportPhysicalMeshAsOrcaThreeMf,physicalPaintExportIssue} from '../../utils/orcaThreeMfExport';

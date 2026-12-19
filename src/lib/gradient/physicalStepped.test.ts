@@ -7,7 +7,7 @@ import {assignPhysicalDither,type DitherOptions} from './physicalDither';
 import {closedSurface,assignPhysicalLinear3d,assignPhysicalRadial3d} from './physicalLinear3d';
 import {assignPhysicalCircular3d} from './physicalCircular3d';
 import {filamentRecipes} from './filamentRecipes';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import type {PhysicalAssignment} from './physicalRings';
 import {buildPhysicalPreview} from './physicalPreview';
 import {disposeColoredGroup} from '../../utils/coloredOffMesh';

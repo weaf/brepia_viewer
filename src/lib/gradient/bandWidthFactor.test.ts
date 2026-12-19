@@ -5,7 +5,7 @@ import {assignPhysicalLines} from './physicalLines';
 import {assignPhysicalDither} from './physicalDither';
 import {gradientPartCatalog,assignPhysicalParts} from './perPart';
 import {ExtrudeGeometry,Shape} from 'three';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import type {PhysicalRingsOptions} from './physicalRings';
 const options:PhysicalRingsOptions={kind:'linear',pattern:'lines',mode:'step',axis:[1,0,0],filaments:defaultFilaments,stops:initialConfig.anchors,steps:12,centerOffset:[0,0,0],reverse:false,profile:{nozzle:.4,lineWidth:.39,layerHeight:.2}};
 function fixture():ParsedOff{

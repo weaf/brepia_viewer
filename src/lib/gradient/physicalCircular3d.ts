@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import type {PhysicalAssignment} from './physicalRings';
 import type {DitherOptions,DitherCell} from './physicalDither';
 import {closedSurface,clipXyzGrid,assertEmbeddedParts,type SurfaceZone,type SurfaceStratum} from './physicalLinear3d';

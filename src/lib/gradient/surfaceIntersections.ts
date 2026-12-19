@@ -1,5 +1,5 @@
 import {Vector3} from 'three';
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import {triangleContactClassifier} from './triangleContact';
 // nextDown/nextUp enclose the exact sum, including subnormal/overflow cases.
 const buffer=new DataView(new ArrayBuffer(8));

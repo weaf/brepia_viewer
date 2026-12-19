@@ -1,4 +1,4 @@
-import type {ParsedOff} from './offParser';
+import type {ParsedOff} from '../../utils/offParser';
 import type {FadeVolumeAssignment} from './fadeVolumes';
 import {closedSurface} from './physicalLinear3d';
 type V=[number,number,number];
@@ -54,7 +54,7 @@ export async function auditGeneral3dPartition(input:ParsedOff,result:FadeVolumeA
    }
    const residualBounds=[0,1,2].map(k=>[Math.min(...rv.map(v=>v[k])),Math.max(...rv.map(v=>v[k]))]);
    const detail=JSON.stringify({residualFaceCount:residualFaces.length,residualVertexCount:rv.length,signedVolume,residualBounds,vertices:rv.length<=32?rv:undefined});
-   throw Error('Audit '+label+' detail '+detail+' rejected '+String(error)+' diagnostic '+JSON.stringify({faces:raw.faces.length,vertices:raw.vertices.length,bounds,minArea:Math.min(...areas),zeroArea:areas.filter(x=>x===0).length,nonTwoEdges:[...edges.values()].filter(x=>x!==2).length}));
+   throw Error('Audit '+label+' detail '+detail+' rejected '+String(error)+' diagnostic '+JSON.stringify({faces:raw.faces.length,vertices:raw.vertices.length,bounds,minArea:Math.min(...areas),zeroArea:areas.filter(x=>x===0).length,nonTwoEdges:[...edges.values()].filter(x=>x!==2).length}),{cause:error});
   }
   const residual=Math.abs(r.volume-1);
   residuals[label]=residual;
