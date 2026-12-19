@@ -1,7 +1,6 @@
 import { ActivityIndicator } from "@/components/brand";
 import { RepositoryLink } from "@/components/RepositoryLink";
 import { BuiltInFolderCard } from "@/components/gallery/BuiltInFolderCard";
-import { buildBuiltInGalleryCards } from "@/lib/builtInGalleryGroups";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
 import { createChain } from "@/lib/chainGenerator/chainGenerator";
@@ -23,6 +22,7 @@ import { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import { useLocalProjectBackup } from "@/hooks/useLocalProjectBackup";
 import { useModelThumbnails } from "@/hooks/useModelThumbnails";
 import { useModelExport } from "@/hooks/useModelExport";
+import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { formatStorageBytes } from "@/lib/storageStatus";
 import { useToast } from "@/hooks/use-toast";
 import { fetchScadSourceFromUrl } from "@/lib/scadUrlImport";
@@ -47,11 +47,8 @@ import {
   modelRepositoryUrl,
 } from "@/lib/modelRepositories";
 import {
-  BUILT_IN_MODELS_REFRESH_INTERVAL_MS,
   builtInModelRecordId,
   createUploadedModel,
-  getBuiltInCatalog,
-  getLocalModels,
   getStoredModel,
   setLastOpenedLocalModel,
   loadBuiltInProject,
@@ -129,16 +126,6 @@ export function ModelGalleryView() {
     uploadConfirmationRef.current?.dismiss();
     uploadConfirmationRef.current = null;
   };
-  const [builtIns, setBuiltIns] = useState<BuiltInModel[]>([]);
-  const [builtInsUpdatedAt, setBuiltInsUpdatedAt] = useState<number | null>(
-    null,
-  );
-  const [isBuiltInCache, setIsBuiltInCache] = useState(false);
-  const [localModels, setLocalModels] = useState<LocalModelRecord[]>([]);
-  const [isLoadingGallery, setIsLoadingGallery] = useState(true);
-  const [isReloading, setIsReloading] = useState(false);
-  const [search, setSearch] = useState("");
-  const [repositoryFilter, setRepositoryFilter] = useState("all");
   const deepLinkHandledRef = useRef(false);
   const libraryLinkHandledRef = useRef(false);
   const [activeRecord, setActiveRecord] = useState<LocalModelRecord | null>(
@@ -201,9 +188,25 @@ export function ModelGalleryView() {
 
   const { previewProjectColored, writeFile } = useOpenSCAD();
 
-  const refreshLocalModels = useCallback(async () => {
-    setLocalModels(await getLocalModels());
-  }, []);
+  const {
+    builtIns,
+    builtInsUpdatedAt,
+    isBuiltInCache,
+    localModels,
+    isLoadingGallery,
+    isReloading,
+    search,
+    setSearch,
+    repositoryFilter,
+    setRepositoryFilter,
+    refreshLocalModels,
+    reloadBuiltIns,
+    filteredBuiltIns,
+    builtInGalleryCards,
+    filteredUploads,
+    clearCatalog,
+    removeLocalModel,
+  } = useModelCatalog({ onError: setErrorMessage });
 
   const {
     isBackupBusy,
@@ -215,82 +218,11 @@ export function ModelGalleryView() {
     onRestored: refreshLocalModels,
     onCleared: useCallback(() => {
       setActiveRecord(null);
-      setLocalModels([]);
-      setBuiltIns([]);
-      setBuiltInsUpdatedAt(null);
-    }, []),
+      clearCatalog();
+    }, [clearCatalog]),
     onError: setErrorMessage,
   });
 
-
-  const reloadBuiltIns = useCallback(
-    async (force = false) => {
-      setIsReloading(true);
-      setErrorMessage(null);
-      try {
-        const result = await getBuiltInCatalog(force);
-        setBuiltIns(result.models);
-        setBuiltInsUpdatedAt(result.updatedAt);
-        setIsBuiltInCache(result.fromCache);
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Could not load built-in models.";
-        setErrorMessage(message);
-        toast({
-          title: "Built-in models could not be loaded",
-          description: message,
-          variant: "destructive",
-        });
-      } finally {
-        setIsReloading(false);
-        setIsLoadingGallery(false);
-      }
-    },
-    [toast],
-  );
-
-  useEffect(() => {
-    void Promise.all([reloadBuiltIns(), refreshLocalModels()]).catch(
-      (error: unknown) => {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Could not load the local model gallery.";
-        setErrorMessage(message);
-        setIsLoadingGallery(false);
-      },
-    );
-    const refreshTimer = window.setInterval(() => {
-      void reloadBuiltIns();
-    }, BUILT_IN_MODELS_REFRESH_INTERVAL_MS);
-    return () => window.clearInterval(refreshTimer);
-  }, [refreshLocalModels, reloadBuiltIns]);
-
-  const filteredBuiltIns = useMemo(() => {
-    const needle = search.trim().toLocaleLowerCase();
-    return builtIns.filter((model) =>
-      (repositoryFilter === "all" || model.repositoryId === repositoryFilter) &&
-      (!needle || `${model.name} ${model.category} ${model.path}`
-        .toLocaleLowerCase().includes(needle)),
-    );
-  }, [builtIns, search, repositoryFilter]);
-  const builtInGalleryCards = useMemo(
-    () => buildBuiltInGalleryCards(filteredBuiltIns, search),
-    [filteredBuiltIns, search],
-  );
-  const filteredUploads = useMemo(() => {
-    // Choosing a specific curated library excludes local browser uploads.
-    if (repositoryFilter !== "all" && repositoryFilter !== "uploads") return [];
-    const needle = search.trim().toLocaleLowerCase();
-    if (!needle) return localModels;
-    return localModels.filter((model) =>
-      `${model.name} ${model.project.entrypointPath}`
-        .toLocaleLowerCase()
-        .includes(needle),
-    );
-  }, [localModels, search, repositoryFilter]);
 
   const thumbnails = useModelThumbnails({
     localModels,
@@ -782,9 +714,7 @@ export function ModelGalleryView() {
     if (!window.confirm(`Remove “${record.name}” from this browser?`)) return;
     try {
       await removeUploadedModel(record.id);
-      setLocalModels((models) =>
-        models.filter((model) => model.id !== record.id),
-      );
+      removeLocalModel(record.id);
       if (activeRecord?.id === record.id) setActiveRecord(null);
       toast({
         title: "Model removed",
