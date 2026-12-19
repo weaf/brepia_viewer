@@ -380,7 +380,7 @@ export function normalizeOpenScadProject(
   };
 }
 
-export function getOpenScadProjectFile(
+function getOpenScadProjectFile(
   project: OpenScadProject,
   path: string,
 ): OpenScadProjectFile {

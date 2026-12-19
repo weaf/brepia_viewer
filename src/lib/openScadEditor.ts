@@ -209,7 +209,7 @@ function rankOptions(
     .slice(0, 10);
 }
 
-export function applyOpenScadAutoPair({
+function applyOpenScadAutoPair({
   source,
   selectionStart,
   selectionEnd,

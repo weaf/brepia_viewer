@@ -432,7 +432,7 @@ export function validateOpenScadProjectAssetReferences(
   return references;
 }
 
-export function validateOpenScadProjectReferences(project: OpenScadProject): {
+function validateOpenScadProjectReferences(project: OpenScadProject): {
   sources: OpenScadProjectSourceReference[];
   assets: OpenScadProjectAssetReference[];
 } {
@@ -442,7 +442,7 @@ export function validateOpenScadProjectReferences(project: OpenScadProject): {
   };
 }
 
-export function openScadProjectUsesBundledLibrary(
+function openScadProjectUsesBundledLibrary(
   project: OpenScadProject,
   libraryName: string,
 ): boolean {

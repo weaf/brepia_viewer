@@ -15,7 +15,7 @@ export interface BoundingBox {
 /**
  * Parse an STL file and extract geometry with bounding box
  */
-export async function parseSTL(
+async function parseSTL(
   file: File,
 ): Promise<{ geometry: THREE.BufferGeometry; boundingBox: BoundingBox }> {
   const buffer = await file.arrayBuffer();
@@ -40,7 +40,7 @@ export async function parseSTL(
 /**
  * Render a geometry from multiple camera angles for AI analysis
  */
-export async function renderMultipleAngles(
+async function renderMultipleAngles(
   geometry: THREE.BufferGeometry,
   boundingBox: BoundingBox,
 ): Promise<Blob[]> {
@@ -141,7 +141,7 @@ export async function renderMultipleAngles(
 /**
  * Validate that a file is a valid STL
  */
-export function isValidSTL(file: File): boolean {
+function isValidSTL(file: File): boolean {
   const extension = file.name.toLowerCase().split('.').pop();
   if (extension !== 'stl') {
     return false;
@@ -411,7 +411,7 @@ export const generateColoredPreview = async (
   return renderSceneToDataUrl(scene);
 };
 
-export const generateInspectionPreview = async ({
+const generateInspectionPreview = async ({
   stl,
   off,
   fallbackColor = 0x00a6ff,
@@ -466,7 +466,7 @@ export const generateInspectionPreview = async ({
   return renderInspectionSceneToDataUrl(scene);
 };
 
-export const applyMaterialAdjustments = (
+const applyMaterialAdjustments = (
   material: THREE.MeshStandardMaterial,
   actualBrightness: number,
   actualRoughness: number,

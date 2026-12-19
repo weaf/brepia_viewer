@@ -287,13 +287,13 @@ export async function readScadImportFile(file: File): Promise<string> {
   );
 }
 
-export function scadImportTitle(filename: string): string {
+function scadImportTitle(filename: string): string {
   const basename = filename.split(/[\\/]/).at(-1) ?? filename;
   const withoutExtension = basename.replace(/\.scad(?:\.txt)?$/i, '').trim();
   return withoutExtension || 'Imported OpenSCAD model';
 }
 
-export function scadImportProjectPath(filename: string): string {
+function scadImportProjectPath(filename: string): string {
   assertScadFilename(filename);
   const basename = (filename.split(/[\\/]/).at(-1) ?? filename).trim();
   return basename.replace(/\.scad\.txt$/i, '.scad');
@@ -642,14 +642,14 @@ export function finalizeScadFolderImport(
   return buildFolderProject(pending.files, normalizedEntrypoint);
 }
 
-export function isBlockingScadCompileError(error: unknown): boolean {
+function isBlockingScadCompileError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return /(?:timed out after|output exceeds|source exceeds|worker error|worker message error|worker terminated|failed to post message)/i.test(
     message,
   );
 }
 
-export function boundedScadCompileError(error: unknown): string {
+function boundedScadCompileError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   return message.slice(-MAX_RETAINED_COMPILE_ERROR_CHARS);
 }

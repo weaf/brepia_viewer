@@ -14,9 +14,9 @@ export type ModelRepositoryConfig = {
 import curatedRepositories from "./modelRepositories.json";
 
 /** Every source is curated in modelRepositories.json and reviewed through pull requests. */
-export const MODEL_REPOSITORIES: ModelRepositoryConfig[] = validateModelRepositories(curatedRepositories);
+const MODEL_REPOSITORIES: ModelRepositoryConfig[] = validateModelRepositories(curatedRepositories);
 
-export function normalizeModelRepositoryPath(path: string): string {
+function normalizeModelRepositoryPath(path: string): string {
   if (
     typeof path !== "string" ||
     (path !== "" && !/^[a-z0-9_./-]+$/i.test(path)) ||

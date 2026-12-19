@@ -1,7 +1,7 @@
 import type {ParsedOff} from '../../utils/offParser';
 /** Raised for large faded volumes such as multi-body boxes; both limits stay
  * finite so a single generated STL cannot exhaust browser memory. */
-export const GENERATED_STL_SIZE_BUDGET=128*1024*1024;
+const GENERATED_STL_SIZE_BUDGET=128*1024*1024;
 export const GENERATED_FACE_BUDGET=1_000_000;
 /** Parse the generated high-precision ASCII STL only. Do not repair, skip or
  * tolerance-weld faces. The assignment validator checks the complete solid. */
@@ -23,7 +23,7 @@ export function parseFadeStl(text:string):ParsedOff{
  }
  return {vertices,faces};
 }
-export async function renderFadeVolumeWithBackend(script:string,backend:string):Promise<ParsedOff>{
+async function renderFadeVolumeWithBackend(script:string,backend:string):Promise<ParsedOff>{
  const {default:runtime}=await import('../../vendor/openscad-wasm/runtime');
  const errors:string[]=[];
  const instance=await runtime({noInitialRun:true,print:()=>{},printErr:s=>{if(errors.length<80)errors.push(s.slice(0,400));}});

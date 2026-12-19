@@ -8,7 +8,7 @@ export type AngularDitherInfo={center:Vec;rotation:number;zones:{lo:number;hi:nu
 /** Independent occupied angular area: intersect each original top triangle with
  * two ray half-planes. Recipe midpoint wedges are at most half a turn. This
  * does not use assigned cells, their centroids, or the circular mesh splitter. */
-export function occupiedAngularArea(mesh:ParsedOff,top:number,center:Vec,axis:Vec,rotation:number,lo:number,hi:number){
+function occupiedAngularArea(mesh:ParsedOff,top:number,center:Vec,axis:Vec,rotation:number,lo:number,hi:number){
  if(!(hi>lo&&lo>=0&&hi<=1&&hi-lo<=.5+1e-12))throw Error('Invalid angular area wedge.');
  const {a,b}=angleFrame(axis,rotation),tau=2*Math.PI;
  const cut=(poly:Point[],t:number,sign:number)=>{

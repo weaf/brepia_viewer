@@ -221,7 +221,7 @@ export function saveModelGradientSettings(modelId: string, settings: unknown): P
   return write;
 }
 
-export async function getLastOpenedLocalModel(): Promise<
+async function getLastOpenedLocalModel(): Promise<
   LocalModelRecord | undefined
 > {
   const saved = (await withStore(CACHE_STORE, "readonly", (store) =>

@@ -59,7 +59,7 @@ export function ViewerControls({ uprightLocked, enabled, onUserCameraMove }: { u
 // minimum 60px-wide target. A transparent material still participates in
 // Three.js raycasting; depth/color writes remain disabled. Screen-space sizing
 // is updated during camera zoom rather than requiring model recompilation.
-export function MobileMoveTouchTarget({
+function MobileMoveTouchTarget({
   position, visibleRadius, onPointerDown,
 }: {
   position: VisualMoveOffset;

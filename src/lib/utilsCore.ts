@@ -14,7 +14,7 @@ export function cn(...inputs: ClassValue[]) {
  * @param fallback - Fallback URL if validation fails (default: '/')
  * @returns A safe redirect URL
  */
-export function validateRedirectUrl(
+function validateRedirectUrl(
   redirectUrl: string | null,
   fallback: string = '/',
 ): string {

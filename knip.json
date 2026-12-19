@@ -2,6 +2,12 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": [
     "src/client.tsx",
+    "src/App.tsx",
+    "src/routes/**/*.tsx",
+    "src/worker/*.ts",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "tests/**/*.ts",
     "scripts/*.mjs",
     ".github/scripts/*.mjs"
   ],
@@ -9,15 +15,28 @@
     "src/**/*.{ts,tsx}",
     "shared/**/*.ts"
   ],
+  "paths": {
+    "@/*": [
+      "src/*"
+    ],
+    "@shared/*": [
+      "shared/*"
+    ]
+  },
   "ignore": [
     "src/vendor/**"
   ],
   "ignoreDependencies": [
     "prettier"
   ],
+  "ignoreExportsUsedInFile": true,
   "rules": {
-    "exports": "off",
     "types": "off",
     "enumMembers": "off"
+  },
+  "ignoreIssues": {
+    "src/components/ui/**": [
+      "exports"
+    ]
   }
 }

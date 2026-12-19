@@ -37,7 +37,7 @@ export function openScadUtf8ByteLength(source: string): number {
   return new TextEncoder().encode(source).byteLength;
 }
 
-export function assertOpenScadSourceWithinLimit(source: string): void {
+function assertOpenScadSourceWithinLimit(source: string): void {
   const bytes = openScadUtf8ByteLength(source);
   if (bytes > OPENSCAD_MAX_SOURCE_BYTES) {
     throw new Error(

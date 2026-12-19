@@ -127,7 +127,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useAppearance() {
+function useAppearance() {
   const context = useContext(AppearanceContext);
 
   if (!context) {

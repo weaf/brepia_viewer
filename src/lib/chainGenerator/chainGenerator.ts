@@ -38,7 +38,7 @@ const q = (text: string) => JSON.stringify(text);
 const inRange = (value: unknown, min: number, max: number) =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 
-export function initialSegment(): ChainSegment {
+function initialSegment(): ChainSegment {
   return {
     shape: "Cube", decoration: "None", letter: "A", decorationPosition: "Top",
     decorationScale: 1, decorationHeight: 1.1, fit: "Loose",
@@ -94,7 +94,7 @@ function parseSegment(input: unknown, partial: boolean): Partial<ChainSegment> {
   }
   return result;
 }
-export function validateChain(value: unknown): ChainConfig {
+function validateChain(value: unknown): ChainConfig {
   if (!isObject(value) || value.schema !== CHAIN_SCHEMA) throw new Error("Not a Brepia chain JSON v1 file.");
   if (!Number.isInteger(value.count) || !inRange(value.count, 1, 150)) throw new Error("Segment count must be 1–150.");
   if (!isObject(value.overrides)) throw new Error("Invalid segment overrides.");
