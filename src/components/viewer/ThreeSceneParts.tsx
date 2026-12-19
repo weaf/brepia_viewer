@@ -56,7 +56,7 @@ export function ViewerControls({ uprightLocked, enabled, onUserCameraMove }: { u
 }
 
 // Preserve the small visible gizmo ball, but let a finger grab it from a
-// minimum 44px-wide target. A transparent material still participates in
+// minimum 60px-wide target. A transparent material still participates in
 // Three.js raycasting; depth/color writes remain disabled. Screen-space sizing
 // is updated during camera zoom rather than requiring model recompilation.
 export function MobileMoveTouchTarget({
@@ -88,13 +88,14 @@ export function MobileMoveTouchTarget({
     const parentMinScale = Math.max(0.001, Math.min(
       Math.abs(parentScale.x), Math.abs(parentScale.y), Math.abs(parentScale.z),
     ));
-    // The 22px screen-space minimum must hold even when the visible ball
+    // The 30px screen-space minimum must hold even when the visible ball
     // is only a few pixels wide (small mobile canvas / zoomed out), so it
     // is not capped relative to visibleRadius. The target stays bounded
-    // on screen by construction: 44px across at any zoom level.
+    // on screen by construction: 60px across at any zoom level, which a
+    // fingertip landing beside the ball still reliably hits.
     const radius = Math.max(
       visibleRadius * 1.15,
-      (22 * worldPerPixel) / parentMinScale,
+      (30 * worldPerPixel) / parentMinScale,
     );
     mesh.scale.setScalar(radius);
   });
