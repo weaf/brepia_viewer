@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Move the model detail sections ("Parts & colors", "Print readiness", "OpenSCAD console") from the mobile info-button overlay into an icon-only info tab next to "Source and parameters" and "Gradient", on mobile and desktop alike, keeping the warning badge on the tab.
+
 ## 0.8.0 - 2026-12-20 (Offline/PWA, version history, console and mobile UI)
 
 - Add PNG app icons (192, 512 and maskable 512) generated from the Brepia mark to the web app manifest, so the install prompt works on Android/Chromium; the icons are precached for offline use and the 192 icon doubles as the Apple touch icon.
