@@ -57,8 +57,8 @@ try {
       await page.getByText('Source and parameters', { exact: true }).first().waitFor({ timeout: 30000 });
       if (device.name === 'mobile') {
         // Viewer info sections hide behind the info button on mobile.
-        await page.getByTestId('viewer-info-button').waitFor({ timeout: 60000 });
-        await page.getByTestId('viewer-info-button').click();
+        await page.getByTestId('model-info-tab').waitFor({ timeout: 60000 });
+        await page.getByTestId('model-info-tab').click();
       }
       await page.getByTestId('off-component-inspector').waitFor({ timeout: 60000 });
       await page.screenshot({ path: path.join(evidence, device.name + '-default-colors.png') });

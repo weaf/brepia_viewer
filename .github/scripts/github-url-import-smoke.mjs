@@ -90,8 +90,8 @@ try {
       // Do not treat a successful download as rendered geometry: OpenSCAD must
       // finish compiling the imported fixture before the test can pass.
       if (device.name === 'mobile') {
-        await page.getByTestId('viewer-info-button').waitFor({ timeout: 120000 });
-        await page.getByTestId('viewer-info-button').click();
+        await page.getByTestId('model-info-tab').waitFor({ timeout: 120000 });
+        await page.getByTestId('model-info-tab').click();
       }
       await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
       // The folder JSON must be loaded automatically for both URL and manual imports.

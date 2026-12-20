@@ -117,8 +117,8 @@ try {
       // The source editor alone is not a successful 3D preview.
       await page.getByRole("region",{name:"3D model preview"}).locator("canvas").waitFor({state:"visible",timeout:60000});
       if (device.mobile) {
-        await page.getByTestId("viewer-info-button").waitFor({timeout:120000});
-        await page.getByTestId("viewer-info-button").click();
+        await page.getByTestId("model-info-tab").waitFor({timeout:120000});
+        await page.getByTestId("model-info-tab").click();
       }
       await page.getByTestId("off-component-inspector").waitFor({state:"visible",timeout:120000});
       await page.screenshot({path:path.join(output,device.name+"-chain-preview.png"),fullPage:true});
