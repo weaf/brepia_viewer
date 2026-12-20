@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-20 (Single 3MF export path, print readiness and share links)
 
+- Fix Gradient Dither reset: selecting Dither restores Linear, Smooth and the legacy radial metric, so switching from Rings to Dither no longer keeps Radial. A regression test covers Rings to Dither.
+- Large models such as Baloon get a General 3D fallback when the volume budget is exceeded: Rings use Orca facet paint on the original mesh with a warning that Fade is disabled, and Lines fall through to the established 3D route.
+- Fix a stack overflow in general3dVolumes.ts on large arrays; the 100,000-triangle limit remains.
 - Consolidate 3MF export to a single path: every 3MF variant (standard, Orca Single/Parts, Snapmaker U1, physical Gradient) is exported from the Export menu; the Gradient panel's separate download button and the duplicate exporter/parser copies are removed.
 - Add a Print readiness panel with dimensions, triangle count, volume, closed/manifold checks, body count and warnings before export.
 - Show local storage usage in the gallery, request persistent storage for your own projects, and warn before the browser quota fills up.
