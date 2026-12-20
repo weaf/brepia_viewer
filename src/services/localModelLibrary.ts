@@ -22,6 +22,15 @@ import { createUuid } from "@/lib/uuid";
 import { requestPersistentStorage } from "@/lib/storageStatus";
 import { captureCustomizerValues, parseOpenScadPresetJson, type SavedVariants } from "@/lib/openScadPresets";
 import { chooseSiblingCustomizerJson } from "@/lib/githubCustomizerJson";
+import {
+  createProjectSnapshot,
+  parseStoredProjectSnapshot,
+  planSnapshotRetention,
+  sortProjectSnapshots,
+  validateSnapshotForRestore,
+  type ProjectSnapshot,
+  type ProjectSnapshotReason,
+} from "@/lib/projectHistory";
 import type { ScadFolderAssetInput } from "@/lib/scadImport";
 import {
   getModelRepositories,
@@ -221,6 +230,132 @@ export function saveModelGradientSettings(modelId: string, settings: unknown): P
   return write;
 }
 
+// Version history snapshots live in the existing cache store under
+// `model-history:<modelId>:<snapshotId>` keys, following the
+// `model-gradient:` / `model-thumbnail:` pattern above. This needs no
+// database version bump or migration: existing projects are untouched, older
+// app versions keep working against the same database, and clearing local
+// data removes history together with everything else in the cache store.
+const HISTORY_KEY_PREFIX = "model-history:";
+
+function historyKey(modelId: string, snapshotId: string): string {
+  return `${HISTORY_KEY_PREFIX}${modelId}:${snapshotId}`;
+}
+
+type StoredHistoryEntry = ProjectSnapshot & { key: string };
+
+export async function listProjectHistory(
+  modelId: string,
+): Promise<ProjectSnapshot[]> {
+  const prefix = `${HISTORY_KEY_PREFIX}${modelId}:`;
+  const entries = (await withStore(CACHE_STORE, "readonly", (store) =>
+    store.getAll(IDBKeyRange.bound(prefix, prefix + "\uffff")),
+  )) as StoredHistoryEntry[];
+  return sortProjectSnapshots(
+    entries.flatMap((entry) => {
+      const snapshot = parseStoredProjectSnapshot(entry, modelId);
+      return snapshot ? [snapshot] : [];
+    }),
+  );
+}
+
+// Serialize snapshot read-modify-write cycles (list, deduplicate, add, prune)
+// so rapid parameter saves cannot race each other, mirroring the gradient
+// settings write queue above.
+let historyWrites: Promise<unknown> = Promise.resolve();
+let historyClearing = false;
+
+/**
+ * Store a snapshot of the record's current source, parameters and variants,
+ * unless it duplicates the newest snapshot. Older snapshots are pruned to
+ * the per-project count and byte caps. Resolves true when a snapshot was
+ * added. Throws on storage failure; callers decide whether that is fatal.
+ */
+export function recordProjectSnapshot(
+  record: LocalModelRecord,
+  reason: ProjectSnapshotReason = "save",
+): Promise<boolean> {
+  if (historyClearing) return Promise.resolve(false);
+  const write = historyWrites
+    .catch(() => undefined)
+    .then(async () => {
+      const existing = await listProjectHistory(record.id);
+      const candidate = createProjectSnapshot({
+        id: createUuid(),
+        modelId: record.id,
+        createdAt: new Date().toISOString(),
+        reason,
+        project: record.project,
+        savedVariants: record.savedVariants,
+      });
+      const plan = planSnapshotRetention(existing, candidate);
+      if (plan.add) {
+        const entry: StoredHistoryEntry = {
+          ...candidate,
+          key: historyKey(record.id, candidate.id),
+        };
+        await withStore(CACHE_STORE, "readwrite", (store) => store.put(entry));
+      }
+      for (const deleteId of plan.deleteIds) {
+        await withStore(CACHE_STORE, "readwrite", (store) =>
+          store.delete(historyKey(record.id, deleteId)),
+        );
+      }
+      return plan.add;
+    });
+  historyWrites = write.catch(() => undefined);
+  return write;
+}
+
+async function deleteProjectHistory(modelId: string): Promise<void> {
+  const snapshots = await listProjectHistory(modelId);
+  for (const snapshot of snapshots) {
+    await withStore(CACHE_STORE, "readwrite", (store) =>
+      store.delete(historyKey(modelId, snapshot.id)),
+    );
+  }
+}
+
+/**
+ * Restore a snapshot onto its project. The current state is snapshotted
+ * first (reason "before-restore"); if that snapshot cannot be stored, the
+ * restore is aborted so no state is lost. The restored state is then
+ * snapshotted as the newest version. Asset blobs, name, origin and the
+ * built-in baseline stay as they are on the current record.
+ */
+export async function restoreProjectSnapshot(
+  modelId: string,
+  snapshotId: string,
+): Promise<LocalModelRecord> {
+  const record = await getStoredModel(modelId);
+  if (!record) {
+    throw new Error("This project is no longer stored in this browser.");
+  }
+  const snapshot = (await listProjectHistory(modelId)).find(
+    (entry) => entry.id === snapshotId,
+  );
+  if (!snapshot) {
+    throw new Error("This version is no longer available.");
+  }
+  const project = validateSnapshotForRestore(snapshot, record.assetBlobs);
+  await recordProjectSnapshot(record, "before-restore");
+  const restored: LocalModelRecord = {
+    ...record,
+    project,
+    savedVariants: snapshot.savedVariants,
+    updatedAt: new Date().toISOString(),
+  };
+  await withStore(MODEL_STORE, "readwrite", (store) => store.put(restored));
+  try {
+    await recordProjectSnapshot(restored, "restore");
+  } catch (error) {
+    // The restore itself succeeded and the pre-restore snapshot is kept;
+    // only the "restored version" history entry may be missing.
+    console.warn("Could not snapshot the restored version.", error);
+  }
+  return restored;
+}
+
 export async function setLastOpenedLocalModel(id: string): Promise<void> {
   await withStore(CACHE_STORE, "readwrite", (store) =>
     store.put({ key: LAST_OPENED_MODEL_KEY, modelId: id }),
@@ -229,11 +364,14 @@ export async function setLastOpenedLocalModel(id: string): Promise<void> {
 
 export async function clearLocalModelData(): Promise<void> {
   gradientSettingsClearing = true;
+  historyClearing = true;
   try {
     await gradientSettingsWrites;
+    await historyWrites;
     await clearLocalModelStores();
   } finally {
     gradientSettingsClearing = false;
+    historyClearing = false;
   }
 }
 
@@ -276,6 +414,16 @@ export async function saveLocalModel(record: LocalModelRecord): Promise<void> {
   await withStore(MODEL_STORE, "readwrite", (store) => store.put(record));
   // The user's own projects should survive browser storage eviction.
   if (record.origin === "upload") void requestPersistentStorage();
+  // Automatic version-history snapshot on every save (source edits, parameter
+  // changes, variant changes and the Save button all funnel through here).
+  // Best effort by design: the project itself is already saved, and a
+  // history failure (for example a full storage quota) must never turn a
+  // successful save into an error. Identical saves are deduplicated.
+  try {
+    await recordProjectSnapshot(record, "save");
+  } catch (error) {
+    console.warn("Could not store a version-history snapshot.", error);
+  }
 }
 
 /** Add all restored projects atomically, never replace an existing ID. */
@@ -325,6 +473,13 @@ export async function removeUploadedModel(id: string): Promise<void> {
     throw new Error("Only uploaded models can be removed from this gallery.");
   }
   await withStore(MODEL_STORE, "readwrite", (store) => store.delete(id));
+  // The project's version history goes with it; a cleanup failure must not
+  // report the already-deleted model as still present.
+  try {
+    await deleteProjectHistory(id);
+  } catch (error) {
+    console.warn("Could not delete the project's version history.", error);
+  }
 }
 
 export async function getBuiltInCatalog(
