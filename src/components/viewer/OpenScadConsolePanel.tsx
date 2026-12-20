@@ -66,10 +66,11 @@ export function OpenScadConsolePanel({ log }: { log: OpenScadConsoleLog }) {
       data-testid="openscad-console"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary"
+      className="group z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary"
     >
-      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue">
-        OpenSCAD console
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
+        <span className="shrink-0">OpenSCAD console</span>
         <span className={hasProblems ? "text-amber-300" : "text-adam-neutral-300"}>
           {countLabel(entries)}
         </span>

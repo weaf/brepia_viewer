@@ -12,6 +12,7 @@ import { assessPrintReadiness, type PrintReadiness } from "@/lib/printReadiness"
 import { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { usePersistedOpen } from "@/hooks/usePersistedOpen";
 import {
   getOpenScadEntrypoint,
   replaceOpenScadProjectFileContent,
@@ -96,6 +97,7 @@ export function LocalOpenScadPreview({
     isError,
   } = useOpenSCAD(outputLimitMiB);
   const isMobile = useIsMobile();
+  const [partsOpen, setPartsOpen] = usePersistedOpen("brepia-parts-colors-open", false);
   const [viewerExpanded, setViewerExpanded] = useState(false);
   useEffect(() => {
     if (!viewerExpanded) return;
@@ -594,12 +596,13 @@ export function LocalOpenScadPreview({
         />
       )}
       {!viewerExpanded && offInspection && !fastStlOnly && (
-        <details className="z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary" data-testid="off-component-inspector">
-          <summary className="flex min-h-10 cursor-pointer flex-wrap items-center gap-2 px-3 py-2 text-xs font-medium">
-            Parts & colors
-            <span className="text-adam-neutral-300">
-              {offInspection.triangleCount.toLocaleString()} triangles / {offInspection.palette.length} RGB colors /
-              {offInspection.topology === "inspected" ? offInspection.components.length + " connected shells" : "topology skipped"}
+        <details open={partsOpen} onToggle={(e)=>setPartsOpen(e.currentTarget.open)} className="group z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary" data-testid="off-component-inspector">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
+            <span className="shrink-0">Parts & colors</span>
+            <span className="truncate text-adam-neutral-300">
+              {offInspection.triangleCount.toLocaleString()} triangles · {offInspection.palette.length} {offInspection.palette.length===1?"color":"colors"}
+              {offInspection.topology === "inspected" ? " · " + offInspection.components.length + " shells" : ""}
             </span>
           </summary>
           <div className="max-h-52 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
@@ -631,7 +634,7 @@ export function LocalOpenScadPreview({
         </details>
       )}
       {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
-        <PrintReadinessPanel readiness={printReadiness} />
+        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} />
       )}
       {!viewerExpanded && !isCompiling && (
         <OpenScadConsolePanel log={previewConsoleLog} />
