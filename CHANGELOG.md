@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The mobile gallery header is compact: intro text and catalog status are hidden or shortened, Upload model stays prominent while folder/URL import, backup, GitHub and clear-data move into a "More" menu, and search/filter take one compact row each so models appear much higher on the screen.
 - On mobile, the viewer's "Parts & colors", "Print readiness" and "OpenSCAD console" sections no longer take rows under the 3D view: they hide behind a discreet info button overlaying the viewer, opening in a sheet below it, with a warning badge on the button when the console or print readiness reports problems. Desktop keeps the visible rows.
 - Mobile viewer panels take less room: "Parts & colors" and "Print readiness" are compact collapsible rows (collapsed by default on mobile, choice remembered) with key figures in the summary, and the Export menu's "Other formats" now expands inline within the menu instead of opening a submenu that could run off small screens.
 

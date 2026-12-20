@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test";
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+const cubeScad = [
+  "// Width",
+  "width = 10; // [5:1:50]",
+  'echo("hello from cube");',
+  "cube([width, 10, 10]);",
+  "",
+].join("\n");
+
+test("mobile gallery is compact with secondary actions in the More menu", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload model" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "More gallery actions" })).toBeVisible();
+  // Secondary actions and intro text do not take screen space up front.
+  await expect(page.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
+  await expect(page.getByText("View and edit OpenSCAD models directly")).toBeHidden();
+  await expect(page.getByLabel("Search models")).toBeVisible();
+
+  await page.getByRole("button", { name: "More gallery actions" }).click();
+  await expect(page.getByRole("menuitem", { name: /Upload folder/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /Import from URL/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /Clear local data/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
+test("mobile viewer hides info sections behind the info button", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  await page
+    .locator('input[type="file"][accept=".scad,.scad.txt"]')
+    .setInputFiles({
+      name: "cube.scad",
+      mimeType: "text/plain",
+      buffer: Buffer.from(cubeScad),
+    });
+  await expect(page.getByTestId("model-workspace")).toBeVisible();
+
+  const infoButton = page.getByTestId("viewer-info-button");
+  await expect(infoButton).toBeVisible({ timeout: 60_000 });
+  // Sections are not taking rows under the viewer before tapping info.
+  await expect(page.getByTestId("print-readiness")).toHaveCount(0);
+  await expect(page.getByTestId("viewer-info-sheet")).toHaveCount(0);
+
+  await infoButton.click();
+  await expect(page.getByTestId("viewer-info-sheet")).toBeVisible();
+  await expect(page.getByTestId("print-readiness")).toContainText(
+    "10.00 × 10.00 × 10.00 mm",
+    { timeout: 60_000 },
+  );
+  await expect(page.getByTestId("openscad-console")).toContainText("hello from cube");
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("viewer-info-sheet")).toHaveCount(0);
+});

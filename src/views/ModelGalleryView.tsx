@@ -29,6 +29,7 @@ import { useOpenBuiltIn } from "@/hooks/useOpenBuiltIn";
 import { supportedSourceFile, useSourceImport } from "@/hooks/useSourceImport";
 import { formatStorageBytes } from "@/lib/storageStatus";
 import { useToast } from "@/hooks/use-toast";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { createViewerModelLink } from "@/lib/modelDeepLinks";
 import { getGithubScadSelection } from "@/lib/githubScadImport";
 import {
@@ -85,6 +86,7 @@ import {
   Search,
   Trash2,
   TriangleAlert,
+  MoreHorizontal,
 } from "lucide-react";
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -164,6 +166,7 @@ export function ModelGalleryView() {
   const [restoreCount, setRestoreCount] = useState(0);
   const [recentModels, setRecentModels] = useState<RecentModelEntry[]>(loadRecentModels);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const isMobileGallery = useIsMobile();
   const [otherFormatsOpen, setOtherFormatsOpen] = useState(false);
   const dragDepthRef = useRef(0);
   useEffect(() => {
@@ -950,21 +953,21 @@ export function ModelGalleryView() {
           </p>
         </div>
       )}
-      <section className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-7 sm:px-8 sm:pt-10">
-        <header className="flex flex-col justify-between gap-6 border-b border-adam-neutral-700 pb-7 sm:flex-row sm:items-end">
+      <section className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-4 sm:px-8 sm:pt-10">
+        <header className="flex flex-col justify-between gap-3 border-b border-adam-neutral-700 pb-4 sm:flex-row sm:items-end sm:gap-6 sm:pb-7">
           <div className="max-w-2xl">
-            <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-adam-neutral-400">
+            <p className="mb-2 hidden font-mono text-[10px] uppercase tracking-[0.2em] text-adam-neutral-400 sm:block">
               Brepia-viewer / model library
             </p>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
               Model gallery
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-adam-neutral-400">
+            <p className="mt-2 hidden max-w-xl text-sm leading-relaxed text-adam-neutral-400 sm:block">
               View and edit OpenSCAD models directly in your browser. No sign-in
               required; uploaded models are saved locally on this device.
             </p>
             {storageStatus && storageStatus.usageBytes !== null && (
-              <p className="mt-2 text-xs text-adam-neutral-400" data-testid="storage-status">
+              <p className="mt-1 truncate text-[11px] text-adam-neutral-400 sm:mt-2 sm:text-xs" data-testid="storage-status">
                 Local storage: {formatStorageBytes(storageStatus.usageBytes)}
                 {storageStatus.quotaBytes !== null &&
                   ` of ${formatStorageBytes(storageStatus.quotaBytes)} used`}
@@ -990,13 +993,13 @@ export function ModelGalleryView() {
             )}
             <a
               href="/about/"
-              className="mt-3 inline-flex min-h-9 items-center text-xs font-medium text-adam-neutral-200 underline underline-offset-4 hover:text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              className="mt-3 hidden min-h-9 items-center text-xs font-medium sm:inline-flex text-adam-neutral-200 underline underline-offset-4 hover:text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
             >
               How the OpenSCAD editor works
             </a>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <RepositoryLink />
+            {!isMobileGallery && <RepositoryLink />}
             <ExperimentalMenu
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
@@ -1005,6 +1008,7 @@ export function ModelGalleryView() {
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />
+            {!isMobileGallery && (<>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -1035,6 +1039,7 @@ export function ModelGalleryView() {
             >
               <Trash2 className="h-4 w-4" /> Clear local data
             </Button>
+            </>)}
             <input
               ref={backupInputRef}
               type="file"
@@ -1085,6 +1090,7 @@ export function ModelGalleryView() {
               )}
               Upload model
             </Button>
+            {!isMobileGallery && (<>
             <Button
               type="button"
               variant="outline"
@@ -1107,6 +1113,37 @@ export function ModelGalleryView() {
             >
               <Link2 className="h-4 w-4" /> Import from URL
             </Button>
+            </>)}
+            {isMobileGallery && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline" className="h-11 gap-2 border-adam-neutral-700" aria-label="More gallery actions">
+                    <MoreHorizontal className="h-4 w-4" /> More
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-1rem)]">
+                  <DropdownMenuItem disabled={isUploading} onSelect={() => folderInputRef.current?.click()}>
+                    <FolderOpen className="h-4 w-4" /> Upload folder
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={isUploading} onSelect={() => { resetGithubSelection(); setShowUrlImport((value) => !value); }}>
+                    <Link2 className="h-4 w-4" /> Import from URL
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem disabled={isBackupBusy || isUploading || isLoadingGallery} onSelect={() => void downloadProjectBackup()}>
+                    <Download className="h-4 w-4" /> Download backup (.zip)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={isBackupBusy || isUploading || isLoadingGallery} onSelect={() => backupInputRef.current?.click()}>
+                    <Download className="h-4 w-4" /> Restore backup (.zip)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a href="https://github.com/weaf/brepia_viewer" target="_blank" rel="noopener noreferrer">GitHub repository</a>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={isLoadingGallery} onSelect={() => void clearViewerData()}>
+                    <Trash2 className="h-4 w-4" /> Clear local data
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </header>
 
@@ -1251,7 +1288,7 @@ export function ModelGalleryView() {
           </section>
         )}
 
-        <div className="mt-6 flex flex-col gap-3 border-b border-adam-neutral-700 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3 flex flex-col gap-2 border-b border-adam-neutral-700 pb-3 sm:mt-6 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pb-4">
           <label className="relative block w-full sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-adam-neutral-400" />
             <Input
@@ -1264,7 +1301,7 @@ export function ModelGalleryView() {
           </label>
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-adam-neutral-400">
             <label className="flex items-center gap-2">
-              <span>Library</span>
+              <span className="sr-only sm:not-sr-only">Library</span>
               <select
                 aria-label="Filter models by library"
                 value={repositoryFilter}
@@ -1280,7 +1317,7 @@ export function ModelGalleryView() {
             </label>
             {builtInsUpdatedAt !== null && (
               <span
-                className="inline-flex items-center gap-1.5"
+                className="hidden items-center gap-1.5 sm:inline-flex"
                 title={isBuiltInCache ? "Showing cached catalog" : undefined}
               >
                 <Clock3 className="h-3.5 w-3.5" />
@@ -1300,7 +1337,7 @@ export function ModelGalleryView() {
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isReloading ? "animate-spin" : ""}`}
               />
-              Reload built-in models
+              <span className="hidden sm:inline">Reload built-in models</span><span className="sm:hidden">Reload</span>
             </Button>
           </div>
         </div>
