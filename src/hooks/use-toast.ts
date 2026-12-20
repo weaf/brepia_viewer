@@ -66,7 +66,7 @@ const addToRemoveQueue = (toastId: string) => {
   toastTimeouts.set(toastId, timeout);
 };
 
-export const reducer = (state: State, action: Action): State => {
+const reducer = (state: State, action: Action): State => {
   switch (action.type) {
     case 'ADD_TOAST':
       return {
@@ -134,7 +134,7 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, 'id'>;
 
-export function shouldDismissToastFromPrimitiveOpenChange(
+function shouldDismissToastFromPrimitiveOpenChange(
   variant: ToastProps['variant'],
 ): boolean {
   return variant !== 'destructive';

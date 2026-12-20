@@ -15,7 +15,7 @@ type Vec=[number,number,number];
 export type GradientPart={id:string;index:number;mesh:ParsedOff;lo:Vec;hi:Vec;closed:boolean;issue:string|null;originalColors:string[]};
 export type PartCatalog={sourceKey:string;parts:GradientPart[]};
 export type PartRequest={sourceKey:string;assignments:Record<string,DitherOptions>;unassigned:Record<string,string>};
-export const originalColorKey=(color:ParsedOff['faces'][number]['color'])=>color===null?'uncolored':color.join(',');
+const originalColorKey=(color:ParsedOff['faces'][number]['color'])=>color===null?'uncolored':color.join(',');
 export const mappingKey=(id:string,color:string)=>id+'/'+color;
 
 /** Compact each existing edge-connected OFF component without translating or
@@ -53,7 +53,7 @@ export async function gradientPartCatalog(text:string,physicalMesh?:ParsedOff):P
  }
  return {sourceKey,parts};
 }
-export function validatePartRequest(catalog:PartCatalog,request:PartRequest){
+function validatePartRequest(catalog:PartCatalog,request:PartRequest){
  if(request.sourceKey!==catalog.sourceKey)throw Error('Source changed. Per-part gradients were reset; select and assign parts again.');
  for(const id of Object.keys(request.assignments))if(!catalog.parts.some(p=>p.id===id))throw Error('Stale component identity; select and assign parts again.');
 }

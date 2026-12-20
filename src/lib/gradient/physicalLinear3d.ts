@@ -84,7 +84,7 @@ export function assertEmbeddedParts(input:ParsedOff,limit=250000){
  }
 }
 /** Strict form: every body must be a closed manifold. */
-export function assertClosedParts(input:ParsedOff,allowPinched=false,limit=250000){
+function assertClosedParts(input:ParsedOff,allowPinched=false,limit=250000){
  const parent=input.faces.map((_,i)=>i);
  const find=(i:number):number=>{let root=i;while(parent[root]!==root)root=parent[root];while(parent[i]!==i){const next=parent[i];parent[i]=root;i=next;}return root;};
  const union=(a:number,b:number)=>{const x=find(a),y=find(b);if(x!==y)parent[y]=x;};
@@ -195,7 +195,7 @@ export function clipXyzGrid(seed: ParsedOff, lo: Vec, hi: Vec, requested: number
 }
 /** Shared general-surface Linear and Radial assignment. Shares describe paint area,
  * never internal volume mixing. Reuses ideal scalar planes and spool records. */
-export function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=250000):PhysicalAssignment & {cells:DitherCell[];surfaceZones:SurfaceZone[];pitch:number;patchCount:number;surfaceStrata?:SurfaceStratum[];radialSurface?:{metric:string;center:Vec;axis:Vec;lo:number;hi:number;positionError:number;cuts:number[]}}{
+function assignPhysicalSurface3d(input:ParsedOff,o:DitherOptions,budget=250000):PhysicalAssignment & {cells:DitherCell[];surfaceZones:SurfaceZone[];pitch:number;patchCount:number;surfaceStrata?:SurfaceStratum[];radialSurface?:{metric:string;center:Vec;axis:Vec;lo:number;hi:number;positionError:number;cuts:number[]}}{
  const radial=o.kind==='radial';
  if(!['linear','radial'].includes(o.kind)||o.pattern!=='dither'||!['smooth','step'].includes(o.mode))throw Error('XYZ surface paint requires Linear / Spatial Dither / Smooth or Stepped.');
  if(!radial&&(!o.axis||o.axis.length!==3||o.axis.some(x=>!Number.isFinite(x))||!o.axis.some(x=>x!==0)))throw Error('Linear requires a finite nonzero XYZ axis.');

@@ -4,7 +4,7 @@ import {validRingRange,type RingRange} from './progressiveRingBands';
 
 export type FadeSettings=Readonly<{thickness:number;fade:number}>;
 export const defaultFadeSettings:FadeSettings={thickness:1,fade:100};
-export const maxFadeCycles=1024;
+const maxFadeCycles=1024;
 export function validFadeSettings(v:unknown):v is FadeSettings {
  if(!v||typeof v!=='object'||Array.isArray(v))return false;
  const {thickness,fade}=v as Partial<FadeSettings>;

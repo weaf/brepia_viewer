@@ -33,18 +33,6 @@ type OpenScadOutputLike = {
   extraOutputs?: Record<string, ByteSized> | null;
 };
 
-export function openScadUtf8ByteLength(source: string): number {
-  return new TextEncoder().encode(source).byteLength;
-}
-
-export function assertOpenScadSourceWithinLimit(source: string): void {
-  const bytes = openScadUtf8ByteLength(source);
-  if (bytes > OPENSCAD_MAX_SOURCE_BYTES) {
-    throw new Error(
-      `OpenSCAD source exceeds ${OPENSCAD_MAX_SOURCE_BYTES} UTF-8 bytes.`,
-    );
-  }
-}
 
 export function openScadOutputByteLength(output: OpenScadOutputLike): number {
   let bytes = output.output?.byteLength ?? 0;

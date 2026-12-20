@@ -2,8 +2,8 @@ import type { ParsedOff } from './offParser';
 import { connectedClosedShells } from './orcaSplitSafeThreeMf';
 import { prepareColoredOffMesh, type PreparedOffMesh } from './preparedOffMesh';
 
-export const MAX_PART_MOVE_TRIANGLES = 250_000;
-export const MAX_PART_MOVE_COMPONENTS = 256;
+const MAX_PART_MOVE_TRIANGLES = 250_000;
+const MAX_PART_MOVE_COMPONENTS = 256;
 
 export type PreparedOffPart = {
   index: number;

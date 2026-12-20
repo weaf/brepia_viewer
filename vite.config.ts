@@ -208,10 +208,10 @@ export default defineConfig({
       // without a changelog note. CI enforces these in the coverage job
       // via scripts/merge-coverage.mjs.
       thresholds: {
-        lines: 53,
-        statements: 58,
-        functions: 57,
-        branches: 55,
+        lines: 55,
+        statements: 60,
+        functions: 58,
+        branches: 56,
       },
     },
   },
