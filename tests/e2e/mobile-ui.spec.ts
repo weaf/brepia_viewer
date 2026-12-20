@@ -13,7 +13,7 @@ const cubeScad = [
 test("mobile gallery is compact with secondary actions in the More menu", async ({ page, browserName }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Upload model" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload model", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "More gallery actions" })).toBeVisible();
   // Secondary actions and intro text do not take screen space up front.
   await expect(page.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
