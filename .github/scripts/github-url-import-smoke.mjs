@@ -83,6 +83,10 @@ try {
       await page.getByRole('region', { name: '3D model preview' }).waitFor({ timeout: 30000 });
       // Do not treat a successful download as rendered geometry: OpenSCAD must
       // finish compiling the imported fixture before the test can pass.
+      if (device.name === 'mobile') {
+        await page.getByTestId('viewer-info-button').waitFor({ timeout: 120000 });
+        await page.getByTestId('viewer-info-button').click();
+      }
       await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
       // The folder JSON must be loaded automatically for both URL and manual imports.
       const saved = page.getByTestId('saved-variants-panel');
