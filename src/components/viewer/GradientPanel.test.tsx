@@ -491,4 +491,14 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   old.onmessage!({data:{blob}});await flush();
  });
 
+ it('presents a simple mode first: intro, pattern, colors, with range/fade under Advanced',()=>{
+  const ids=tree.map(n=>n.props['data-testid']).filter(Boolean);
+  expect(ids.indexOf('gradient-simple-intro')).toBeGreaterThanOrEqual(0);
+  expect(ids.indexOf('gradient-simple-intro')).toBeLessThan(ids.indexOf('gradient-pattern-tiles'));
+  expect(ids.indexOf('gradient-pattern-tiles')).toBeLessThan(ids.indexOf('gradient-colors'));
+  expect(ids.indexOf('gradient-advanced')).toBeLessThan(ids.indexOf('gradient-ring-range')===-1?Number.MAX_SAFE_INTEGER:ids.indexOf('gradient-ring-range'));
+  expect(tree.some(n=>n.props['aria-label']==='Rings pattern')).toBe(true);
+  expect(tree.some(n=>n.props['aria-label']==='Lines pattern')).toBe(true);
+  expect(tree.some(n=>n.props['aria-label']==='Dither pattern')).toBe(true);
+ });
 });
