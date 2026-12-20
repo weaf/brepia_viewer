@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an OpenSCAD console under the preview: `echo()` output, warnings and errors from the latest compile are shown in a collapsible panel (opened automatically when warnings or errors appear), cleared on every render, with renderer statistics filtered out and runaway output capped.
+
 - Add a dismissible first-visit introduction to the gallery explaining the pick → adjust → export flow and the Gradient multi-filament 3MF export; it stays hidden after dismissal.
 - Give the Gradient panel a simple mode first: a short three-step guide, pattern tiles, then filament colors, with gradient range and fade controls moved under Advanced settings. Settings and persistence are unchanged.
 
