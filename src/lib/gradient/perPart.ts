@@ -2,7 +2,7 @@ import type {ParsedOff} from '../../utils/offParser';
 import {connectedClosedShells} from '../../utils/orcaSplitSafeThreeMf';
 import {parsePhysicalOff} from './physicalOff';
 import {assignPhysicalDither,type DitherOptions} from './physicalDither';
-import {assignPhysicalLines} from './physicalLines';
+import {assignPhysicalLines,assignPhysicalLines3d} from './physicalLines';
 import {assignPhysicalRings,type PhysicalAssignment} from './physicalRings';
 import {filamentRecipes,type PhysicalFilament} from './filamentRecipes';
 import {physicalPaintExportIssue} from '../../utils/orcaThreeMfExport';
@@ -73,7 +73,12 @@ export function assignPhysicalParts(catalog:PartCatalog,request:PartRequest,fila
    const shared={...options,filaments};
    const available=budget-start-remainingOriginal;
    if(available<part.mesh.faces.length)throw Error('Combined physical mesh exceeds 250000 face budget. Reduce steps or simplify source; no silent reduction.');
-   const assigned=options.pattern==='dither'?assignPhysicalDither(part.mesh,shared,available):options.pattern==='lines'?assignPhysicalLines(part.mesh,shared,available):assignPhysicalRings(part.mesh,shared,available);
+   const assigned=options.pattern==='dither'?assignPhysicalDither(part.mesh,shared,available):options.pattern==='lines'?(()=>{try{return assignPhysicalLines(part.mesh,shared,available);}catch(error){
+     // Same whole-surface fallback as whole-model Lines: a part that is not
+     // a flat XY extrusion still gets Lines instead of an error.
+     if(error instanceof Error&&/flat XY extrusion|unavailable: mesh must have flat|100,000 triangles/.test(error.message))return assignPhysicalLines3d(part.mesh,shared,available);
+     throw error;
+    }})():assignPhysicalRings(part.mesh,shared,available);
    append(result.mesh,assigned.mesh);for(const id of assigned.faceFilamentIds)result.faceFilamentIds.push(id);
    result.recipes.push(...assigned.recipes);result.warnings.push(...assigned.warnings.map(w=>'Part '+(part.index+1)+': '+w));
    result.minimumNominalWidth=Math.max(result.minimumNominalWidth,assigned.minimumNominalWidth);result.maxEdge=Math.max(result.maxEdge,assigned.maxEdge);

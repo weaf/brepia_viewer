@@ -37,17 +37,67 @@ export function planDitherCells(input:ParsedOff,recipes:readonly MixRecipe[],pit
 }
 /** Render source intersection per cell, including empty cells via a distant
  * sentinel. Retain the actual occupied geometry; no approximation by area. */
-export async function measureDitherCells(p:ReturnType<typeof planDitherCells>,render:(s:string,id:string)=>Promise<ParsedOff>){
+export async function measureDitherCells(p:ReturnType<typeof planDitherCells>,render:(s:string,id:string)=>Promise<ParsedOff>,deadlineMs=120_000){
+ const started=Date.now();
  const sentinel=p.span*4+10;
  const occupied:Array<{id:string;zone:number;volume:number;mesh:ParsedOff}>=[];
  let total=0,faces=0;
- // Exact empty-cell prefilter: a cell whose AABB no source triangle AABB
- // intersects cannot contain any source volume. Skipping its CSG render
- // changes nothing numerically; intersecting cells still render as before.
- const triBoxes=p.sourceMesh.faces.map(f=>({lo:[0,1,2].map(k=>Math.min(...f.vertices.map(i=>p.sourceMesh.vertices[i][k]))),hi:[0,1,2].map(k=>Math.max(...f.vertices.map(i=>p.sourceMesh.vertices[i][k])))}));
+ // Exact empty-cell prefilter. A cell whose AABB no source triangle AABB
+ // intersects contains no surface, but it may still be solid interior, so
+ // AABB overlap alone cannot skip it. Such cells form face-connected
+ // regions with no surface inside; a region reaching the grid boundary is
+ // outside the model and empty, while an enclosed region is interior and
+ // must render. (Surface through a shared cell edge marks both cells,
+ // because closed AABBs intersect at that point, so the flood cannot leak.)
+ // Triangle boxes are in source coordinates while cells are centered on
+ // p.origin, so shift the triangle boxes into the cell frame first.
+ const axes=[0,1,2].map(k=>{
+  const coords=[...new Set(p.cells.flatMap(c=>[c.lo[k],c.hi[k]]))].sort((a,b)=>a-b);
+  return coords;
+ });
+ const dims=axes.map(a=>a.length-1);
+ const indexOf=(c:Cell)=>c.id.split(',').map(Number);
+ const surface=new Set<string>();
+ if(p.cells.length===dims[0]*dims[1]*dims[2]){
+  const range=(k:number,lo:number,hi:number)=>{
+   const coords=axes[k];let first=0,last=dims[k]-1;
+   while(first<dims[k]&&coords[first+1]<lo)first++;
+   while(last>=0&&coords[last]>hi)last--;
+   return [first,last] as const;
+  };
+  for(const f of p.sourceMesh.faces){
+   const ranges=[0,1,2].map(k=>range(k,
+    Math.min(...f.vertices.map(i=>p.sourceMesh.vertices[i][k]))-p.origin[k],
+    Math.max(...f.vertices.map(i=>p.sourceMesh.vertices[i][k]))-p.origin[k]));
+   for(let z=ranges[2][0];z<=ranges[2][1];z++)
+    for(let y=ranges[1][0];y<=ranges[1][1];y++)
+     for(let x=ranges[0][0];x<=ranges[0][1];x++)surface.add(x+','+y+','+z);
+  }
+ }
+ const outside=new Set<string>();
+ if(surface.size){
+  const queue:string[]=[];
+  for(const c of p.cells){
+   const [x,y,z]=indexOf(c);
+   if((x===0||y===0||z===0||x===dims[0]-1||y===dims[1]-1||z===dims[2]-1)&&!surface.has(c.id)){outside.add(c.id);queue.push(c.id);}
+  }
+  while(queue.length){
+   const [x,y,z]=queue.pop()!.split(',').map(Number);
+   for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
+    const id=(x+dx)+','+(y+dy)+','+(z+dz);
+    if(x+dx<0||y+dy<0||z+dz<0||x+dx>=dims[0]||y+dy>=dims[1]||z+dz>=dims[2])continue;
+    if(surface.has(id)||outside.has(id))continue;
+    outside.add(id);queue.push(id);
+   }
+  }
+ }
  let skippedEmpty=0;
  for(const c of p.cells){
-  if(!triBoxes.some(b=>b.lo.every((x,k)=>x<=c.hi[k]+p.origin[k]*0)&&b.hi.every((x,k)=>x>=c.lo[k]+p.origin[k]*0)&&[0,1,2].every(k=>b.lo[k]-p.origin[k]<=c.hi[k]&&b.hi[k]-p.origin[k]>=c.lo[k]))){skippedEmpty++;continue;}
+  if(outside.has(c.id)){skippedEmpty++;continue;}
+  // Each occupied cell costs one CSG render in a fresh WASM instance, so a
+  // large grid can outrun the preview/export timeout. Bail out as a cell
+  // budget error while there is still time for the planar fallback route.
+  if(Date.now()-started>deadlineMs)fail('cell budget: measurement deadline exceeded after '+Math.round(deadlineMs/1000)+' s; the model is too large for 3D Dither cells at this pitch');
   const size=c.hi.map((x,k)=>x-c.lo[k]);
   const raw=await render(p.source+'union(){translate('+JSON.stringify([sentinel,sentinel,sentinel])+') cube(1);intersection(){source();translate('+JSON.stringify(c.lo)+') cube('+JSON.stringify(size)+');}}',c.id);
   const parts:ParsedOff[]=[{vertices:[],faces:[]},{vertices:[],faces:[]}],maps=[new Map<number,number>(),new Map<number,number>()];
