@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ParameterInput } from "@/components/parameter/ParameterInput";
 import { SavedVariantsPanel } from "@/components/parameter/SavedVariantsPanel";
+import { VersionHistoryPanel } from "@/components/parameter/VersionHistoryPanel";
 import { createSavedVariantActions } from "@/lib/savedVariantActions";
 import {
   DropdownMenu,
@@ -79,6 +80,7 @@ import {
   Download,
   FileUp,
   FolderOpen,
+  History,
   Link2,
   Lock,
   Unlock,
@@ -142,7 +144,10 @@ export function ModelGalleryView() {
   const controlTab = controlsForModel?.tab ?? 'source';
   const gradientEnabled = controlsForModel?.gradientOpened ?? false;
   const [gradientControlsHost, setGradientControlsHost] = useState<HTMLDivElement | null>(null);
-  useEffect(() => { setModelControls(null); }, [activeRecord?.id]);
+  useEffect(() => {
+    setModelControls(null);
+    setVersionHistoryVisible(false);
+  }, [activeRecord?.id]);
   const selectControlTab = (tab: 'source' | 'gradient') => {
     if (!activeRecord) return;
     setModelControls(previous => ({
@@ -156,6 +161,10 @@ export function ModelGalleryView() {
   const [chainConfig, setChainConfig] = useState(() => createChain(5));
   // Same pattern as Scroll lock: panel starts collapsed, presets stay saved per model.
   const [savedVariantsVisible, setSavedVariantsVisible] = useState(false);
+  const [versionHistoryVisible, setVersionHistoryVisible] = useState(false);
+  // Bumped on version restore so the file editor remounts and unsaved drafts
+  // cannot mask (or later overwrite) the restored source.
+  const [restoreCount, setRestoreCount] = useState(0);
   const [recentModels, setRecentModels] = useState<RecentModelEntry[]>(loadRecentModels);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const dragDepthRef = useRef(0);
@@ -326,6 +335,13 @@ export function ModelGalleryView() {
       setErrorMessage(message);
       toast({ title: "Parameter save failed", description: message, variant: "destructive" });
     }
+  };
+
+  const onVersionRestored = (restored: LocalModelRecord) => {
+    activeRecordRef.current = restored;
+    setActiveRecord(restored);
+    setRestoreCount((count) => count + 1);
+    if (restored.origin === "upload") void refreshLocalModels();
   };
 
   const savedVariantActions = createSavedVariantActions({
@@ -785,6 +801,24 @@ export function ModelGalleryView() {
                   <Bookmark className="h-4 w-4" />
                   <span>Presets</span>
                 </button>}
+                {!gradientActive && <button
+                  type="button"
+                  aria-label={versionHistoryVisible ? "Hide version history" : "Show version history"}
+                  aria-pressed={versionHistoryVisible}
+                  aria-expanded={versionHistoryVisible}
+                  aria-controls="version-history-panel"
+                  title={versionHistoryVisible ? "Hide Version history panel" : "Show Version history panel"}
+                  onClick={() => setVersionHistoryVisible(value => !value)}
+                  className={cn(
+                    "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",
+                    versionHistoryVisible
+                      ? "bg-adam-blue/20 text-adam-text-primary"
+                      : "text-adam-neutral-300 hover:bg-adam-neutral-800",
+                  )}
+                >
+                  <History className="h-4 w-4" />
+                  <span>History</span>
+                </button>}
                 <button
                     type="button"
                     aria-label={layoutLocked ? "Unlock viewer and parameters layout" : "Lock viewer and parameters layout"}
@@ -816,7 +850,7 @@ export function ModelGalleryView() {
             >
               <Suspense fallback={workspaceFallback}>
               <ProjectFilesEditor
-                key={`local:${activeRecord.id}:${activeRecord.project.files.length}`}
+                key={`local:${activeRecord.id}:${activeRecord.project.files.length}:${restoreCount}`}
                 project={activeRecord.project}
                 onSaveFile={saveProjectFile}
                 onEditorOpen={dismissUploadConfirmation}
@@ -834,6 +868,13 @@ export function ModelGalleryView() {
                   onReset={savedVariantActions.reset}
                   onImport={(file) => { void savedVariantActions.importJson(file); }}
                   onExport={savedVariantActions.exportJson}
+                />
+              )}
+              {versionHistoryVisible && (
+                <VersionHistoryPanel
+                  key={activeRecord.id}
+                  record={activeRecord}
+                  onRestored={onVersionRestored}
                 />
               )}
               <section className="p-4">
