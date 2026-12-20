@@ -178,7 +178,9 @@ try {
       const enabledFast = page.getByRole('menuitemcheckbox', { name: 'Enable fast STL-only preview' });
       if (await enabledFast.getAttribute('data-state') !== 'checked') throw new Error('Fast state did not persist in session');
       await enabledFast.click();
+      if (device.name === 'mobile') await page.getByTestId('model-info-tab').click();
       await page.getByTestId('off-component-inspector').waitFor({ timeout: 50000 });
+      if (device.name === 'mobile') await page.getByRole('tab', { name: 'Source and parameters' }).click();
       if (await page.getByTestId('fast-preview-color-notice').count()) {
         throw new Error('Fast-preview warning remained when disabled');
       }
