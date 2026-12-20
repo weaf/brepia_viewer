@@ -1292,7 +1292,7 @@ export function ModelGalleryView() {
                         disabled={isOpeningModel}
                         onClick={open}
                         className="h-11 max-w-full gap-2 border-adam-neutral-700"
-                        aria-label={`Open ${entry.name}`}
+                        aria-label={`Open recent model ${entry.name}`}
                       >
                         <Clock3 className="h-4 w-4 shrink-0" />
                         <span className="truncate">{entry.name}</span>
