@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix Gradient Dither on ordinary models: the 3D Dither cell prefilter compared source-coordinate triangle boxes against origin-centered cells and treated solid interior cells as empty, so models sitting on z=0 (and chunky models generally) failed with a volume-conservation error after a long calculation. The prefilter is now exact (surface cells plus a boundary flood fill), cell measurement has a deadline, and when 3D Dither volumes cannot be built for a model the established surface Dither route is used instead with a warning, rather than failing or timing out. Per-part Lines now also falls back to the whole-surface route for parts that are not flat extrusions, like whole-model Lines already did. A model × pattern × export matrix test drives the production gradient worker across flat, tall, curved and multi-part models.
 - Move the model detail sections ("Parts & colors", "Print readiness", "OpenSCAD console") from the mobile info-button overlay into an icon-only info tab next to "Source and parameters" and "Gradient", keeping the warning badge on the tab. Desktop keeps the sections under the viewer.
 
 ## 0.8.0 - 2026-12-20 (Offline/PWA, version history, console and mobile UI)

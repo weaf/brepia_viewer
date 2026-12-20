@@ -97,3 +97,15 @@ it('unassigned multicolor faces require every explicit original-color mapping wi
  const r=assignPhysicalParts(c,q,palette);expect(r.exportIssue).toBe(null);expect(r.mesh.faces.slice(-12).map(f=>f.color)).toEqual(colored.faces.map(f=>f.color));
  const stale={...q,assignments:{[c.sourceKey+':999']:option()}};expect(()=>assignPhysicalParts(c,stale,palette)).toThrow(/Stale component/);
 });
+it('per-part Lines falls back to the whole-surface route for non-flat parts',async()=>{
+ // Regression: whole-model Lines accepts any closed surface, but per-part
+ // Lines used only the flat-extrusion route and errored on tall parts.
+ const c=await gradientPartCatalog(input);
+ const lines=(pattern:'lines'|'dither'):DitherOptions=>({...option('linear','smooth'),pattern,steps:4,stops:[{position:0,filamentId:'f1'},{position:1,filamentId:'f3'}]});
+ const r=assignPhysicalParts(c,{sourceKey:c.sourceKey,assignments:{[c.parts[0].id]:lines('lines'),[c.parts[1].id]:lines('dither'),[c.parts[2].id]:lines('lines')},unassigned:{}},palette);
+ expect(r.exportIssue).toBe(null);
+ expect(r.mesh.faces.length).toBeGreaterThan(0);
+ expect(r.faceFilamentIds).toHaveLength(r.mesh.faces.length);
+ expect(new Set(r.faceFilamentIds)).toEqual(new Set(['f1','f3']));
+ expect(r.warnings.some(w=>/whole-surface area quantiles/.test(w))).toBe(true);
+});
