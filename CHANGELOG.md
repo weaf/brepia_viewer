@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add version history for local projects: every save stores a snapshot of the source, parameter values and saved variants in this browser (latest 20 per project, identical saves deduplicated, with a per-project size cap). The History panel in the editor lists versions and restores one, first saving the current version so a restore can itself be undone. History is stored alongside existing local data without a database migration, is removed with the project or when local data is cleared, and is not part of project backup files.
 - Add an OpenSCAD console under the preview: `echo()` output, warnings and errors from the latest compile are shown in a collapsible panel (opened automatically when warnings or errors appear), cleared on every render, with renderer statistics filtered out and runaway output capped.
 
 - Add a dismissible first-visit introduction to the gallery explaining the pick → adjust → export flow and the Gradient multi-filament 3MF export; it stays hidden after dismissal.
