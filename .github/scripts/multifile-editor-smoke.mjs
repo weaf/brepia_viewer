@@ -52,6 +52,7 @@ async function deviceCheck(device) {
       const uploadFolder = page.getByRole('button', { name: 'Upload folder', exact: true });
       if (device.mobile) {
         // Secondary gallery actions live in the More menu on mobile.
+        await page.locator('[toast-close]').evaluateAll(buttons => buttons.forEach(button => button.click()));
         await page.getByRole('button', { name: 'More gallery actions' }).click();
         await page.getByRole('menuitem', { name: /Upload folder/ }).waitFor({ state: 'visible' });
         await page.keyboard.press('Escape');
