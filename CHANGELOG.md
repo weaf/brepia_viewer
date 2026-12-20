@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add four opt-in GUI layout experiments under Experimental → GUI experiments, all off by default and remembered on the device, so they can be compared against the standard UI by toggling: "Parameters first" (model parameters above the source editor), "Viewer-first workspace" (larger 3D view, narrower side panel; taller viewer when scroll is locked on mobile), "Compact gallery grid" (more, smaller model cards per row) and "Compact editor header" (one icon-only header row in the editor). They change layout only — model, parameters and the single Export-menu 3MF path are unchanged, and with all four off the UI is exactly as before.
+
 - Fix Gradient Dither on ordinary models: the 3D Dither cell prefilter compared source-coordinate triangle boxes against origin-centered cells and treated solid interior cells as empty, so models sitting on z=0 (and chunky models generally) failed with a volume-conservation error after a long calculation. The prefilter is now exact (surface cells plus a boundary flood fill), cell measurement has a deadline, and when 3D Dither volumes cannot be built for a model the established surface Dither route is used instead with a warning, rather than failing or timing out. Per-part Lines now also falls back to the whole-surface route for parts that are not flat extrusions, like whole-model Lines already did. A model × pattern × export matrix test drives the production gradient worker across flat, tall, curved and multi-part models.
 - Move the model detail sections ("Parts & colors", "Print readiness", "OpenSCAD console") from the mobile info-button overlay into an icon-only info tab next to "Source and parameters" and "Gradient", keeping the warning badge on the tab. Desktop keeps the sections under the viewer.
 

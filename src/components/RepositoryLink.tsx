@@ -1,6 +1,6 @@
 import { GitHubIcon } from "@/components/icons/CompanyIcons";
 
-export function RepositoryLink({ compact = false }: { compact?: boolean }) {
+export function RepositoryLink({ compact = false, iconOnly = false }: { compact?: boolean; iconOnly?: boolean }) {
   return (
     <a
       href="https://github.com/weaf/brepia_viewer"
@@ -13,7 +13,7 @@ export function RepositoryLink({ compact = false }: { compact?: boolean }) {
         : "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-adam-neutral-700 px-3 text-xs font-medium text-adam-neutral-200 transition-colors hover:border-adam-neutral-500 hover:bg-adam-neutral-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"}
     >
       <GitHubIcon className="h-4 w-4" aria-hidden="true" />
-      <span>GitHub</span>
+      <span className={iconOnly ? "hidden" : undefined}>GitHub</span>
     </a>
   );
 }

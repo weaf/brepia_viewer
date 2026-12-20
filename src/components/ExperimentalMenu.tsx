@@ -2,6 +2,12 @@ import { FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OPENSCAD_OUTPUT_LIMIT_CHOICES, OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, isOpenScadOutputLimitMiB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
 import {
+  GUI_EXPERIMENT_DEFINITIONS,
+  anyGuiExperimentEnabled,
+  type GuiExperimentId,
+  type GuiExperiments,
+} from "@/lib/guiExperiments";
+import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
@@ -19,6 +25,9 @@ export function ExperimentalMenu({
   onSourceMoveChange,
   outputLimitMiB,
   onOutputLimitChange,
+  guiExperiments,
+  onGuiExperimentChange,
+  compact = false,
 }: {
   fastPreviewEnabled: boolean;
   onFastPreviewChange: (enabled: boolean) => void;
@@ -26,6 +35,10 @@ export function ExperimentalMenu({
   onSourceMoveChange: (enabled: boolean) => void;
   outputLimitMiB: OpenScadOutputLimitMiB;
   onOutputLimitChange: (value: OpenScadOutputLimitMiB) => void;
+  guiExperiments: GuiExperiments;
+  onGuiExperimentChange: (id: GuiExperimentId, enabled: boolean) => void;
+  /** Icon-only trigger, used by the compact editor header experiment. */
+  compact?: boolean;
 }) {
   return (
     <DropdownMenu modal={false}>
@@ -39,11 +52,11 @@ export function ExperimentalMenu({
           className="h-11 min-h-11 shrink-0 gap-1.5 border-adam-neutral-700 px-2.5"
         >
           <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="hidden text-[11px] sm:inline">Experimental</span>
-          {(fastPreviewEnabled || sourceMoveEnabled || outputLimitMiB !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-label="An experimental tool is active" />}
+          <span className={compact ? "hidden" : "hidden text-[11px] sm:inline"}>Experimental</span>
+          {(fastPreviewEnabled || sourceMoveEnabled || anyGuiExperimentEnabled(guiExperiments) || outputLimitMiB !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-label="An experimental tool is active" />}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-1rem)] p-1">
+      <DropdownMenuContent align="end" className="max-h-[min(85dvh,40rem)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto p-1">
         <DropdownMenuLabel className="px-3 py-2">Experimental features</DropdownMenuLabel>
         <DropdownMenuCheckboxItem
           checked={fastPreviewEnabled}
@@ -71,6 +84,27 @@ export function ExperimentalMenu({
             </span>
           </span>
         </DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="px-3 py-2">GUI experiments</DropdownMenuLabel>
+        {GUI_EXPERIMENT_DEFINITIONS.map((experiment) => (
+          <DropdownMenuCheckboxItem
+            key={experiment.id}
+            checked={guiExperiments[experiment.id]}
+            onCheckedChange={(checked) => onGuiExperimentChange(experiment.id, checked === true)}
+            className="min-h-14 rounded-md border border-transparent px-2 py-2 pl-8 focus:bg-adam-neutral-800 focus:text-adam-neutral-100"
+            aria-label={`Enable GUI experiment: ${experiment.name}`}
+          >
+            <span className="flex flex-col gap-1">
+              <span className="text-sm font-medium">{experiment.name}</span>
+              <span className="text-xs leading-snug text-adam-neutral-300">
+                {experiment.description}
+              </span>
+            </span>
+          </DropdownMenuCheckboxItem>
+        ))}
+        <DropdownMenuLabel className="px-3 pb-2 pt-1 text-xs font-normal text-adam-neutral-300">
+          Layout only — model, parameters and exports are unchanged. Choices are remembered on this device.
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="px-3 py-2">Mesh output limit</DropdownMenuLabel>
         <DropdownMenuRadioGroup
