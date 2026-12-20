@@ -121,6 +121,7 @@ try {
         await page.getByTestId("model-info-tab").click();
       }
       await page.getByTestId("off-component-inspector").waitFor({state:"visible",timeout:120000});
+      if (device.mobile || device.name === 'mobile') await page.getByRole("tab", { name: "Source and parameters" }).click();
       await page.screenshot({path:path.join(output,device.name+"-chain-preview.png"),fullPage:true});
       await page.getByRole("button",{name:"Back to model gallery"}).click();
       await page.getByRole("button",{name:"Open chain generator",exact:true}).click();

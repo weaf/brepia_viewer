@@ -61,6 +61,7 @@ try {
         await page.getByTestId('model-info-tab').click();
       }
       await page.getByTestId('off-component-inspector').waitFor({ timeout: 60000 });
+      if (device.mobile || device.name === 'mobile') await page.getByRole('tab', { name: 'Source and parameters' }).click();
       await page.screenshot({ path: path.join(evidence, device.name + '-default-colors.png') });
       const experimental = page.getByRole('button', { name: 'Experimental menu' });
       const openExperimental = async () => {

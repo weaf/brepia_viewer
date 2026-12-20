@@ -94,6 +94,7 @@ try {
         await page.getByTestId('model-info-tab').click();
       }
       await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
+      if (device.mobile || device.name === 'mobile') await page.getByRole('tab', { name: 'Source and parameters' }).click();
       // The folder JSON must be loaded automatically for both URL and manual imports.
       const saved = page.getByTestId('saved-variants-panel');
       await saved.waitFor({ state: 'visible', timeout: 30000 });
