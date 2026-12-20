@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OpenSCADError from '@/lib/OpenSCADError';
+import {
+  EMPTY_OPENSCAD_CONSOLE_LOG,
+  parseOpenScadConsoleLog,
+  type OpenScadConsoleLog,
+} from '@/lib/openScadConsole';
 import { assertOpenScadOutputWithinLimit, OPENSCAD_EXPORT_TIMEOUT_MS, OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from '@/lib/openScadLimits';
 import { requestPreviewWithOutputFallback } from '@/lib/openScadPreviewFallback';
 import { normalizeOpenSCADDxf } from '@/utils/dxfUtils';
@@ -31,6 +36,10 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
   const [error, setError] = useState<OpenSCADError | Error | undefined>();
   const [isError, setIsError] = useState(false);
   const [output, setOutput] = useState<Blob | undefined>();
+  // echo()/warning/error output of the latest preview compile. Cleared when
+  // a new compile starts so stale lines never describe the current model.
+  const [previewConsoleLog, setPreviewConsoleLog] =
+    useState<OpenScadConsoleLog>(EMPTY_OPENSCAD_CONSOLE_LOG);
   const [offOutput, setOffOutput] = useState<Blob | undefined>();
 
   const clientRef = useRef<OpenScadWorkerClient | null>(null);
@@ -125,6 +134,7 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
       setPreviewCompilePhases(null);
       setError(undefined);
       setIsError(false);
+      setPreviewConsoleLog(EMPTY_OPENSCAD_CONSOLE_LOG);
 
       const id = requestId('preview');
       activeCompileRef.current = id;
@@ -160,6 +170,7 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
           throw new Error('OpenSCAD did not return a preview output');
         }
 
+        setPreviewConsoleLog(parseOpenScadConsoleLog(response.log));
         setPreviewColorFallback(usedFallback);
         setPreviewRoundTripMs(roundTripMs);
         setPreviewCompilePhases(response.compilePhases ?? null);
@@ -185,6 +196,11 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
             : new Error('OpenSCAD compilation failed');
         setError(nextError);
         setIsError(true);
+        setPreviewConsoleLog(
+          nextError instanceof OpenSCADError
+            ? parseOpenScadConsoleLog(nextError.stdErr)
+            : EMPTY_OPENSCAD_CONSOLE_LOG,
+        );
         setPreviewCompileDurationMs(null);
         setPreviewRoundTripMs(null);
         setPreviewCompilePhases(null);
@@ -215,6 +231,7 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
     setPreviewCompilePhases(null);
     setIsError(false);
     setError(undefined);
+    setPreviewConsoleLog(EMPTY_OPENSCAD_CONSOLE_LOG);
     setOutput(undefined);
     setOffOutput(undefined);
   }, []);
@@ -306,6 +323,7 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
     previewCompileDurationMs,
     previewRoundTripMs,
     previewCompilePhases,
+    previewConsoleLog,
     exportProject,
     previewProjectColored,
     writeFile,

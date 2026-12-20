@@ -1,0 +1,106 @@
+import { useEffect, useRef, useState } from "react";
+import type {
+  OpenScadConsoleEntry,
+  OpenScadConsoleLevel,
+  OpenScadConsoleLog,
+} from "@/lib/openScadConsole";
+
+const LEVEL_LABELS: Record<OpenScadConsoleLevel, string> = {
+  echo: "Echo",
+  warning: "Warning",
+  error: "Error",
+  info: "Info",
+};
+
+const LEVEL_CLASSES: Record<OpenScadConsoleLevel, string> = {
+  echo: "text-adam-text-primary",
+  warning: "text-amber-300",
+  error: "text-red-300",
+  info: "text-adam-neutral-300",
+};
+
+function countLabel(entries: OpenScadConsoleEntry[]): string {
+  const counts = new Map<OpenScadConsoleLevel, number>();
+  for (const entry of entries) {
+    counts.set(entry.level, (counts.get(entry.level) ?? 0) + 1);
+  }
+  const parts: string[] = [];
+  const add = (level: OpenScadConsoleLevel, singular: string, plural: string) => {
+    const count = counts.get(level) ?? 0;
+    if (count > 0) parts.push(`${count} ${count === 1 ? singular : plural}`);
+  };
+  add("error", "error", "errors");
+  add("warning", "warning", "warnings");
+  add("echo", "echo", "echoes");
+  add("info", "message", "messages");
+  return parts.join(" · ");
+}
+
+/**
+ * Collapsible OpenSCAD console under the preview: `echo()` output, warnings
+ * and errors from the latest compile. The log is replaced (cleared) on every
+ * render by the caller. Panels with warnings or errors open automatically so
+ * problems are not hidden; echo-only output stays collapsed until asked for.
+ * Renders nothing when the latest compile produced no console output.
+ */
+export function OpenScadConsolePanel({ log }: { log: OpenScadConsoleLog }) {
+  const { entries, truncatedCount } = log;
+  const hasProblems = entries.some(
+    (entry) => entry.level === "warning" || entry.level === "error",
+  );
+  const [open, setOpen] = useState(hasProblems);
+
+  // Open when problems first appear. If the user collapses the panel while
+  // warnings persist across recompiles (e.g. dragging a parameter slider),
+  // it stays collapsed until the problems clear and come back.
+  const hadProblemsRef = useRef(hasProblems);
+  useEffect(() => {
+    if (hasProblems && !hadProblemsRef.current) setOpen(true);
+    hadProblemsRef.current = hasProblems;
+  }, [log, hasProblems]);
+
+  if (entries.length === 0) return null;
+
+  return (
+    <details
+      data-testid="openscad-console"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary"
+    >
+      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue">
+        OpenSCAD console
+        <span className={hasProblems ? "text-amber-300" : "text-adam-neutral-300"}>
+          {countLabel(entries)}
+        </span>
+      </summary>
+      <div
+        role="log"
+        aria-label="OpenSCAD console output from the latest compile"
+        className="max-h-48 overflow-y-auto px-3 pb-3"
+      >
+        <ul className="space-y-1 font-mono text-xs leading-relaxed">
+          {entries.map((entry, index) => (
+            <li
+              key={index}
+              className={`break-words ${LEVEL_CLASSES[entry.level]}`}
+            >
+              <span className="sr-only">{`${LEVEL_LABELS[entry.level]}: `}</span>
+              {entry.prefix && (
+                <span aria-hidden="true" className="text-adam-neutral-400">
+                  {`${entry.prefix}: `}
+                </span>
+              )}
+              {entry.text}
+            </li>
+          ))}
+        </ul>
+        {truncatedCount > 0 && (
+          <p className="mt-2 text-xs text-adam-neutral-300" role="status">
+            {`${truncatedCount.toLocaleString()} more console ${truncatedCount === 1 ? "line" : "lines"} not shown.`}
+          </p>
+        )}
+      </div>
+    </details>
+  );
+}

@@ -6,6 +6,7 @@ import { ThreeScene } from "@/components/viewer/ThreeScene";
 import { SourceMovePanel, type SelectedSourceMove } from "@/components/viewer/SourceMovePanel";
 import { describeOpenScadFailure } from "@/lib/openScadFeedback";
 import { PreviewDiagnostics } from "@/components/viewer/PreviewDiagnostics";
+import { OpenScadConsolePanel } from "@/components/viewer/OpenScadConsolePanel";
 import { PrintReadinessPanel } from "@/components/viewer/PrintReadinessPanel";
 import { assessPrintReadiness, type PrintReadiness } from "@/lib/printReadiness";
 import { useOpenSCAD } from "@/hooks/useOpenSCAD";
@@ -85,6 +86,7 @@ export function LocalOpenScadPreview({
     previewCompileDurationMs,
     previewRoundTripMs,
     previewCompilePhases,
+    previewConsoleLog,
     exportProject,
     writeFile,
     isCompiling,
@@ -630,6 +632,9 @@ export function LocalOpenScadPreview({
       )}
       {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
         <PrintReadinessPanel readiness={printReadiness} />
+      )}
+      {!viewerExpanded && !isCompiling && (
+        <OpenScadConsolePanel log={previewConsoleLog} />
       )}
       {experimentalFastPreview && !isCompiling && output instanceof Blob && (
         <p
