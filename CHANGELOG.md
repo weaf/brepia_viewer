@@ -9,6 +9,8 @@
 - Load the editor workspace lazily from the gallery shell (gallery chunk ~935 kB → ~315 kB) and enforce bundle, typecheck, lint and dead-code gates in `npm run check`.
 - Ship a Content-Security-Policy meta tag for static hosting; remaining CDN headers are documented in `docs/security-headers.md`.
 - Add a cross-browser (Chromium/Firefox/WebKit) core-flow test with axe accessibility checks.
+- Group the Export menu under "For printing" (STL and the 3MF variants) with all other formats, including debug output, under a collapsed "Other formats" submenu.
+- Add a "Recently opened" row to the gallery, drag-and-drop import of .scad files and project folders onto the gallery page, and actions in empty states (clear search/filters, upload). Make gallery labels consistently English.
 
 ## 0.6.0 - 2026-12-17 (Standard Gradient and General 3D)
 

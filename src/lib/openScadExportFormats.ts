@@ -26,6 +26,22 @@ export type EnabledOpenScadExportFormat = Extract<
   { enabled: true }
 >['id'];
 
+/** Formats shown first in the export menu, under "For printing". */
+export const PRINTING_EXPORT_FORMAT_IDS = ['stl', '3mf', 'orca3mf', 'orcaparts3mf'] as const;
+
+/**
+ * Enabled formats that are not printing formats. The export menu keeps these
+ * (including debug output such as .NEFDBG/.AST/.TERM/.ECHO) under a collapsed
+ * "Other formats" submenu so the printing path stays uncluttered.
+ */
+export function otherExportFormats() {
+  const printing = new Set<string>(PRINTING_EXPORT_FORMAT_IDS);
+  return OPENSCAD_EXPORT_FORMATS.filter(
+    (format): format is Extract<(typeof OPENSCAD_EXPORT_FORMATS)[number], { enabled: true }> =>
+      format.enabled && !printing.has(format.id),
+  );
+}
+
 export function isOpenScadExportFormat(value: string): value is EnabledOpenScadExportFormat {
   return OPENSCAD_EXPORT_FORMATS.some((format) => format.id === value && format.enabled);
 }
