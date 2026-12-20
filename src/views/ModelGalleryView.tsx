@@ -15,6 +15,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { matchesU1GradientProfile } from "@/utils/snapmakerU1ThreeMf";
@@ -56,7 +59,15 @@ import { validateParameterValue } from "@/utils/parameterUtils";
 import type { Parameter } from "@shared/types";
 import {
   OPENSCAD_EXPORT_FORMATS,
+  otherExportFormats,
 } from "@/lib/openScadExportFormats";
+import {
+  loadRecentModels,
+  recordRecentModel,
+  recentModelKey,
+  type RecentModelEntry,
+} from "@/lib/recentModels";
+import { collectDroppedFiles } from "@/lib/dropImport";
 import {
   ArrowLeft,
   Box,
@@ -144,6 +155,9 @@ export function ModelGalleryView() {
   const [chainConfig, setChainConfig] = useState(() => createChain(5));
   // Same pattern as Scroll lock: panel starts collapsed, presets stay saved per model.
   const [savedVariantsVisible, setSavedVariantsVisible] = useState(false);
+  const [recentModels, setRecentModels] = useState<RecentModelEntry[]>(loadRecentModels);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const dragDepthRef = useRef(0);
   useEffect(() => {
     // Signal that the server-rendered gallery is interactive after hydration.
     // Browser automation must not dispatch actions against inert SSR markup.
@@ -213,6 +227,13 @@ export function ModelGalleryView() {
     setErrorMessage(null);
     setActiveRecord(record);
     void setLastOpenedLocalModel(record.id);
+    setRecentModels(recordRecentModel({ kind: "upload", id: record.id, name: record.name }));
+  };
+  const openBuiltInAndRecord: typeof openBuiltIn = (entry) => {
+    setRecentModels(recordRecentModel({
+      kind: "built-in", repositoryId: entry.repositoryId, path: entry.path, name: entry.name,
+    }));
+    return openBuiltIn(entry);
   };
 
   const persistRecord = async (next: LocalModelRecord) => {
@@ -571,6 +592,9 @@ export function ModelGalleryView() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-64 overflow-y-auto">
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
+                  For printing
+                </DropdownMenuLabel>
                 {OPENSCAD_EXPORT_FORMATS.filter(
                   (format) => format.enabled && (format.id === "stl" || format.id === "3mf"),
                 ).map((format) => (
@@ -635,13 +659,30 @@ export function ModelGalleryView() {
                     )}
                   </Fragment>
                 ))}
-                <DropdownMenuItem
-                  disabled={!exportFormatAvailable("scad") || exportingFormat !== null}
-                  onSelect={() => void exportModel("scad")}
-                >
-                  <span>.SCAD</span>
-                  <span className="ml-auto text-xs text-adam-neutral-400">Source code</span>
-                </DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>Other formats</DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="max-h-[min(80vh,36rem)] w-64 overflow-y-auto">
+                    <DropdownMenuItem
+                      disabled={!exportFormatAvailable("scad") || exportingFormat !== null}
+                      onSelect={() => void exportModel("scad")}
+                    >
+                      <span>.SCAD</span>
+                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">Source code</span>
+                    </DropdownMenuItem>
+                    {otherExportFormats().map((format) => (
+                      <DropdownMenuItem
+                        key={format.id}
+                        disabled={!exportFormatAvailable(format.id) || exportingFormat !== null}
+                        onSelect={() => void exportModel(format.id)}
+                      >
+                        <span>{format.label}</span>
+                        <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">
+                          {format.description}
+                        </span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
               </DropdownMenuContent>
             </DropdownMenu>
             <Button
@@ -828,7 +869,43 @@ export function ModelGalleryView() {
   }
 
   return (
-    <main className="h-full min-h-0 overflow-auto bg-[#191a1a] text-adam-text-primary">
+    <main
+      className="relative h-full min-h-0 overflow-auto bg-[#191a1a] text-adam-text-primary"
+      onDragEnter={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        dragDepthRef.current += 1;
+        setIsDraggingFiles(true);
+      }}
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+      }}
+      onDragLeave={() => {
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) setIsDraggingFiles(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        dragDepthRef.current = 0;
+        setIsDraggingFiles(false);
+        if (isUploading) return;
+        void collectDroppedFiles(event.dataTransfer)
+          .then((files) => onChooseFiles(files))
+          .catch(() => {
+            setErrorMessage("Could not read the dropped files.");
+          });
+      }}
+    >
+      {isDraggingFiles && (
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-4 z-50 flex items-center justify-center border-2 border-dashed border-adam-blue bg-black/70 text-center"
+        >
+          <p className="px-6 text-lg font-semibold">
+            Drop a .scad file or project folder to import
+          </p>
+        </div>
+      )}
       <section className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-7 sm:px-8 sm:pt-10">
         <header className="flex flex-col justify-between gap-6 border-b border-adam-neutral-700 pb-7 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
@@ -1158,7 +1235,7 @@ export function ModelGalleryView() {
             {builtInsUpdatedAt !== null && (
               <span
                 className="inline-flex items-center gap-1.5"
-                title={isBuiltInCache ? "Visar cachelagrad katalog" : undefined}
+                title={isBuiltInCache ? "Showing cached catalog" : undefined}
               >
                 <Clock3 className="h-3.5 w-3.5" />
                 {isBuiltInCache
@@ -1177,7 +1254,7 @@ export function ModelGalleryView() {
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isReloading ? "animate-spin" : ""}`}
               />
-              reload built in models
+              Reload built-in models
             </Button>
           </div>
         </div>
@@ -1188,6 +1265,43 @@ export function ModelGalleryView() {
           </div>
         ) : (
           <>
+            {!search && repositoryFilter === "all" && (() => {
+              const resolved: { entry: RecentModelEntry; open: () => void }[] =
+                recentModels.flatMap<{ entry: RecentModelEntry; open: () => void }>((entry) => {
+                if (entry.kind === "upload") {
+                  const record = localModels.find((model) => model.id === entry.id);
+                  return record ? [{ entry, open: () => openUploadedModel(record) }] : [];
+                }
+                const builtIn = builtIns.find(
+                  (model) => model.repositoryId === entry.repositoryId && model.path === entry.path,
+                );
+                return builtIn ? [{ entry, open: () => void openBuiltInAndRecord(builtIn) }] : [];
+              });
+              if (!resolved.length) return null;
+              return (
+                <section className="mt-7" aria-labelledby="recent-title">
+                  <h2 id="recent-title" className="mb-3 text-sm font-semibold">
+                    Recently opened
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {resolved.map(({ entry, open }) => (
+                      <Button
+                        key={recentModelKey(entry)}
+                        type="button"
+                        variant="outline"
+                        disabled={isOpeningModel}
+                        onClick={open}
+                        className="h-11 max-w-full gap-2 border-adam-neutral-700"
+                        aria-label={`Open recent model ${entry.name}`}
+                      >
+                        <Clock3 className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{entry.name}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+              );
+            })()}
             {filteredUploads.length > 0 && (
               <section className="mt-7" aria-labelledby="uploads-title">
                 <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -1305,7 +1419,7 @@ export function ModelGalleryView() {
                           repositoryLabel={getModelRepositories().find((source) => source.id === item.repositoryId)?.label ?? "Built-in models"}
                           thumbnailUrl={thumbnails[previewId]?.revision === item.representative.sha ? thumbnails[previewId]?.url : undefined}
                           disabled={isOpeningModel}
-                          onOpen={openBuiltIn}
+                          onOpen={openBuiltInAndRecord}
                           onOpenChainGenerator={
                             item.repositoryId === "parametric-designs" && /^links?$/i.test(item.folder)
                               ? () => setChainVisible(true)
@@ -1319,7 +1433,7 @@ export function ModelGalleryView() {
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() => void openBuiltIn(entry)}
+                        onClick={() => void openBuiltInAndRecord(entry)}
                         disabled={isOpeningModel}
                         data-gallery-model-id={builtInModelRecordId(
                           entry.path,
@@ -1384,6 +1498,19 @@ export function ModelGalleryView() {
                       ? "No models match your search."
                       : "No built-in OpenSCAD models found."}
                   </p>
+                  {builtIns.length > 0 && (search || repositoryFilter !== "all") && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-4 border-adam-neutral-700"
+                      onClick={() => {
+                        setSearch("");
+                        setRepositoryFilter("all");
+                      }}
+                    >
+                      Clear search and filters
+                    </Button>
+                  )}
                   {builtIns.length === 0 && (
                     <div className="mt-2 flex flex-wrap justify-center gap-3">
                       {getModelRepositories().map((repository) => (
@@ -1405,10 +1532,21 @@ export function ModelGalleryView() {
             )}
 
             {!filteredUploads.length && !search && (
-              <p className="mt-8 text-center text-xs text-adam-neutral-400">
-                Upload a .scad file or an entire OpenSCAD project folder to add
-                your own model.
-              </p>
+              <div className="mt-8 flex flex-col items-center gap-3 text-center">
+                <p className="text-xs text-adam-neutral-400">
+                  Upload a .scad file or an entire OpenSCAD project folder to add
+                  your own model — or drop it anywhere on this page.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isUploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="gap-2 border-adam-neutral-700"
+                >
+                  <FileUp className="h-4 w-4" /> Upload model
+                </Button>
+              </div>
             )}
           </>
         )}

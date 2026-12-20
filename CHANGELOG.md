@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Group the Export menu under "For printing" (STL and the 3MF variants) with all other formats, including debug output, under a collapsed "Other formats" submenu.
+- Add a "Recently opened" row to the gallery, drag-and-drop import of .scad files and project folders onto the gallery page, and actions in empty states (clear search/filters, upload). Make gallery labels consistently English.
+
 ## 0.7.0 - 2026-12-20 (Single 3MF export path, print readiness and share links)
 
 - Fix Gradient Dither reset: selecting Dither restores Linear, Smooth and the legacy radial metric, so switching from Rings to Dither no longer keeps Radial. A regression test covers Rings to Dither.
