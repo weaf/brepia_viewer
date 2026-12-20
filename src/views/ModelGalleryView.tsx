@@ -783,7 +783,7 @@ export function ModelGalleryView() {
                 onKeyDown={event => {
                   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                   event.preventDefault();
-                  const tabs = (isMobileGallery ? ['source', 'gradient', 'info'] : ['source', 'gradient']) as const;
+                  const tabs: readonly ('source' | 'gradient' | 'info')[] = isMobileGallery ? ['source', 'gradient', 'info'] : ['source', 'gradient'];
                   const current = tabs.indexOf(controlTab);
                   const next = event.key === 'Home' ? 'source' : event.key === 'End' ? tabs[tabs.length - 1]
                     : tabs[(current + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
