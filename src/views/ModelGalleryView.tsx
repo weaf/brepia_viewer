@@ -141,7 +141,9 @@ export function ModelGalleryView() {
     modelId: string; tab: 'source' | 'gradient' | 'info'; gradientOpened: boolean;
   } | null>(null);
   const controlsForModel = modelControls?.modelId === activeRecord?.id ? modelControls : null;
-  const controlTab = controlsForModel?.tab ?? 'source';
+  const isMobileGallery = useIsMobile();
+  const rawControlTab = controlsForModel?.tab ?? 'source';
+  const controlTab = !isMobileGallery && rawControlTab === 'info' ? 'source' : rawControlTab;
   const gradientEnabled = controlsForModel?.gradientOpened ?? false;
   const [gradientControlsHost, setGradientControlsHost] = useState<HTMLDivElement | null>(null);
   const [infoControlsHost, setInfoControlsHost] = useState<HTMLDivElement | null>(null);
@@ -170,7 +172,6 @@ export function ModelGalleryView() {
   const [restoreCount, setRestoreCount] = useState(0);
   const [recentModels, setRecentModels] = useState<RecentModelEntry[]>(loadRecentModels);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
-  const isMobileGallery = useIsMobile();
   const [otherFormatsOpen, setOtherFormatsOpen] = useState(false);
   const dragDepthRef = useRef(0);
   useEffect(() => {
@@ -782,9 +783,9 @@ export function ModelGalleryView() {
                 onKeyDown={event => {
                   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                   event.preventDefault();
-                  const tabs = ['source', 'gradient', 'info'] as const;
+                  const tabs = (isMobileGallery ? ['source', 'gradient', 'info'] : ['source', 'gradient']) as const;
                   const current = tabs.indexOf(controlTab);
-                  const next = event.key === 'Home' ? 'source' : event.key === 'End' ? 'info'
+                  const next = event.key === 'Home' ? 'source' : event.key === 'End' ? tabs[tabs.length - 1]
                     : tabs[(current + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
                   selectControlTab(next);
                   document.getElementById(`model-${next}-tab`)?.focus();
@@ -795,8 +796,8 @@ export function ModelGalleryView() {
                   className={cn("min-h-11 rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
                   {tab === 'source' ? 'Source and parameters' : 'Gradient'}
                 </button>)}
-                <ModelInfoTab selected={controlTab === 'info'} warningCount={infoWarningCount}
-                  tabIndex={controlTab === 'info' ? 0 : -1} onSelect={() => selectControlTab('info')} />
+                {isMobileGallery && <ModelInfoTab selected={controlTab === 'info'} warningCount={infoWarningCount}
+                  tabIndex={controlTab === 'info' ? 0 : -1} onSelect={() => selectControlTab('info')} />}
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {controlTab === 'source' && <button
@@ -920,9 +921,9 @@ export function ModelGalleryView() {
             <div ref={setGradientControlsHost} id="model-gradient-panel" role="tabpanel"
               aria-labelledby="model-gradient-tab" hidden={!gradientActive}
               className={cn("min-h-0 flex-1 overflow-y-auto", !gradientActive && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />
-            <div ref={setInfoControlsHost} id="model-info-panel" role="tabpanel"
+            {isMobileGallery && <div ref={setInfoControlsHost} id="model-info-panel" role="tabpanel"
               aria-labelledby="model-info-tab" hidden={controlTab !== 'info'}
-              className={cn("min-h-0 flex-1 overflow-y-auto", controlTab !== 'info' && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />
+              className={cn("min-h-0 flex-1 overflow-y-auto", controlTab !== 'info' && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />}
           </aside>
         </div>
       </main>

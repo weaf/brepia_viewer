@@ -601,7 +601,7 @@ export function LocalOpenScadPreview({
         </details>
       )}
       {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
-        <PrintReadinessPanel readiness={printReadiness} defaultOpen />
+        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} />
       )}
       {!viewerExpanded && !isCompiling && (
         <OpenScadConsolePanel log={previewConsoleLog} />
@@ -654,7 +654,7 @@ export function LocalOpenScadPreview({
           onApplySourceMove={onApplySourceMove}
         />
       )}
-      {infoControlsHost && createPortal(infoSections, infoControlsHost)}
+      {isMobile ? infoControlsHost && createPortal(infoSections, infoControlsHost) : infoSections}
       {experimentalFastPreview && !isCompiling && output instanceof Blob && (
         <p
           className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-amber-200"

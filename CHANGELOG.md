@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Move the model detail sections ("Parts & colors", "Print readiness", "OpenSCAD console") from the mobile info-button overlay into an icon-only info tab next to "Source and parameters" and "Gradient", on mobile and desktop alike, keeping the warning badge on the tab.
+- Move the model detail sections ("Parts & colors", "Print readiness", "OpenSCAD console") from the mobile info-button overlay into an icon-only info tab next to "Source and parameters" and "Gradient", keeping the warning badge on the tab. Desktop keeps the sections under the viewer.
 
 ## 0.8.0 - 2026-12-20 (Offline/PWA, version history, console and mobile UI)
 
