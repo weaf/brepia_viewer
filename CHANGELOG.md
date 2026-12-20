@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - 2026-12-20 (Offline/PWA, version history, console and mobile UI)
 
 - Add PNG app icons (192, 512 and maskable 512) generated from the Brepia mark to the web app manifest, so the install prompt works on Android/Chromium; the icons are precached for offline use and the 192 icon doubles as the Apple touch icon.
 - The mobile gallery header is compact: intro text and catalog status are hidden or shortened, Upload model stays prominent while folder/URL import, backup, GitHub and clear-data move into a "More" menu, and search/filter take one compact row each so models appear much higher on the screen.
