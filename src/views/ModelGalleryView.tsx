@@ -17,9 +17,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { matchesU1GradientProfile } from "@/utils/snapmakerU1ThreeMf";
@@ -167,6 +164,7 @@ export function ModelGalleryView() {
   const [restoreCount, setRestoreCount] = useState(0);
   const [recentModels, setRecentModels] = useState<RecentModelEntry[]>(loadRecentModels);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [otherFormatsOpen, setOtherFormatsOpen] = useState(false);
   const dragDepthRef = useRef(0);
   useEffect(() => {
     // Signal that the server-rendered gallery is interactive after hydration.
@@ -579,7 +577,7 @@ export function ModelGalleryView() {
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />
-            <DropdownMenu>
+            <DropdownMenu onOpenChange={(open) => { if (!open) setOtherFormatsOpen(false); }}>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
@@ -608,7 +606,7 @@ export function ModelGalleryView() {
                   Export
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-64 overflow-y-auto">
+              <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
                 <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
                   For printing
                 </DropdownMenuLabel>
@@ -676,10 +674,15 @@ export function ModelGalleryView() {
                     )}
                   </Fragment>
                 ))}
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>Other formats</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="max-h-[min(80vh,36rem)] w-64 overflow-y-auto">
-                    <DropdownMenuItem
+                <DropdownMenuItem
+                    aria-expanded={otherFormatsOpen}
+                    onSelect={(event) => { event.preventDefault(); setOtherFormatsOpen((v) => !v); }}
+                  >
+                    <span>Other formats</span>
+                    <span aria-hidden="true" className={`ml-auto text-adam-neutral-300 transition-transform ${otherFormatsOpen ? "rotate-90" : ""}`}>▸</span>
+                  </DropdownMenuItem>
+                  {otherFormatsOpen && (<>
+                    <DropdownMenuItem className="pl-6"
                       disabled={!exportFormatAvailable("scad") || exportingFormat !== null}
                       onSelect={() => void exportModel("scad")}
                     >
@@ -687,7 +690,7 @@ export function ModelGalleryView() {
                       <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">Source code</span>
                     </DropdownMenuItem>
                     {otherExportFormats().map((format) => (
-                      <DropdownMenuItem
+                      <DropdownMenuItem className="pl-6"
                         key={format.id}
                         disabled={!exportFormatAvailable(format.id) || exportingFormat !== null}
                         onSelect={() => void exportModel(format.id)}
@@ -698,8 +701,7 @@ export function ModelGalleryView() {
                         </span>
                       </DropdownMenuItem>
                     ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                  </>)}
               </DropdownMenuContent>
             </DropdownMenu>
             <Button
