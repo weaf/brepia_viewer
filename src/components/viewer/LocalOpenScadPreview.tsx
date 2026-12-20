@@ -8,7 +8,6 @@ import { describeOpenScadFailure } from "@/lib/openScadFeedback";
 import { PreviewDiagnostics } from "@/components/viewer/PreviewDiagnostics";
 import { OpenScadConsolePanel } from "@/components/viewer/OpenScadConsolePanel";
 import { PrintReadinessPanel } from "@/components/viewer/PrintReadinessPanel";
-import { MobileViewerInfo } from "@/components/viewer/MobileViewerInfo";
 import { assessPrintReadiness, type PrintReadiness } from "@/lib/printReadiness";
 import { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
@@ -61,6 +60,8 @@ export function LocalOpenScadPreview({
   gradientEnabled = false,
   gradientActive = false,
   gradientControlsHost,
+  infoControlsHost,
+  onInfoWarningCountChange,
   modelId,
   sourceMoveEnabled = false,
   onApplySourceMove,
@@ -76,6 +77,8 @@ export function LocalOpenScadPreview({
   gradientActive?: boolean;
   modelId?: string;
   gradientControlsHost?: HTMLDivElement | null;
+  infoControlsHost?: HTMLDivElement | null;
+  onInfoWarningCountChange?: (count: number) => void;
   sourceMoveEnabled?: boolean;
   onApplySourceMove?: (path: string, content: string) => Promise<void>;
 }) {
@@ -554,6 +557,9 @@ export function LocalOpenScadPreview({
     previewConsoleLog.entries.filter(
       (entry) => entry.level === "warning" || entry.level === "error",
     ).length + (printReadiness?.warnings.length ?? 0);
+  useEffect(() => {
+    onInfoWarningCountChange?.(infoWarningCount);
+  }, [infoWarningCount, onInfoWarningCountChange]);
   const infoSections = (
     <>
       {!viewerExpanded && offInspection && !fastStlOnly && (
@@ -648,10 +654,7 @@ export function LocalOpenScadPreview({
           onApplySourceMove={onApplySourceMove}
         />
       )}
-      {!isMobile && infoSections}
-      {isMobile && !viewerExpanded && (
-        <MobileViewerInfo warningCount={infoWarningCount}>{infoSections}</MobileViewerInfo>
-      )}
+      {isMobile ? infoControlsHost && createPortal(infoSections, infoControlsHost) : infoSections}
       {experimentalFastPreview && !isCompiling && output instanceof Blob && (
         <p
           className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-amber-200"

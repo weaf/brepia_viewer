@@ -31,7 +31,7 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
   await page.keyboard.press("Escape");
 });
 
-test("mobile viewer hides info sections behind the info button", async ({ page, browserName }) => {
+test("mobile viewer hides info sections behind the info tab", async ({ page, browserName }) => {
   // WebKit does not support isMobile emulation for the upload flow here;
   // Chromium and Firefox cover the mobile viewer behavior.
   test.skip(browserName === "webkit", "isMobile emulation unsupported in WebKit");
@@ -46,20 +46,21 @@ test("mobile viewer hides info sections behind the info button", async ({ page, 
     });
   await expect(page.getByTestId("model-workspace")).toBeVisible();
 
-  const infoButton = page.getByTestId("viewer-info-button");
-  await expect(infoButton).toBeVisible({ timeout: 60_000 });
-  // Sections are not taking rows under the viewer before tapping info.
-  await expect(page.getByTestId("print-readiness")).toHaveCount(0);
-  await expect(page.getByTestId("viewer-info-sheet")).toHaveCount(0);
+  const infoTab = page.getByRole("tab", { name: /Model info/ });
+  await expect(infoTab).toBeVisible({ timeout: 60_000 });
+  // Icon-only tab next to Gradient; sections are not visible before selecting it.
+  await expect(infoTab).toHaveText("");
+  await expect(page.getByTestId("viewer-info-button")).toHaveCount(0);
+  await expect(page.getByTestId("print-readiness")).toBeHidden();
 
-  await infoButton.click();
-  await expect(page.getByTestId("viewer-info-sheet")).toBeVisible();
+  await infoTab.click();
+  await expect(infoTab).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("print-readiness")).toContainText(
     "10.00 × 10.00 × 10.00 mm",
     { timeout: 60_000 },
   );
   await expect(page.getByTestId("openscad-console")).toContainText("hello from cube");
 
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("viewer-info-sheet")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Source and parameters" }).click();
+  await expect(page.getByTestId("print-readiness")).toBeHidden();
 });

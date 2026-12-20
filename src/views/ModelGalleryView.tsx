@@ -8,6 +8,7 @@ import { createChain } from "@/lib/chainGenerator/chainGenerator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ParameterInput } from "@/components/parameter/ParameterInput";
+import { ModelInfoTab } from "@/components/viewer/ModelInfoTab";
 import { SavedVariantsPanel } from "@/components/parameter/SavedVariantsPanel";
 import { VersionHistoryPanel } from "@/components/parameter/VersionHistoryPanel";
 import { createSavedVariantActions } from "@/lib/savedVariantActions";
@@ -137,17 +138,22 @@ export function ModelGalleryView() {
   // Gradient is a standard per-model tab. Mount its worker only after the
   // user enters it; returning to Source keeps the active gradient and export.
   const [modelControls, setModelControls] = useState<{
-    modelId: string; tab: 'source' | 'gradient'; gradientOpened: boolean;
+    modelId: string; tab: 'source' | 'gradient' | 'info'; gradientOpened: boolean;
   } | null>(null);
   const controlsForModel = modelControls?.modelId === activeRecord?.id ? modelControls : null;
-  const controlTab = controlsForModel?.tab ?? 'source';
+  const isMobileGallery = useIsMobile();
+  const rawControlTab = controlsForModel?.tab ?? 'source';
+  const controlTab = !isMobileGallery && rawControlTab === 'info' ? 'source' : rawControlTab;
   const gradientEnabled = controlsForModel?.gradientOpened ?? false;
   const [gradientControlsHost, setGradientControlsHost] = useState<HTMLDivElement | null>(null);
+  const [infoControlsHost, setInfoControlsHost] = useState<HTMLDivElement | null>(null);
+  const [infoWarningCount, setInfoWarningCount] = useState(0);
   useEffect(() => {
     setModelControls(null);
     setVersionHistoryVisible(false);
+    setInfoWarningCount(0);
   }, [activeRecord?.id]);
-  const selectControlTab = (tab: 'source' | 'gradient') => {
+  const selectControlTab = (tab: 'source' | 'gradient' | 'info') => {
     if (!activeRecord) return;
     setModelControls(previous => ({
       modelId: activeRecord.id, tab,
@@ -166,7 +172,6 @@ export function ModelGalleryView() {
   const [restoreCount, setRestoreCount] = useState(0);
   const [recentModels, setRecentModels] = useState<RecentModelEntry[]>(loadRecentModels);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
-  const isMobileGallery = useIsMobile();
   const [otherFormatsOpen, setOtherFormatsOpen] = useState(false);
   const dragDepthRef = useRef(0);
   useEffect(() => {
@@ -762,6 +767,8 @@ export function ModelGalleryView() {
             gradientEnabled={gradientEnabled}
             gradientActive={gradientActive}
             gradientControlsHost={gradientControlsHost}
+            infoControlsHost={infoControlsHost}
+            onInfoWarningCountChange={setInfoWarningCount}
             sourceMoveEnabled={sourceMoveEnabled}
             onApplySourceMove={saveProjectFile}
             onExportStateChange={handlePreviewExportStateChange}
@@ -776,7 +783,10 @@ export function ModelGalleryView() {
                 onKeyDown={event => {
                   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                   event.preventDefault();
-                  const next = event.key === 'Home' ? 'source' : event.key === 'End' ? 'gradient' : controlTab === 'source' ? 'gradient' : 'source';
+                  const tabs: readonly ('source' | 'gradient' | 'info')[] = isMobileGallery ? ['source', 'gradient', 'info'] : ['source', 'gradient'];
+                  const current = tabs.indexOf(controlTab);
+                  const next = event.key === 'Home' ? 'source' : event.key === 'End' ? tabs[tabs.length - 1]
+                    : tabs[(current + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
                   selectControlTab(next);
                   document.getElementById(`model-${next}-tab`)?.focus();
                 }}>
@@ -786,9 +796,11 @@ export function ModelGalleryView() {
                   className={cn("min-h-11 rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
                   {tab === 'source' ? 'Source and parameters' : 'Gradient'}
                 </button>)}
+                {isMobileGallery && <ModelInfoTab selected={controlTab === 'info'} warningCount={infoWarningCount}
+                  tabIndex={controlTab === 'info' ? 0 : -1} onSelect={() => selectControlTab('info')} />}
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                {!gradientActive && <button
+                {controlTab === 'source' && <button
                   type="button"
                   aria-label={savedVariantsVisible ? "Hide saved variants" : "Show saved variants"}
                   aria-pressed={savedVariantsVisible}
@@ -806,7 +818,7 @@ export function ModelGalleryView() {
                   <Bookmark className="h-4 w-4" />
                   <span>Presets</span>
                 </button>}
-                {!gradientActive && <button
+                {controlTab === 'source' && <button
                   type="button"
                   aria-label={versionHistoryVisible ? "Hide version history" : "Show version history"}
                   aria-pressed={versionHistoryVisible}
@@ -845,11 +857,11 @@ export function ModelGalleryView() {
             <div
               id="model-source-panel" role="tabpanel"
               aria-labelledby="model-source-tab"
-              hidden={gradientActive}
+              hidden={controlTab !== 'source'}
               data-testid="model-parameters-scroll"
               className={cn(
                 "min-h-0 flex-1 overflow-y-auto",
-                gradientActive && "hidden",
+                controlTab !== 'source' && "hidden",
                 layoutLocked && "overscroll-contain touch-pan-y",
               )}
             >
@@ -909,6 +921,9 @@ export function ModelGalleryView() {
             <div ref={setGradientControlsHost} id="model-gradient-panel" role="tabpanel"
               aria-labelledby="model-gradient-tab" hidden={!gradientActive}
               className={cn("min-h-0 flex-1 overflow-y-auto", !gradientActive && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />
+            {isMobileGallery && <div ref={setInfoControlsHost} id="model-info-panel" role="tabpanel"
+              aria-labelledby="model-info-tab" hidden={controlTab !== 'info'}
+              className={cn("min-h-0 flex-1 overflow-y-auto", controlTab !== 'info' && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />}
           </aside>
         </div>
       </main>

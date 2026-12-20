@@ -57,10 +57,11 @@ try {
       await page.getByText('Source and parameters', { exact: true }).first().waitFor({ timeout: 30000 });
       if (device.name === 'mobile') {
         // Viewer info sections hide behind the info button on mobile.
-        await page.getByTestId('viewer-info-button').waitFor({ timeout: 60000 });
-        await page.getByTestId('viewer-info-button').click();
+        await page.getByTestId('model-info-tab').waitFor({ timeout: 60000 });
+        await page.getByTestId('model-info-tab').click();
       }
       await page.getByTestId('off-component-inspector').waitFor({ timeout: 60000 });
+      if (device.mobile || device.name === 'mobile') await page.getByRole('tab', { name: 'Source and parameters' }).click();
       await page.screenshot({ path: path.join(evidence, device.name + '-default-colors.png') });
       const experimental = page.getByRole('button', { name: 'Experimental menu' });
       const openExperimental = async () => {
@@ -177,7 +178,9 @@ try {
       const enabledFast = page.getByRole('menuitemcheckbox', { name: 'Enable fast STL-only preview' });
       if (await enabledFast.getAttribute('data-state') !== 'checked') throw new Error('Fast state did not persist in session');
       await enabledFast.click();
+      if (device.name === 'mobile') await page.getByTestId('model-info-tab').click();
       await page.getByTestId('off-component-inspector').waitFor({ timeout: 50000 });
+      if (device.name === 'mobile') await page.getByRole('tab', { name: 'Source and parameters' }).click();
       if (await page.getByTestId('fast-preview-color-notice').count()) {
         throw new Error('Fast-preview warning remained when disabled');
       }
