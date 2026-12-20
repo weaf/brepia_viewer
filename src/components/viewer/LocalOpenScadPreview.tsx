@@ -8,6 +8,7 @@ import { describeOpenScadFailure } from "@/lib/openScadFeedback";
 import { PreviewDiagnostics } from "@/components/viewer/PreviewDiagnostics";
 import { OpenScadConsolePanel } from "@/components/viewer/OpenScadConsolePanel";
 import { PrintReadinessPanel } from "@/components/viewer/PrintReadinessPanel";
+import { MobileViewerInfo } from "@/components/viewer/MobileViewerInfo";
 import { assessPrintReadiness, type PrintReadiness } from "@/lib/printReadiness";
 import { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
@@ -549,6 +550,58 @@ export function LocalOpenScadPreview({
   // Neither experiment changes the exported OpenSCAD source.
   const visualEditAllowed = experimentalEnabled;
   const fastStlOnly = experimentalFastPreview || previewColorFallback;
+  const infoWarningCount =
+    previewConsoleLog.entries.filter(
+      (entry) => entry.level === "warning" || entry.level === "error",
+    ).length + (printReadiness?.warnings.length ?? 0);
+  const infoSections = (
+    <>
+      {!viewerExpanded && offInspection && !fastStlOnly && (
+        <details open={partsOpen} onToggle={(e)=>setPartsOpen(e.currentTarget.open)} className="group z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary" data-testid="off-component-inspector">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
+            <span className="shrink-0">Parts & colors</span>
+            <span className="truncate text-adam-neutral-300">
+              {offInspection.triangleCount.toLocaleString()} triangles · {offInspection.palette.length} {offInspection.palette.length===1?"color":"colors"}
+              {offInspection.topology === "inspected" ? " · " + offInspection.components.length + " shells" : ""}
+            </span>
+          </summary>
+          <div className="max-h-52 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
+            <p className="text-adam-neutral-300">Shells reflect connected triangles, not OpenSCAD objects. Closed edges do not prove printability.</p>
+            {offInspection.topology === "skipped-for-complexity" ? (
+              <p role="status">Complex mesh: only raw RGB palette is inspected.</p>
+            ) : (
+              <ul className="grid gap-1 sm:grid-cols-2" aria-label="Mesh shells">
+                {offInspection.components.slice(0, 40).map((part) => (
+                  <li key={part.index} className="rounded border border-white/10 p-1.5">
+                    <strong>Shell {part.index}</strong>: {part.edgeClosed ? "edge-closed" : "open / non-manifold"}
+                    {" / "}{part.triangleCount} triangles / {part.palette.length} RGB
+                  </li>
+                ))}
+                {offInspection.components.length > 40 && <li>{offInspection.components.length - 40} further shells not shown</li>}
+              </ul>
+            )}
+            <div className="flex flex-wrap gap-1.5" aria-label="RGB palette">
+              {offInspection.palette.slice(0, 96).map((color) => (
+                <span key={color.hex} className="inline-flex items-center gap-1 rounded border border-white/15 px-1.5 py-1">
+                  <span className="h-3 w-3 shrink-0 rounded-sm border border-white/25" style={{ backgroundColor: color.hex }} aria-hidden="true" />
+                  {color.hex} ({color.triangleCount})
+                </span>
+              ))}
+              {offInspection.palette.length > 96 && <span>{offInspection.palette.length - 96} further RGB colors not shown</span>}
+              {offInspection.uncoloredTriangles > 0 && <span className="rounded border border-white/15 px-1.5 py-1">Uncolored ({offInspection.uncoloredTriangles})</span>}
+            </div>
+          </div>
+        </details>
+      )}
+      {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
+        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} />
+      )}
+      {!viewerExpanded && !isCompiling && (
+        <OpenScadConsolePanel log={previewConsoleLog} />
+      )}
+    </>
+  );
   return (
     <section
       className={viewerExpanded
@@ -595,49 +648,9 @@ export function LocalOpenScadPreview({
           onApplySourceMove={onApplySourceMove}
         />
       )}
-      {!viewerExpanded && offInspection && !fastStlOnly && (
-        <details open={partsOpen} onToggle={(e)=>setPartsOpen(e.currentTarget.open)} className="group z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary" data-testid="off-component-inspector">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden">
-            <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
-            <span className="shrink-0">Parts & colors</span>
-            <span className="truncate text-adam-neutral-300">
-              {offInspection.triangleCount.toLocaleString()} triangles · {offInspection.palette.length} {offInspection.palette.length===1?"color":"colors"}
-              {offInspection.topology === "inspected" ? " · " + offInspection.components.length + " shells" : ""}
-            </span>
-          </summary>
-          <div className="max-h-52 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
-            <p className="text-adam-neutral-300">Shells reflect connected triangles, not OpenSCAD objects. Closed edges do not prove printability.</p>
-            {offInspection.topology === "skipped-for-complexity" ? (
-              <p role="status">Complex mesh: only raw RGB palette is inspected.</p>
-            ) : (
-              <ul className="grid gap-1 sm:grid-cols-2" aria-label="Mesh shells">
-                {offInspection.components.slice(0, 40).map((part) => (
-                  <li key={part.index} className="rounded border border-white/10 p-1.5">
-                    <strong>Shell {part.index}</strong>: {part.edgeClosed ? "edge-closed" : "open / non-manifold"}
-                    {" / "}{part.triangleCount} triangles / {part.palette.length} RGB
-                  </li>
-                ))}
-                {offInspection.components.length > 40 && <li>{offInspection.components.length - 40} further shells not shown</li>}
-              </ul>
-            )}
-            <div className="flex flex-wrap gap-1.5" aria-label="RGB palette">
-              {offInspection.palette.slice(0, 96).map((color) => (
-                <span key={color.hex} className="inline-flex items-center gap-1 rounded border border-white/15 px-1.5 py-1">
-                  <span className="h-3 w-3 shrink-0 rounded-sm border border-white/25" style={{ backgroundColor: color.hex }} aria-hidden="true" />
-                  {color.hex} ({color.triangleCount})
-                </span>
-              ))}
-              {offInspection.palette.length > 96 && <span>{offInspection.palette.length - 96} further RGB colors not shown</span>}
-              {offInspection.uncoloredTriangles > 0 && <span className="rounded border border-white/15 px-1.5 py-1">Uncolored ({offInspection.uncoloredTriangles})</span>}
-            </div>
-          </div>
-        </details>
-      )}
-      {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
-        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} />
-      )}
-      {!viewerExpanded && !isCompiling && (
-        <OpenScadConsolePanel log={previewConsoleLog} />
+      {!isMobile && infoSections}
+      {isMobile && !viewerExpanded && (
+        <MobileViewerInfo warningCount={infoWarningCount}>{infoSections}</MobileViewerInfo>
       )}
       {experimentalFastPreview && !isCompiling && output instanceof Blob && (
         <p

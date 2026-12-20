@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On mobile, the viewer's "Parts & colors", "Print readiness" and "OpenSCAD console" sections no longer take rows under the 3D view: they hide behind a discreet info button overlaying the viewer, opening in a sheet below it, with a warning badge on the button when the console or print readiness reports problems. Desktop keeps the visible rows.
 - Mobile viewer panels take less room: "Parts & colors" and "Print readiness" are compact collapsible rows (collapsed by default on mobile, choice remembered) with key figures in the summary, and the Export menu's "Other formats" now expands inline within the menu instead of opening a submenu that could run off small screens.
 
 - Add offline/PWA support: a build-generated service worker precaches the app shell, hashed assets, the OpenSCAD WASM binary, fonts and library zips in a content-hash-versioned cache, so the editor, local projects and exports work offline after the first visit and the app can be installed. Navigations are network-first with a cached-shell fallback; built-in model data from GitHub is stale-while-revalidate cached so previously browsed models remain available offline, while user-chosen URL imports are never cached. A new version never interrupts work — it activates on the next visit or when accepted from the "Update available" prompt, and old caches are cleaned up on activation. Registration is production-only on https/localhost and failures leave the app online-only.
