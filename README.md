@@ -18,6 +18,7 @@ Browse OpenSCAD models or open your own `.scad` files and project folders. Edit 
 - 3D preview with distance/angle measurement, part selection and Part Move.
 - Gradient: physical multi-filament color regions (Rings, Lines and Dither, including general 3D models) exported as 3MF through the export menu.
 - Import and save local OpenSCAD projects; projects and edits stay in your browser.
+- Works offline after the first visit (installable PWA): the app shell, OpenSCAD WASM and library zips are precached by a service worker, and previously browsed built-in models stay available. Updates are offered in the app instead of interrupting ongoing work.
 - Export to STL, 3MF, OFF, AMF, WRL and other OpenSCAD formats, including Orca Color and Snapmaker U1 3MF variants from the export menu.
 
 ## Orca Color
