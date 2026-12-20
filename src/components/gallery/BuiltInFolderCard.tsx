@@ -13,11 +13,14 @@ export function BuiltInFolderCard({
   disabled,
   onOpen,
   onOpenChainGenerator,
+  compact = false,
 }: {
   card: FolderCard;
   repositoryLabel: string;
   thumbnailUrl?: string;
   disabled: boolean;
+  /** Denser card for the compact gallery grid experiment. */
+  compact?: boolean;
   onOpen: (entry: BuiltInModel) => void | Promise<void>;
   onOpenChainGenerator?: () => void;
 }) {
@@ -26,16 +29,16 @@ export function BuiltInFolderCard({
   return (
     <article
       data-gallery-model-id={builtInModelRecordId(card.representative.path, card.repositoryId)}
-      className="group flex min-h-64 flex-col border border-adam-neutral-700 bg-adam-background-1 transition-colors hover:border-adam-neutral-500"
+      className={`group flex flex-col border border-adam-neutral-700 bg-adam-background-1 transition-colors hover:border-adam-neutral-500 ${compact ? "" : "min-h-64"}`}
     >
       <button
         type="button"
         aria-label={"Open " + card.label + " folder"}
         aria-expanded={expanded}
         onClick={() => setExpanded((current) => !current)}
-        className="flex min-h-64 w-full flex-col justify-between p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+        className={`flex w-full flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue ${compact ? "p-2.5" : "min-h-64 p-4"}`}
       >
-        <div className="mb-4 flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50">
+        <div className={`${compact ? "mb-2.5" : "mb-4"} flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50`}>
           {thumbnailUrl ? (
             <img src={thumbnailUrl} alt={"Preview of " + card.label + " folder"} loading="lazy" className="h-full w-full object-cover" />
           ) : (
@@ -51,7 +54,7 @@ export function BuiltInFolderCard({
             </p>
           </div>
         </div>
-        <div className="mt-5 flex items-center justify-between gap-2 text-[11px] text-adam-neutral-300">
+        <div className={`${compact ? "mt-2.5" : "mt-5"} flex items-center justify-between gap-2 text-[11px] text-adam-neutral-300`}>
           <span>
             {card.entries.length === card.totalCount
               ? card.totalCount + " models"
