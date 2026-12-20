@@ -57,4 +57,20 @@ assert.equal(image.readUInt32BE(16), 1200);
 assert.equal(image.readUInt32BE(20), 630);
 const manifest = JSON.parse(read("site.webmanifest"));
 assert.match(manifest.description, /OpenSCAD/);
+// Installability (Android/Chromium) needs real PNG icons, incl. maskable.
+for (const [src, size, purpose] of [
+  ["icon-192.png", 192, "any"],
+  ["icon-512.png", 512, "any"],
+  ["icon-maskable-512.png", 512, "maskable"],
+]) {
+  const icon = manifest.icons.find((entry) => entry.src === src);
+  assert.ok(icon, "Missing manifest icon " + src);
+  assert.equal(icon.sizes, size + "x" + size);
+  assert.equal(icon.type, "image/png");
+  assert.equal(icon.purpose, purpose);
+  const png = readFileSync(path.join(root, src));
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(png.readUInt32BE(16), size, src + " width");
+  assert.equal(png.readUInt32BE(20), size, src + " height");
+}
 console.log("SEO static gates PASS: canonical metadata, JSON-LD, social image, sitemap, robots, AI guide and visible About content.");

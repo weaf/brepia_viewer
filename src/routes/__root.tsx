@@ -100,6 +100,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           type="image/svg+xml"
           href={assetUrl('brepia-mark.svg')}
         />
+        <link
+          rel="apple-touch-icon"
+          sizes="192x192"
+          href={assetUrl('icon-192.png')}
+        />
         <link rel="manifest" href={assetUrl('site.webmanifest')} />
         <HeadContent />
       </head>
