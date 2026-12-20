@@ -49,13 +49,13 @@ async function deviceCheck(device) {
     await step('folder import preserving use dependency', async () => {
       await page.goto(origin, { waitUntil: 'domcontentloaded' });
       await page.getByText('Model gallery', { exact: true }).waitFor({ timeout: 35000 });
+      const uploadFolder = page.getByRole('button', { name: 'Upload folder', exact: true });
       if (device.mobile) {
         // Secondary gallery actions live in the More menu on mobile.
         await page.getByRole('button', { name: 'More gallery actions' }).click();
         await page.getByRole('menuitem', { name: /Upload folder/ }).waitFor({ state: 'visible' });
         await page.keyboard.press('Escape');
       } else {
-        const uploadFolder = page.getByRole('button', { name: 'Upload folder', exact: true });
         await uploadFolder.waitFor({ state: 'visible' });
       }
       if (device.mobile) {
