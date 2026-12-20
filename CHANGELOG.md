@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a dismissible first-visit introduction to the gallery explaining the pick → adjust → export flow and the Gradient multi-filament 3MF export; it stays hidden after dismissal.
+- Give the Gradient panel a simple mode first: a short three-step guide, pattern tiles, then filament colors, with gradient range and fade controls moved under Advanced settings. Settings and persistence are unchanged.
+
 - Group the Export menu under "For printing" (STL and the 3MF variants) with all other formats, including debug output, under a collapsed "Other formats" submenu.
 - Add a "Recently opened" row to the gallery, drag-and-drop import of .scad files and project folders onto the gallery page, and actions in empty states (clear search/filters, upload). Make gallery labels consistently English.
 

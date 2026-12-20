@@ -1,6 +1,7 @@
 import { ActivityIndicator } from "@/components/brand";
 import { RepositoryLink } from "@/components/RepositoryLink";
 import { BuiltInFolderCard } from "@/components/gallery/BuiltInFolderCard";
+import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
 import { createChain } from "@/lib/chainGenerator/chainGenerator";
@@ -1066,6 +1067,8 @@ export function ModelGalleryView() {
           </div>
         </header>
 
+        <OnboardingCard />
+
         {showUrlImport && (
           <form
             onSubmit={(event) => { event.preventDefault(); void importSourceUrl(); }}
@@ -1385,7 +1388,7 @@ export function ModelGalleryView() {
             )}
 
             {repositoryFilter !== "uploads" && (
-            <section className="mt-8" aria-labelledby="builtins-title">
+            <section id="built-in-models" className="mt-8 scroll-mt-4" aria-labelledby="builtins-title">
               <div className="mb-3 flex items-baseline justify-between gap-3">
                 <h2 id="builtins-title" className="text-sm font-semibold">
                   Built-in models{" "}

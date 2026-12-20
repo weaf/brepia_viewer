@@ -324,6 +324,15 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  const colorAt=(position:number)=>displayStops.reduce((best,s)=>Math.abs(s.position-position)<Math.abs(best.position-position)?s:best).color;
  return <section aria-label="Gradient controls" data-testid="gradient-panel" className="gradient-controls space-y-3 p-3 text-xs text-adam-text-primary">
  <fieldset disabled={!persistenceReady} className="min-w-0 space-y-3">
+ <div data-testid="gradient-simple-intro" className="space-y-1">
+ <p className="font-medium">Paint this model in several filament colors</p>
+ <ol className="list-decimal space-y-0.5 pl-4 text-adam-neutral-300">
+ <li>Pick a pattern</li>
+ <li>Choose your filament colors</li>
+ <li>Export with Export → .3MF</li>
+ </ol>
+ </div>
+ <GradientPatternTiles pattern={pattern} scope={scope} currentPartIndex={currentPart?.index??0} useProgressiveRings={useProgressiveRings} usePreciseRings={usePreciseRings} hasFadeSettings={!!fadeSettings} firstColor={firstColor} lastColor={lastColor} colorAt={colorAt} onSelectPattern={selectPattern}/>
  <div data-testid="gradient-colors" className="space-y-2">
  <div className="flex items-center justify-between gap-2"><span className="font-medium">Colors</span><span className="text-adam-neutral-300">{filaments.length} filaments</span></div>
  <div className="flex flex-wrap gap-2">{filaments.map((f,i)=><div key={f.id} className="flex items-center gap-1 rounded border px-1 py-1"><label>F{i+1} <input aria-label={"Filament "+(i+1)+" color"} type="color" className="h-10 w-12 cursor-pointer" value={f.color} onChange={e=>setFilaments(old=>old.map(x=>x.id===f.id?{...x,color:e.target.value}:x))}/></label><button type="button" aria-label={"Remove filament "+(i+1)} disabled={filaments.length<=2||anchors.some(a=>a.filamentId===f.id)||Object.values(configs).some(c=>c.anchors.some(a=>a.filamentId===f.id))||Object.values(unassigned).includes(f.id)} onClick={()=>setFilaments(old=>old.filter(x=>x.id!==f.id))}>×</button></div>)}</div>
@@ -331,8 +340,6 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
 
  <div aria-hidden="true" className="h-3 rounded-sm border border-white/10" style={{background:colorStrip}}/>
  </div>
- <GradientPatternTiles pattern={pattern} scope={scope} currentPartIndex={currentPart?.index??0} useProgressiveRings={useProgressiveRings} usePreciseRings={usePreciseRings} hasFadeSettings={!!fadeSettings} firstColor={firstColor} lastColor={lastColor} colorAt={colorAt} onSelectPattern={selectPattern}/>
- <GradientRangeAndFadeControls progressiveRange={progressiveRange} range={range} fadeSettings={fadeSettings} lineWidth={profile.lineWidth} fadeLineCount={currentPhysical?.result.fadeLineCount} pattern={pattern} onUpdateRange={updateRange} updateConfig={updateConfig}/>
  <div className="flex flex-wrap gap-2"><button className="rounded border px-2 py-1" type="button" disabled={!source} onClick={()=>{cancelPick();setEnabled(v=>!v);}}>{enabled?"Restore original":"Apply gradient"}</button>
  <button className="rounded border px-2 py-1" type="button" aria-pressed={reverse} onClick={()=>setReverse(v=>!v)}>Reverse</button>
  </div>
@@ -358,6 +365,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  {assessment?.valid&&assessment.risk&&<p role="status" className="text-amber-300">Narrow color bands; check in slicer.</p>}
  {enabled&&<p className="text-adam-neutral-300" data-testid="gradient-shared-export">{exporting?"Preparing 3MF…":"Use Export → .3MF to save the physical gradient."}</p>}
  <details className="rounded border border-white/15 p-2" data-testid="gradient-advanced"><summary className="cursor-pointer py-1 font-medium">Advanced settings</summary><div className="mt-2 space-y-3 min-w-0">
+ <GradientRangeAndFadeControls progressiveRange={progressiveRange} range={range} fadeSettings={fadeSettings} lineWidth={profile.lineWidth} fadeLineCount={currentPhysical?.result.fadeLineCount} pattern={pattern} onUpdateRange={updateRange} updateConfig={updateConfig}/>
  <label className="flex items-center gap-2">Type <select aria-label="Gradient type" value={kind} onChange={e=>{cancelPick();setKind(e.target.value as typeof kind);}}><option value="linear">Linear</option><option value="radial">Radial</option><option value="circular">Circular</option></select></label>
  <label>Scope <select aria-label="Gradient scope" value={scope} onChange={e=>{cancelPick();setScope(e.target.value as typeof scope);setSelectedStop(0);}}><option value="whole">Whole model</option><option value="part" disabled={!catalog}>Per part</option></select></label>
  {scope==='part'&&<div data-testid="per-part-controls">
