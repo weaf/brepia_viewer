@@ -32,7 +32,7 @@ export function OnboardingCard() {
     <section
       aria-labelledby="onboarding-title"
       data-testid="onboarding-card"
-      className="relative mt-6 border border-adam-neutral-700 bg-adam-background-1 p-4 sm:p-5"
+      className="relative mt-3 border border-adam-neutral-700 bg-adam-background-1 p-4 sm:p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id="onboarding-title" className="text-base font-semibold">
@@ -50,7 +50,7 @@ export function OnboardingCard() {
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+      <ol className="mt-3 grid gap-2 sm:mt-4 sm:grid-cols-3 sm:gap-4">
         {steps.map((step, index) => (
           <li key={step.title} className="flex gap-3">
             <span
@@ -63,19 +63,19 @@ export function OnboardingCard() {
               <h3 className="text-sm font-medium">
                 {index + 1}. {step.title}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-adam-neutral-300">
+              <p className="mt-1 hidden text-xs leading-relaxed text-adam-neutral-300 sm:block">
                 {step.text}
               </p>
             </div>
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-xs leading-relaxed text-adam-neutral-300">
+      <p className="mt-4 hidden text-xs leading-relaxed text-adam-neutral-300 sm:block">
         The Gradient tool paints a model in several filament colors — Rings,
         Lines or Dither — and exports it as a physical multi-filament 3MF.
         Open any model and look for the Gradient tab to try it.
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
         <Button asChild className="bg-adam-neutral-50 text-adam-neutral-800 hover:bg-adam-neutral-200">
           <a href="#built-in-models">Browse built-in models</a>
         </Button>

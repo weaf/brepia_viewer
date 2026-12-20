@@ -100,6 +100,10 @@ try {
           values['Numbered Design'] === '72';
       }, null, { timeout: 30000 });
 
+      if (device.name === 'mobile') {
+        await page.getByTestId('viewer-info-button').waitFor({ timeout: 120000 });
+        await page.getByTestId('viewer-info-button').click();
+      }
       await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
       await page.getByRole('button', { name: /Open enum-dropdown.scad/ }).click();
       const dialog = page.getByRole('dialog');

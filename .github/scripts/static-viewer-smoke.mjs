@@ -91,7 +91,16 @@ try {
       if (!(await link.isVisible())) violations.push(device.name+' '+view+' GitHub repository link not visible');
       if ((await link.locator('svg').count()) < 1) violations.push(device.name+' '+view+' GitHub icon missing');
     };
-    await assertRepositoryLink('gallery');
+    if (device.name==='mobile') {
+      // The GitHub link lives in the gallery More menu on mobile.
+      await page.getByRole('button',{name:'More gallery actions'}).click();
+      const menuLink=page.getByRole('menuitem',{name:/GitHub repository/});
+      await menuLink.waitFor({state:'visible'});
+      if ((await menuLink.getAttribute('href'))!=='https://github.com/weaf/brepia_viewer') violations.push(device.name+' gallery GitHub menu link URL mismatch');
+      await page.keyboard.press('Escape');
+    } else {
+      await assertRepositoryLink('gallery');
+    }
     const tGallery=Date.now()-t0;
     const body=await page.locator('body').innerText();
     await page.screenshot({path:path.join(evidence,device.name+'-gallery.png'),fullPage:true});

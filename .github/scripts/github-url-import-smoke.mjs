@@ -67,7 +67,13 @@ try {
       } else {
         await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 45000 });
         await page.getByText('Model gallery', { exact: true }).first().waitFor({ timeout: 30000 });
-        await page.getByRole('button', { name: 'Import from URL' }).click();
+        if (device.name === 'mobile') {
+          await page.locator('[toast-close]').evaluateAll(buttons => buttons.forEach(button => button.click()));
+          await page.getByRole('button', { name: 'More gallery actions' }).click();
+          await page.getByRole('menuitem', { name: /Import from URL/ }).click();
+        } else {
+          await page.getByRole('button', { name: 'Import from URL' }).click();
+        }
         const url = scenario === 'blob'
           ? 'https://github.com/tanius/openscad-models/blob/master/knob_factory%2Fknob-factory.scad'
           : 'https://github.com/tanius/openscad-models/tree/master';
@@ -83,6 +89,10 @@ try {
       await page.getByRole('region', { name: '3D model preview' }).waitFor({ timeout: 30000 });
       // Do not treat a successful download as rendered geometry: OpenSCAD must
       // finish compiling the imported fixture before the test can pass.
+      if (device.name === 'mobile') {
+        await page.getByTestId('viewer-info-button').waitFor({ timeout: 120000 });
+        await page.getByTestId('viewer-info-button').click();
+      }
       await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
       // The folder JSON must be loaded automatically for both URL and manual imports.
       const saved = page.getByTestId('saved-variants-panel');

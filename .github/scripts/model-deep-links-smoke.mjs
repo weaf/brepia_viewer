@@ -117,6 +117,10 @@ try {
       } else {
         await page.getByText('Source and parameters', { exact: true }).first().waitFor({ timeout: 60000 });
         await page.getByRole('region', { name: '3D model preview' }).waitFor({ timeout: 45000 });
+        if (device.name === 'mobile') {
+          await page.getByTestId('viewer-info-button').waitFor({ timeout: 120000 });
+          await page.getByTestId('viewer-info-button').click();
+        }
         await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
         // Successful OpenSCAD compilation does not imply Three.js has mounted or painted.
         const canvas = page.locator('section[aria-label="3D model preview"] canvas').first();
