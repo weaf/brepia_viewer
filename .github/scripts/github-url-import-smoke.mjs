@@ -85,7 +85,7 @@ try {
         }
         await page.getByRole('button', { name: 'Import selected project' }).click();
       }
-      await page.getByText('Source and parameters', { exact: true }).first().waitFor({ timeout: 45000 });
+      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
       await page.getByRole('region', { name: '3D model preview' }).waitFor({ timeout: 30000 });
       // Do not treat a successful download as rendered geometry: OpenSCAD must
       // finish compiling the imported fixture before the test can pass.

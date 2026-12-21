@@ -113,7 +113,7 @@ try {
       assert.equal(await panel.getByLabel("Number of segments (1–150)").inputValue(),"25");
       await panel.getByLabel("Layout").selectOption("single");
       await panel.getByRole("button",{name:"Open 3D preview in Viewer"}).click();
-      await page.getByText("Source and parameters",{exact:true}).waitFor({timeout:45000});
+      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({timeout:45000});
       // The source editor alone is not a successful 3D preview.
       await page.getByRole("region",{name:"3D model preview"}).locator("canvas").waitFor({state:"visible",timeout:60000});
       if (device.mobile) {

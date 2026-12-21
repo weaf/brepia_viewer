@@ -251,7 +251,7 @@ try {
     const openSaved = page.getByRole("button", { name: "Open source-move-real-box", exact: true });
     await openSaved.waitFor({ timeout: 60000 });
     await openSaved.click();
-    await page.getByText("Source and parameters", { exact: true }).waitFor({ timeout: 60000 });
+    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 60000 });
     const persisted = await readStoredSource();
     assert.ok(persisted.includes(savedMove.snippet),
       "Saved SCAD change disappeared after reload");

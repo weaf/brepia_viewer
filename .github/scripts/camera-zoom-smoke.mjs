@@ -65,7 +65,7 @@ try {
           "/* [Shape] */\\nwidth = 10; // [5:1:30]\\nheight = 10; // [5:1:30]\\ncube([width,width,height], center=true);\\n".replaceAll("\\n", "\n"),
         ),
       });
-      await page.getByText("Source and parameters", { exact: true }).waitFor({ timeout: 45000 });
+      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
       const preview = page.getByRole("region", { name: "3D model preview" });
       await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 90000 });
       const autoFit = preview.locator("[data-camera-auto-fit]");
@@ -106,7 +106,7 @@ try {
         name: "camera-new-model.scad", mimeType: "text/plain",
         buffer: Buffer.from("size=6; // [3:1:30]\\nsphere(r=size, $fn=12);\\n".replaceAll("\\n", "\n")),
       });
-      await page.getByText("Source and parameters", { exact: true }).waitFor({ timeout: 45000 });
+      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
       await page.getByRole("region", { name: "3D model preview" })
         .locator("[data-camera-auto-fit]").waitFor({ state: "visible", timeout: 90000 });
       assert.equal(await page.getByRole("region", { name: "3D model preview" })

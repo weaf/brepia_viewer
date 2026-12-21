@@ -49,7 +49,7 @@ try {
         name:'snowflake-gallery-3.scad',mimeType:'text/plain',
         buffer:Buffer.from(source.replace(selection,'gallery = "gallery_3";')),
       });
-      await page.getByText('Source and parameters',{exact:true}).first().waitFor({timeout:30000});
+      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({timeout:30000});
       await page.getByRole('combobox',{name:'Gallery',exact:true}).waitFor({timeout:30000});
       if (await page.getByRole('combobox',{name:'Gallery',exact:true}).inputValue()!=='gallery_3') {
         throw new Error('Wrong Snowflake gallery fixture');

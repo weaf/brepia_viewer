@@ -111,7 +111,7 @@ try {
       mimeType:'text/plain',
       buffer:Buffer.from("/* [Dimensions] */\nwidth = 10; // [5:1:30]\nheight = 10; // [5:1:30]\nextra_01 = 1; // [0:1:100]\nextra_02 = 2; // [0:1:100]\nextra_03 = 3; // [0:1:100]\nextra_04 = 4; // [0:1:100]\nextra_05 = 5; // [0:1:100]\nextra_06 = 6; // [0:1:100]\nextra_07 = 7; // [0:1:100]\nextra_08 = 8; // [0:1:100]\nextra_09 = 9; // [0:1:100]\nextra_10 = 10; // [0:1:100]\nextra_11 = 11; // [0:1:100]\nextra_12 = 12; // [0:1:100]\nextra_13 = 13; // [0:1:100]\nextra_14 = 14; // [0:1:100]\nextra_15 = 15; // [0:1:100]\nextra_16 = 16; // [0:1:100]\nextra_17 = 17; // [0:1:100]\nextra_18 = 18; // [0:1:100]\ncube([width,width,height], center=true);\n"),
     });
-    await page.getByText('Source and parameters',{exact:true}).first().waitFor({timeout:40000});
+    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({timeout:40000});
     await assertRepositoryLink('model editor');
     // Standard Gradient tab must be discoverable without enabling experiments.
     // Opening a model must not mount the gradient worker or activate a gradient.
@@ -191,17 +191,13 @@ try {
     }
     findings.push({type:'locked-parameter-layout',device:device.name,header:modelHeaderBounds,
       initial:originalPreview,locked:lockedPreview,scroller:scrolling});
-    // Project source UI: file action, compact editor and Save/Discard on one row.
-    const openSourceButton = page.getByRole('button',{name:/^Open .+\.scad$/i}).first();
+    // Project source UI: compact file row with an edit icon, compact editor
+    // and Save/Discard on one row.
+    const openSourceButton = page.getByRole('button',{name:/^Edit .+\.scad$/i}).first();
     await openSourceButton.waitFor({timeout:30000});
     const openBounds = await openSourceButton.boundingBox();
-    const openStyle = await openSourceButton.evaluate(el => {
-      const style = getComputedStyle(el);
-      return {background: style.backgroundColor, weight: style.fontWeight};
-    });
-    if(!openBounds || openBounds.height < 36 || Number(openStyle.weight) < 600 ||
-       openStyle.background === 'rgba(0, 0, 0, 0)') {
-      violations.push(device.name+' Open file button is not prominent or touch friendly');
+    if(!openBounds || openBounds.height < 44 || openBounds.width < 44) {
+      violations.push(device.name+' Edit file icon is not touch friendly');
     }
     if(await page.getByText('Entrypoint',{exact:true}).count()) violations.push(device.name+' legacy entrypoint label still visible');
     await openSourceButton.click();

@@ -137,7 +137,7 @@ try {
     const openSaved = page.getByRole("button", { name: "Open source-move-real-chain", exact: true });
     await openSaved.waitFor({ timeout: 60000 });
     await openSaved.click();
-    await page.getByText("Source and parameters", { exact: true }).waitFor({ timeout: 60000 });
+    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 60000 });
     assert.ok((await readStored()).includes(move.snippet), "Saved move disappeared after reload");
     await page.screenshot({ path: path.join(evidence, "source-after-reload.jpg"), type: "jpeg", quality: 65 });
     await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 300000 });
