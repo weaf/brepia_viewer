@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 
-const MOBILE_BREAKPOINT = 1024;
+export const MOBILE_BREAKPOINT = 1024;
+
+/** Current viewport check for event handlers (no stale render state). */
+export function isMobileViewport(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT;
+}
 
 export function useIsMobile(): boolean {
   // Start as desktop so the first client render matches the
@@ -9,7 +14,7 @@ export function useIsMobile(): boolean {
 
   useEffect(() => {
     const checkIsMobile = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+      setIsMobile(isMobileViewport());
     };
 
     checkIsMobile();

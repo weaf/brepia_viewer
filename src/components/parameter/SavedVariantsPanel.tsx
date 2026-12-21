@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Download, FileUp, Plus, RefreshCw, Save, Trash2, Pencil } from "lucide-react";
+import { Download, FileUp, Plus, RefreshCw, Save, Trash2, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { SavedVariants } from "@/lib/openScadPresets";
@@ -10,6 +10,13 @@ function nextVariantName(existingNames: readonly string[]): string {
   while (existingNames.includes(`New set ${index}`)) index += 1;
   return `New set ${index}`;
 }
+
+// Below the desktop breakpoint every action is an icon-only 44px touch
+// target so all preset actions fit on one row; the text label returns on
+// desktop. The aria-label always names the action.
+const iconActionClass = "h-11 w-11 shrink-0 px-0 lg:w-auto lg:px-4";
+const iconLabelClass = "hidden lg:inline";
+const iconClass = "h-4 w-4 lg:mr-1.5";
 
 export function SavedVariantsPanel({
   saved,
@@ -52,10 +59,10 @@ export function SavedVariantsPanel({
         <h2 className="text-xs font-semibold text-adam-text-primary">Saved variants</h2>
         <span className="text-[11px] text-adam-neutral-400">{names.length} presets</span>
       </div>
-      <p className="mt-1 text-xs text-adam-neutral-400">
+      <p className="mt-1 hidden text-xs text-adam-neutral-400 lg:block">
         Save parameter combinations for this model. Import and export standard OpenSCAD Customizer JSON.
       </p>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-3 flex items-center gap-2">
         <select
           aria-label="Choose saved variant"
           value={selected}
@@ -67,25 +74,19 @@ export function SavedVariantsPanel({
           <option value="">Current / unsaved parameters</option>
           {names.map((item) => <option key={item} value={item}>{item}</option>)}
         </select>
-        <Button type="button" variant="outline" className="h-11 shrink-0" onClick={onReset} title="Restore the original model parameters">
-          <RefreshCw className="mr-2 h-4 w-4" /> Original
+        <Button
+          type="button"
+          variant="outline"
+          className={iconActionClass}
+          onClick={onReset}
+          aria-label="Restore original parameters"
+          title="Restore the original model parameters"
+        >
+          <RefreshCw className={iconClass} aria-hidden="true" />
+          <span className={iconLabelClass}>Original</span>
         </Button>
       </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="h-11" disabled={!selected} onClick={onUpdate}>
-          <Save className="mr-1.5 h-4 w-4" /> Update
-        </Button>
-        <Button type="button" variant="outline" className="h-11" disabled={!selected} onClick={() => {
-          setName(selected);
-          setRenaming(true);
-        }}>
-          <Pencil className="mr-1.5 h-4 w-4" /> Rename
-        </Button>
-        <Button type="button" variant="outline" className="h-11" disabled={!selected} onClick={onDelete}>
-          <Trash2 className="mr-1.5 h-4 w-4" /> Delete
-        </Button>
-      </div>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-2 flex items-center gap-2">
         <Input
           aria-label={renaming ? "New variant name" : "Name for new variant"}
           value={name}
@@ -95,22 +96,32 @@ export function SavedVariantsPanel({
           placeholder={renaming ? "Rename selected variant" : `Name (optional: ${autoName})`}
           className="h-11 w-full min-w-0 flex-1"
         />
-        <Button type="button" className="h-11 shrink-0" disabled={renaming && !name.trim()} onClick={submit}>
-          <Plus className="mr-1.5 h-4 w-4" /> {renaming ? "Save name" : "Save new variant"}
-        </Button>
         {renaming && (
-          <Button type="button" variant="ghost" className="h-11" onClick={() => {
-            setRenaming(false);
-            setName("");
-          }}>Cancel</Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className={iconActionClass}
+            aria-label="Cancel rename"
+            title="Cancel rename"
+            onClick={() => {
+              setRenaming(false);
+              setName("");
+            }}
+          >
+            <X className={iconClass} aria-hidden="true" />
+            <span className={iconLabelClass}>Cancel</span>
+          </Button>
         )}
       </div>
       {!renaming && (
-        <p className="mt-1 text-xs text-adam-neutral-400">
+        <p className="mt-1 hidden text-xs text-adam-neutral-400 lg:block">
           Leave the name empty to save as {autoName}. Existing variants are kept.
         </p>
       )}
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-adam-neutral-700/70 pt-3">
+      <div
+        data-testid="saved-variants-actions"
+        className="mt-2 flex flex-nowrap items-center gap-2 lg:flex-wrap"
+      >
         <input
           ref={fileRef}
           type="file"
@@ -123,11 +134,78 @@ export function SavedVariantsPanel({
             if (file) onImport(file);
           }}
         />
-        <Button type="button" variant="outline" className="h-11" onClick={() => fileRef.current?.click()}>
-          <FileUp className="mr-1.5 h-4 w-4" /> Import JSON
+        <Button
+          type="button"
+          variant="outline"
+          className={iconActionClass}
+          disabled={!selected}
+          onClick={onUpdate}
+          aria-label="Update selected variant"
+          title="Update selected variant with the current parameters"
+        >
+          <Save className={iconClass} aria-hidden="true" />
+          <span className={iconLabelClass}>Update</span>
         </Button>
-        <Button type="button" variant="outline" className="h-11" disabled={names.length === 0} onClick={onExport}>
-          <Download className="mr-1.5 h-4 w-4" /> Export JSON
+        <Button
+          type="button"
+          variant="outline"
+          className={iconActionClass}
+          disabled={!selected}
+          aria-label="Rename selected variant"
+          title="Rename selected variant"
+          onClick={() => {
+            setName(selected);
+            setRenaming(true);
+          }}
+        >
+          <Pencil className={iconClass} aria-hidden="true" />
+          <span className={iconLabelClass}>Rename</span>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className={iconActionClass}
+          disabled={!selected}
+          onClick={onDelete}
+          aria-label="Delete selected variant"
+          title="Delete selected variant"
+        >
+          <Trash2 className={iconClass} aria-hidden="true" />
+          <span className={iconLabelClass}>Delete</span>
+        </Button>
+        <Button
+          type="button"
+          className={iconActionClass}
+          disabled={renaming && !name.trim()}
+          onClick={submit}
+          aria-label={renaming ? "Save variant name" : "Save new variant"}
+          title={renaming ? "Save variant name" : "Save new variant"}
+        >
+          <Plus className={iconClass} aria-hidden="true" />
+          <span className={iconLabelClass}>{renaming ? "Save name" : "Save new variant"}</span>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className={iconActionClass}
+          onClick={() => fileRef.current?.click()}
+          aria-label="Import preset JSON"
+          title="Import OpenSCAD Customizer JSON"
+        >
+          <FileUp className={iconClass} aria-hidden="true" />
+          <span className={iconLabelClass}>Import JSON</span>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className={iconActionClass}
+          disabled={names.length === 0}
+          onClick={onExport}
+          aria-label="Export preset JSON"
+          title="Export OpenSCAD Customizer JSON"
+        >
+          <Download className={iconClass} aria-hidden="true" />
+          <span className={iconLabelClass}>Export JSON</span>
         </Button>
       </div>
     </section>

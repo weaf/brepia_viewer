@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { OpenScadSourceEditor } from '@/components/parameter/OpenScadSourceEditor';
+import { ProjectFilesList } from '@/components/parameter/ProjectFilesList';
 import type { OpenScadProject } from '@shared/openScadProject';
 
 // Opt-in field diagnostics for Chrome's real on-screen keyboard. Never shown
@@ -205,37 +206,12 @@ export function ProjectFilesEditor({ project, onSaveFile, disabled = false, onEd
   };
 
   return (
-    <div className="border-b border-adam-neutral-700 bg-adam-bg-secondary-dark px-4 py-3">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-xs font-semibold text-adam-text-primary">Project files</div>
-          <div className="text-[10px] text-adam-neutral-400">
-            {files.length} source {files.length === 1 ? 'file' : 'files'}
-            {project.assets?.length
-              ? ' · ' + project.assets.length + ' ' + (project.assets.length === 1 ? 'asset' : 'assets')
-              : ''}
-          </div>
-        </div>
-      </div>
-
-      <div className="max-h-28 space-y-1 overflow-y-auto pr-1">
-        {files.map(file => {
-          const depth = Math.max(0, file.path.split('/').length - 1);
-          return (
-            <div key={file.path}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs text-adam-neutral-300"
-              style={{ paddingLeft: 8 + Math.min(depth, 4) * 10 + 'px' }}>
-              <FileCode2 className="h-3.5 w-3.5 shrink-0" />
-              <span className="min-w-0 flex-1 truncate font-mono" title={file.path}>{file.path}</span>
-              <Button type="button" variant="light" size="default"
-                className="h-10 min-h-10 shrink-0 px-4 font-semibold"
-                aria-label={'Open ' + file.path} onClick={() => openFile(file.path)}>
-                Open
-              </Button>
-            </div>
-          );
-        })}
-      </div>
+    <>
+      <ProjectFilesList
+        files={files}
+        assetCount={project.assets?.length ?? 0}
+        onOpenFile={openFile}
+      />
 
       <Dialog open={dialogOpen} onOpenChange={open => { if (open) setDialogOpen(true); else closeEditor(); }}>
         <DialogContent
@@ -294,6 +270,6 @@ export function ProjectFilesEditor({ project, onSaveFile, disabled = false, onEd
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
