@@ -770,11 +770,13 @@ export function ThreeScene({
 
       <div
         className={cn(
-          "absolute flex flex-col items-center",
+          "absolute z-10 flex max-w-[calc(100%-6.5rem)] flex-col items-end",
           initialIsMobile ? "bottom-2 right-2" : "bottom-2 right-9",
         )}
       >
-        <div className="flex items-center gap-2">
+        {/* Wrap instead of sliding under the background-brightness
+            control on narrow viewports. */}
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
             type="button"
             size="icon"
