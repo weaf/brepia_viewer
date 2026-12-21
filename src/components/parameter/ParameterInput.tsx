@@ -3,7 +3,7 @@ import { Parameter } from '@shared/types';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
-  validateParameterValue,
+  explainParameterValue,
   isMeasurementParameter,
   cssToHex,
 } from '@/utils/parameterUtils';
@@ -20,6 +20,8 @@ export function ParameterInput({
   handleCommit: (param: Parameter, value: Parameter['value']) => void;
 }) {
   const [paramState, setParamState] = useState<Parameter>(param);
+  // Why the last typed value was adjusted (clamped/reset), if it was.
+  const [clampNotice, setClampNotice] = useState<string | null>(null);
 
   useEffect(() => {
     setParamState(param);
@@ -32,6 +34,7 @@ export function ParameterInput({
   };
 
   const handleValueChange = (value: Parameter['value']) => {
+    setClampNotice(null);
     setParamState({ ...paramState, value });
   };
 
@@ -94,6 +97,7 @@ export function ParameterInput({
   }
   if (!paramState.type || paramState.type === 'number') {
     return (
+      <div>
       <div className="grid w-full grid-cols-[80px_1fr] items-center gap-3">
         <Label
           className="overflow-hidden text-ellipsis text-xs font-normal text-adam-neutral-300"
@@ -117,10 +121,14 @@ export function ParameterInput({
               onKeyDown={onEnter}
               onChange={(e) => handleValueChange(e.target.value)}
               onFocus={(e) => e.target.select()}
+              aria-describedby={clampNotice ? `${paramState.name}-notice` : undefined}
               onBlur={() => {
-                handleValueCommit(
-                  validateParameterValue(paramState, paramState.value),
+                const explained = explainParameterValue(
+                  paramState,
+                  paramState.value,
                 );
+                setClampNotice(explained.notice);
+                handleValueCommit(explained.value);
               }}
             />
             <span className="ml-1 w-6 text-left text-xs text-adam-neutral-300">
@@ -128,6 +136,17 @@ export function ParameterInput({
             </span>
           </div>
         </div>
+      </div>
+      {clampNotice && (
+        <p
+          id={`${paramState.name}-notice`}
+          role="status"
+          data-testid="parameter-clamp-notice"
+          className="mt-1 pl-[92px] text-[11px] text-amber-300"
+        >
+          {clampNotice}
+        </p>
+      )}
       </div>
     );
   }
@@ -303,16 +322,16 @@ export function ParameterInput({
                         )
                       }
                       onBlur={(e) => {
+                        const explained = explainParameterValue(
+                          itemParam,
+                          e.target.value,
+                        );
+                        setClampNotice(explained.notice);
                         const updatedValue = (paramState.value as number[]).map(
-                          (itemValue, itemIndex) => {
-                            if (itemIndex === index) {
-                              return validateParameterValue(
-                                itemParam,
-                                e.target.value,
-                              );
-                            }
-                            return itemValue;
-                          },
+                          (itemValue, itemIndex) =>
+                            itemIndex === index
+                              ? (explained.value as number)
+                              : itemValue,
                         );
                         handleValueCommit(updatedValue as Parameter['value']);
                       }}
@@ -324,6 +343,15 @@ export function ParameterInput({
                 </div>
               );
             })}
+            {clampNotice && (
+              <p
+                role="status"
+                data-testid="parameter-clamp-notice"
+                className="text-[11px] text-amber-300"
+              >
+                {clampNotice}
+              </p>
+            )}
           </div>
         </div>
       );

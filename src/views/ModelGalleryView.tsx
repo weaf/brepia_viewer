@@ -31,7 +31,7 @@ import { matchesU1GradientProfile } from "@/utils/snapmakerU1ThreeMf";
 import { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import { useLocalProjectBackup } from "@/hooks/useLocalProjectBackup";
 import { useModelThumbnails } from "@/hooks/useModelThumbnails";
-import { useModelExport } from "@/hooks/useModelExport";
+import { useModelExport, type ModelExportFormat } from "@/hooks/useModelExport";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { useOpenBuiltIn } from "@/hooks/useOpenBuiltIn";
 import { supportedSourceFile, useSourceImport } from "@/hooks/useSourceImport";
@@ -286,8 +286,14 @@ export function ModelGalleryView() {
     exportingFormat,
     gradientThreeMf,
     exportFormatAvailable,
+    exportFormatUnavailableReason,
     exportModel,
   } = useModelExport({ activeRecord, gradientEnabled });
+  // Disabled export choices say why, in the menu text and as a title.
+  const exportDisabledReason = (format: ModelExportFormat): string | null =>
+    exportingFormat !== null
+      ? "Export in progress…"
+      : exportFormatUnavailableReason(format);
 
 
   const saveActiveRecord = async () => {
@@ -651,7 +657,9 @@ export function ModelGalleryView() {
                   }
                   className="h-11 min-h-11 gap-1.5 px-2.5 text-[11px]"
                   aria-label="Export model"
-                  title="Export model"
+                  title={exportingFormat !== null
+                    ? "Export in progress…"
+                    : exportFormatUnavailableReason("stl") ?? "Export model"}
                 >
                   {exportingFormat ? (
                     <ActivityIndicator
@@ -674,11 +682,12 @@ export function ModelGalleryView() {
                   <Fragment key={format.id}>
                     <DropdownMenuItem
                       disabled={!exportFormatAvailable(format.id) || exportingFormat !== null}
+                      title={exportDisabledReason(format.id) ?? undefined}
                       onSelect={() => void exportModel(format.id)}
                     >
                       <span>{format.label}</span>
                       <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">
-                        {format.id==="3mf"&&gradientThreeMf?"Physical gradient":format.description}
+                        {exportDisabledReason(format.id) ?? (format.id==="3mf"&&gradientThreeMf?"Physical gradient":format.description)}
                       </span>
                     </DropdownMenuItem>
                     {format.id === "3mf" && (
@@ -693,6 +702,7 @@ export function ModelGalleryView() {
                             key={orcaFormat}
                             aria-label={orcaFormat === "orca3mf" ? "Orca Color: Single Object" : "Orca Color: Parts"}
                             disabled={!exportFormatAvailable(orcaFormat) || exportingFormat !== null}
+                            title={exportDisabledReason(orcaFormat) ?? undefined}
                             onSelect={() => void exportModel(orcaFormat)}
                             className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
                           >
@@ -700,9 +710,9 @@ export function ModelGalleryView() {
                               {orcaFormat === "orca3mf" ? "Single Object" : "Parts"}
                             </span>
                             <span className="text-xs text-adam-neutral-400">
-                              {orcaFormat === "orca3mf"
+                              {exportDisabledReason(orcaFormat) ?? (orcaFormat === "orca3mf"
                                 ? "All colors, one object (.3MF)"
-                                : "Separate parts when possible (.3MF)"}
+                                : "Separate parts when possible (.3MF)")}
                             </span>
                           </DropdownMenuItem>
                         ))}
@@ -718,11 +728,12 @@ export function ModelGalleryView() {
                                 key={variant}
                                 aria-label={"Snapmaker U1: " + nozzle + " mm: " + (gradientThreeMf?"Gradient":variant === "orca3mf" ? "Single Object" : "Parts")}
                                 disabled={!exportFormatAvailable(variant) || exportingFormat !== null || !!gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)}
+                                title={exportDisabledReason(variant) ?? (gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)?"Match the gradient nozzle and line width to this profile, or use .3MF":undefined)}
                                 onSelect={() => void exportModel(variant,nozzle)}
                                 className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
                               >
                                 <span className="font-medium">{"U1 " + nozzle + " mm" + (gradientThreeMf?"":(" · "+(variant === "orca3mf" ? "Single Object" : "Parts")))}</span>
-                                <span className="text-xs text-adam-neutral-400">{gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)?"Match gradient nozzle / line width":"Bed-centered 3MF with U1 profile"}</span>
+                                <span className="text-xs text-adam-neutral-400">{exportDisabledReason(variant) ?? (gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)?"Match gradient nozzle / line width":"Bed-centered 3MF with U1 profile")}</span>
                               </DropdownMenuItem>
                             ))}
                           </Fragment>
@@ -742,20 +753,22 @@ export function ModelGalleryView() {
                   {otherFormatsOpen && (<>
                     <DropdownMenuItem className="pl-6"
                       disabled={!exportFormatAvailable("scad") || exportingFormat !== null}
+                      title={exportDisabledReason("scad") ?? undefined}
                       onSelect={() => void exportModel("scad")}
                     >
                       <span>.SCAD</span>
-                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">Source code</span>
+                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">{exportDisabledReason("scad") ?? "Source code"}</span>
                     </DropdownMenuItem>
                     {otherExportFormats().map((format) => (
                       <DropdownMenuItem className="pl-6"
                         key={format.id}
                         disabled={!exportFormatAvailable(format.id) || exportingFormat !== null}
+                        title={exportDisabledReason(format.id) ?? undefined}
                         onSelect={() => void exportModel(format.id)}
                       >
                         <span>{format.label}</span>
                         <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">
-                          {format.description}
+                          {exportDisabledReason(format.id) ?? format.description}
                         </span>
                       </DropdownMenuItem>
                     ))}

@@ -1,4 +1,5 @@
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import { createElement, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
+import { ToastAction, type ToastActionElement } from "@/components/ui/toast";
 import { downloadFile } from "@/utils/downloadUtils";
 import { getSafeFilename } from "@/utils/file-utils";
 import {
@@ -20,6 +21,8 @@ type Notify = (details: {
   title: string;
   description: string;
   variant?: "destructive";
+  action?: ToastActionElement;
+  duration?: number;
 }) => unknown;
 
 type ActionsConfig = {
@@ -64,12 +67,16 @@ export function createSavedVariantActions(config: ActionsConfig) {
     title: string,
     description: string,
     skipped: string[] = [],
+    immediateToast?: Parameters<Notify>[0],
   ): Promise<void> => {
     const next: LocalModelRecord = {
       ...record, project, savedVariants, updatedAt: new Date().toISOString(),
     };
     config.activeRecordRef.current = next;
     config.setActiveRecord(next);
+    // The list already reflects the change; confirm it now instead of
+    // after the IndexedDB write, which can queue behind parameter saves.
+    if (immediateToast) config.toast(immediateToast);
     const write = config.saveQueueRef.current
       .catch(() => undefined)
       .then(async () => {
@@ -79,6 +86,7 @@ export function createSavedVariantActions(config: ActionsConfig) {
     config.saveQueueRef.current = write;
     try {
       await write;
+      if (immediateToast) return;
       config.toast({
         title,
         description: skipped.length
@@ -88,6 +96,12 @@ export function createSavedVariantActions(config: ActionsConfig) {
           : description,
       });
     } catch (cause) {
+      // The write failed: put the previous state back so the list never
+      // shows a change that was not persisted.
+      if (config.activeRecordRef.current === next) {
+        config.activeRecordRef.current = record;
+        config.setActiveRecord(record);
+      }
       errorToast(cause);
     }
   };
@@ -156,17 +170,43 @@ export function createSavedVariantActions(config: ActionsConfig) {
     }, "Variant renamed", '"' + oldName + '" renamed to "' + name + '".');
   });
 
+  const restoreDeleted = (name: string, values: SavedVariants["parameterSets"][string]) =>
+    attempt((record, saved) => {
+      if (Object.prototype.hasOwnProperty.call(saved.parameterSets, name)) {
+        throw new Error('A variant named "' + name + '" already exists.');
+      }
+      void commit(record, record.project, {
+        ...saved,
+        parameterSets: { ...saved.parameterSets, [name]: values },
+        activeName: name,
+      }, "Variant restored", '"' + name + '" is back in the variant list.');
+    });
+
   const remove = () => attempt((record, saved) => {
     const name = saved.activeName;
     if (!name || !Object.prototype.hasOwnProperty.call(saved.parameterSets, name)) {
       throw new Error("Choose a variant to delete.");
     }
-    if (!window.confirm('Delete "' + name + '"? The current model will remain unchanged.')) return;
+    // No confirm dialog: the list updates immediately, a toast confirms
+    // it, and Undo restores the variant. The model itself is unchanged.
+    const deletedValues = saved.parameterSets[name];
     const rest = Object.fromEntries(Object.entries(saved.parameterSets)
       .filter(([key]) => key !== name));
     void commit(record, record.project, {
       ...saved, parameterSets: rest, activeName: null,
-    }, "Variant deleted", '"' + name + '" deleted without changing the model.');
+    }, "Variant deleted", '"' + name + '" deleted without changing the model.', [], {
+      title: "Variant deleted",
+      description: '"' + name + '" deleted. The current model is unchanged.',
+      duration: 10000,
+      action: createElement(
+        ToastAction,
+        {
+          altText: 'Undo deleting variant "' + name + '"',
+          onClick: () => restoreDeleted(name, deletedValues),
+        },
+        "Undo",
+      ) as unknown as ToastActionElement,
+    });
   });
 
   const reset = () => attempt((record, saved) => {

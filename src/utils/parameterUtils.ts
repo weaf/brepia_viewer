@@ -238,6 +238,37 @@ export function validateParameterValue(
   return value;
 }
 
+/**
+ * Like validateParameterValue, but also explains the adjustment when
+ * the entered value could not be used as typed. Silently turning 999
+ * into 36 looks like the input was ignored; the notice says why.
+ */
+export function explainParameterValue(
+  param: Parameter,
+  value: Parameter['value'],
+): { value: Parameter['value']; notice: string | null } {
+  const validated = validateParameterValue(param, value);
+  if (param.type !== 'number' && param.type) {
+    return { value: validated, notice: null };
+  }
+  const numeric = typeof value === 'string' && !value.trim()
+    ? NaN : Number(value);
+  if (!Number.isFinite(numeric)) {
+    return {
+      value: validated,
+      notice: `Not a number — reset to ${validated}.`,
+    };
+  }
+  if (numeric !== validated) {
+    const { min, max } = calculateParameterRange(param);
+    return {
+      value: validated,
+      notice: `${numeric} is outside the allowed range ${min}–${max}, so ${validated} is used.`,
+    };
+  }
+  return { value: validated, notice: null };
+}
+
 export function updateParameter(code: string, param: Parameter): string {
   const escapedName = escapeRegExp(param.name);
   const regex = new RegExp(

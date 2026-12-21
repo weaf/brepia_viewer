@@ -159,14 +159,34 @@ async function checkDevice(device) {
       Array.from(document.querySelector('[aria-label="Choose saved variant"]')?.options ?? [])
         .some(option => option.value === "Wide renamed"));
 
-    page.once("dialog", dialog => void dialog.accept());
+    // Deleting updates the list immediately (no confirm dialog), a
+    // toast confirms it, and Undo restores the variant.
+    await panel.getByRole("button", { name: "Delete" }).click();
+    await page.waitForFunction(() =>
+      !Array.from(document.querySelector('[aria-label="Choose saved variant"]')?.options ?? [])
+        .some(option => option.value === "Wide renamed"));
+    await page.getByText("Variant deleted", { exact: true }).waitFor({ state: "visible" });
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.waitForFunction(() =>
+      Array.from(document.querySelector('[aria-label="Choose saved variant"]')?.options ?? [])
+        .some(option => option.value === "Wide renamed"));
+    assert.equal(await select.inputValue(), "Wide renamed", "Undo restores the variant as active");
     await panel.getByRole("button", { name: "Delete" }).click();
     await page.waitForFunction(() =>
       !Array.from(document.querySelector('[aria-label="Choose saved variant"]')?.options ?? [])
         .some(option => option.value === "Wide renamed"));
 
+    // A clamped parameter value explains itself instead of silently changing.
+    const widthInput = page.getByRole("textbox", { name: "Width", exact: true });
+    await widthInput.fill("999");
+    await widthInput.press("Tab");
+    await page.waitForFunction(() => document.querySelector('input[name="width"]')?.value === "100");
+    await page.getByTestId("parameter-clamp-notice")
+      .filter({ hasText: "999 is outside the allowed range 1–100, so 100 is used." })
+      .waitFor({ state: "visible" });
+
     assert.deepEqual(errors, [], "Uncaught browser errors");
-    console.log("[" + device.name + "] PASS standard Presets toggle, JSON, one-tap save, switch, reset, reload, rename, delete");
+    console.log("[" + device.name + "] PASS standard Presets toggle, JSON, one-tap save, switch, reset, reload, rename, delete+undo, clamp notice");
   } catch (error) {
     failures.push(device.name + ": " + (error?.stack ?? String(error)));
     await page.screenshot({ path: path.join(output, device.name + "-saved-variants-failed.png"), fullPage: true }).catch(() => {});
