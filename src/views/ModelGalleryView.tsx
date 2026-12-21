@@ -605,7 +605,7 @@ export function ModelGalleryView() {
           <div className="flex shrink-0 items-center justify-end gap-1">
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
-                className="h-10 w-10 shrink-0 gap-1 px-0"
+                className="h-11 w-11 shrink-0 gap-1 px-0"
                 aria-label="Share model link"
                 title="Copy model link"
                 onClick={() => {
@@ -630,7 +630,7 @@ export function ModelGalleryView() {
                 <span className="hidden">Share</span>
               </Button>
             )}
-            <RepositoryLink compact iconOnly />
+            <span className="hidden sm:contents"><RepositoryLink compact iconOnly /></span>
             <ExperimentalMenu
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
@@ -655,7 +655,7 @@ export function ModelGalleryView() {
                       (format) => format.enabled && exportFormatAvailable(format.id),
                     )
                   }
-                  className="h-11 min-h-11 gap-1.5 px-2.5 text-[11px]"
+                  className="h-11 min-h-11 gap-1.5 px-3 text-xs"
                   aria-label="Export model"
                   title={exportingFormat !== null
                     ? "Export in progress…"
@@ -669,7 +669,7 @@ export function ModelGalleryView() {
                   ) : (
                     <Download className="h-4 w-4" />
                   )}
-                  <span className="hidden">Export</span>
+                  <span>Export</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
@@ -779,23 +779,44 @@ export function ModelGalleryView() {
               type="button"
               size="sm"
               onClick={() => void saveActiveRecord()}
-              className="h-11 min-h-11 gap-1.5 px-2.5 text-[11px]"
+              className="h-11 min-h-11 gap-1.5 px-3 text-xs"
               aria-label="Save"
               title="Save"
             >
-              <Check className="h-4 w-4" /> <span className="hidden">Save</span>
+              <Check className="h-4 w-4" /> <span>Save</span>
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Clear local data"
-              title="Clear local data (requires confirmation)"
-              onClick={() => void clearViewerData()}
-              className="h-11 w-11 shrink-0 text-adam-neutral-300"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="More editor actions"
+                  title="More actions"
+                  className="h-11 w-11 shrink-0 text-adam-neutral-300"
+                >
+                  <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-1rem)]">
+                <DropdownMenuItem asChild className="min-h-11 sm:hidden">
+                  <a href="https://github.com/weaf/brepia_viewer" target="_blank" rel="noopener noreferrer">
+                    GitHub repository
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="mx-2 sm:hidden" />
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-red-300">
+                  Danger zone
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  onSelect={() => void clearViewerData()}
+                  title="Clear local data (requires confirmation)"
+                  className="min-h-11 gap-2 text-red-300 focus:bg-red-950/50 focus:text-red-200"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" /> Clear local data
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 

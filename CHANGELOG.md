@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Editor header: Export and Save now show their text labels instead of icon-only buttons, so the main actions are recognisable on mobile. "Clear local data" is no longer a trash icon directly beside Save — it moved into the header's More menu under a red "Danger zone" heading (still with its confirmation dialog), and on mobile the GitHub link moved into the same menu to make room. Header touch targets are at least 44px.
+
 - Silent feedback fixes: deleting a saved variant now updates the list immediately and shows a toast with Undo (no confirm dialog), and a failed save restores the previous list. A parameter value outside its allowed range now explains the clamp (for example "999 is outside the allowed range 1–100, so 100 is used") instead of silently changing. Disabled Export menu choices say why they are unavailable (compiling, no compiled model yet, gradient not ready, export in progress) in the menu text and title.
 
 - Gradient: adding a filament now creates its color stop in the gradient immediately (at the midpoint of the largest gap, with a distinct starter color) and says where it landed, instead of changing nothing visible because only the old stops existed. Removing a filament also removes its interior color stop, and filaments that cannot be removed now say why.

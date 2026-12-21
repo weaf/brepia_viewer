@@ -46,14 +46,30 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
     });
   await expect(page.getByTestId("model-workspace")).toBeVisible();
 
-  // The compact, icon-only editor header is the standard: one short row.
+  // One short header row; Export and Save carry visible text on mobile so
+  // they cannot be mistaken for the neighbouring icon buttons.
   const header = page.getByTestId("model-editor-header");
   await expect(header).toBeVisible();
   const headerBox = await header.boundingBox();
   expect(headerBox).not.toBeNull();
   expect(headerBox!.height).toBeLessThan(70);
-  await expect(page.getByRole("button", { name: "Export model" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  const exportButton = page.getByRole("button", { name: "Export model" });
+  const saveButton = page.getByRole("button", { name: "Save", exact: true });
+  await expect(exportButton).toBeVisible();
+  await expect(exportButton).toContainText("Export");
+  await expect(saveButton).toBeVisible();
+  await expect(saveButton).toContainText("Save");
+  // Clear local data is not a header icon next to Save any more; it lives
+  // in the More menu's danger zone.
+  await expect(header.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
+  const moreButton = page.getByRole("button", { name: "More editor actions" });
+  await expect(moreButton).toBeVisible();
+  for (const button of [exportButton, saveButton, moreButton]) {
+    const box = await button.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
 
   const infoTab = page.getByRole("tab", { name: /Model info/ });
   await expect(infoTab).toBeVisible({ timeout: 60_000 });
@@ -216,4 +232,32 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
   await expect(page.getByTestId("model-workspace")).toBeVisible();
   // Reopening also starts with presets closed on mobile.
   await expect(page.getByTestId("saved-variants-panel")).toHaveCount(0);
+});
+
+test("mobile editor More menu holds Clear local data in a danger zone", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Radix menu tap is covered in Chromium");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  await page
+    .locator('input[type="file"][accept=".scad,.scad.txt"]')
+    .setInputFiles({
+      name: "cube.scad",
+      mimeType: "text/plain",
+      buffer: Buffer.from(cubeScad),
+    });
+  await expect(page.getByTestId("model-workspace")).toBeVisible();
+
+  await page.getByRole("button", { name: "More editor actions" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page.getByText("Danger zone")).toBeVisible();
+  const clearItem = page.getByRole("menuitem", { name: /Clear local data/ });
+  await expect(clearItem).toBeVisible();
+  const clearBox = await clearItem.boundingBox();
+  expect(clearBox!.height).toBeGreaterThanOrEqual(44);
+
+  // Choosing it still asks for confirmation; dismissing keeps everything.
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await clearItem.click();
+  await expect(page.getByTestId("model-workspace")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
 });

@@ -10,7 +10,7 @@ until the whole plan is reviewed.
 | 1 | Camera framing + visible Fit/Reset view. The model could open cropped, end up tiny after wireframe/measure/expanded view, or the camera could end up inside the model; there was no visible Fit/Reset and double-click did not reset. Fix predictable framing on open and on mode changes, add a visible Fit/Reset button in the viewer, regression tests for the framing logic. | Done (part A) |
 | 3 | Gradient filament ↔ color stops. Adding a third filament changed nothing visibly because only two color stops existed. Adding a filament must create a matching color stop automatically (or ask clearly) so simple mode is reliable. | Done (part A) |
 | 4 | Variant deletion + silent feedback. Deleting a saved variant must update the list immediately and show a toast (with undo if simple). Clamped parameter values (e.g. 999 → 36) must be explained to the user. Disabled export choices must say why (title/text in the menu). | Done (part A) |
-| 2 | To be specified in part B of this plan. | Planned |
+| 2 | Mobile header text + danger zone. In the model view, share/GitHub/Experimental/Export/Save/Clear local data sat as small packed icons, the trash can directly beside Save — easy to mis-tap on mobile. Export and Save get text labels on mobile; Clear local data moves away from Save into a More/overflow menu danger zone with danger colour and its confirmation dialog. Accessible names and 44px touch targets kept; desktop kept or gently improved. | Done (part B) |
 | 6 | To be specified in part B of this plan. | Planned |
 | 5 | To be specified in part B of this plan. | Planned |
 | 7 | To be specified in part B of this plan. | Planned |
