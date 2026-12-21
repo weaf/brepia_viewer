@@ -25,7 +25,9 @@ try {
       await page.waitForFunction(()=>document.documentElement.dataset.brepiaClientReady==='true',null,{timeout:65000});
       const scad='translate([-20,0,0]) cube([10,10,10]);\ntranslate([20,0,0]) cube([10,10,10]);\n';
       await page.locator('input[type="file"][accept=".scad,.scad.txt"]').setInputFiles({name:'partmove-two-boxes.scad',mimeType:'text/plain',buffer:Buffer.from(scad)});
+      if(device.mobile)await page.getByTestId('model-info-tab').click();
       await page.getByTestId('off-component-inspector').waitFor({state:'visible',timeout:120000});
+      if(device.mobile)await page.getByRole('tab',{name:'Source and parameters'}).click();
       await page.getByRole('button',{name:'Cancel preview'}).waitFor({state:'hidden',timeout:120000});
       await pause(2000); // allow Stage first-camera fit before toggling Move
       const toggle=page.getByRole('button',{name:'Preview visual movement'});
@@ -111,17 +113,50 @@ try {
         await page.getByRole('button',{name:'Reset Selected Part'}).click();
         await pause(200);
       }
-      console.log('HIT_CANVAS_BOUNDS',JSON.stringify(hitBox));
+      // The full-page screenshot above can scroll the page, so recompute
+      // the canvas bounds in viewport coordinates before tapping.
+      await hitCanvas.scrollIntoViewIfNeeded();
+      const pickBox=await hitCanvas.boundingBox();
+      assert.ok(pickBox,'No 3D canvas for direct component picking after scroll');
+      console.log('HIT_CANVAS_BOUNDS',JSON.stringify(pickBox));
       let directlyPicked=false;
       let selectedScreenPoint=null;
-      for(const fy of [0.4,0.5,0.6,0.3,0.7]){
-        for(const fx of [0.25,0.35,0.45,0.55,0.65,0.75]){
-          const x=hitBox.x+hitBox.width*fx,y=hitBox.y+hitBox.height*fy;
+      // Aim at the rendered right-hand component instead of a fixed grid:
+      // find blue model pixels in the right half of a fresh canvas shot.
+      const pickPng=await hitCanvas.screenshot({path:path.join(proof,device.name+'-before-pick.png')});
+      const modelPoint=await page.evaluate(async (pngBytes) => {
+        const bitmap=await createImageBitmap(new Blob([Uint8Array.from(pngBytes)],{type:'image/png'}));
+        const probe=document.createElement('canvas');
+        probe.width=bitmap.width;probe.height=bitmap.height;
+        const ctx=probe.getContext('2d',{willReadFrequently:true});
+        if(!ctx)return null;
+        ctx.drawImage(bitmap,0,0);
+        const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
+        let sx=0,sy=0,count=0;
+        for(let y=0;y<probe.height;y++){
+          for(let x=Math.floor(probe.width*0.55);x<probe.width;x++){
+            const o=(y*probe.width+x)*4;
+            const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
+            if(blue>80 && blue>red+30 && blue>green+15){sx+=x;sy+=y;count++;}
+          }
+        }
+        return count>=20?{x:sx/count,y:sy/count,count}:null;
+      },Array.from(pickPng));
+      console.log('PICK_MODEL_POINT',device.name,JSON.stringify(modelPoint));
+      const pickPoints=modelPoint
+        ? [{fx:modelPoint.x/pickBox.width,fy:modelPoint.y/pickBox.height}]
+        : [];
+      for(const fy of [0.55,0.65,0.45,0.75,0.35,0.5,0.6,0.7,0.4,0.3]){
+        for(const fx of [0.7,0.8,0.6,0.85,0.65,0.75,0.55,0.9,0.5,0.45]){
+          pickPoints.push({fx,fy});
+        }
+      }
+      for(const {fx,fy} of pickPoints){
+          const x=pickBox.x+pickBox.width*fx,y=pickBox.y+pickBox.height*fy;
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
+          await pause(150);
           if((await selector.inputValue())==='1'){directlyPicked=true;selectedScreenPoint={x,y};break;}
-        }
-        if(directlyPicked)break;
       }
       assert.ok(directlyPicked,device.name+': direct 3D raycast selection failed');
       console.log('PART_MOVE_DIRECT_RAYCAST_'+device.name.toUpperCase()+'_PASS');
@@ -201,6 +236,7 @@ try {
           const y=repickBounds.y+repickBounds.height*fy;
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
+          await pause(150);
           if((await selector.inputValue())==='1'){repicked=true;break;}
         }
         if(repicked)break;

@@ -98,9 +98,11 @@ try {
       name: "source-move-real-box.scad", mimeType: "text/plain",
       buffer: Buffer.from(source),
     });
+    if (!desktop) await page.getByTestId("model-info-tab").click();
     await page.getByTestId("off-component-inspector").waitFor({
       state: "visible", timeout: 240000,
     });
+    if (!desktop) await page.getByRole("tab", { name: "Source and parameters" }).click();
     await page.getByRole("button", { name: "Cancel preview" }).waitFor({
       state: "hidden", timeout: 240000,
     });
@@ -251,19 +253,22 @@ try {
     const openSaved = page.getByRole("button", { name: "Open source-move-real-box", exact: true });
     await openSaved.waitFor({ timeout: 60000 });
     await openSaved.click();
-    await page.getByText("Source and parameters", { exact: true }).waitFor({ timeout: 60000 });
+    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 60000 });
     const persisted = await readStoredSource();
     assert.ok(persisted.includes(savedMove.snippet),
       "Saved SCAD change disappeared after reload");
     await page.screenshot({ path: path.join(evidence, "persisted-after-reload.jpg"), type: "jpeg", quality: 70 });
 
     // A real exported SCAD, not just IndexedDB, must retain the code change.
+    if (!desktop) await page.getByTestId("model-info-tab").click();
     await page.getByTestId("off-component-inspector").waitFor({state:"visible",timeout:240000});
+    if (!desktop) await page.getByRole("tab",{name:"Source and parameters"}).click();
     await page.getByRole("button",{name:"Cancel preview"}).waitFor({state:"hidden",timeout:240000});
     const exportButton=page.getByRole("button",{name:"Export model"});
     await exportButton.waitFor({state:"visible"});
     assert.ok(await exportButton.isEnabled(),"SCAD export unavailable after reload");
     await exportButton.click();
+    await page.getByRole("menuitem",{name:"Other formats"}).click();
     const [download]=await Promise.all([
       page.waitForEvent("download",{timeout:60000}),
       page.getByRole("menuitem",{name:/\.SCAD/}).click(),

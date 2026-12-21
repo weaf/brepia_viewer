@@ -112,12 +112,12 @@ async function deviceCheck(device) {
         );
         await folderChooser.setFiles(fixture, { timeout: 45000 });
       }
-      await page.getByText('Source and parameters', { exact: true }).first().waitFor({ timeout: 40000 });
+      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 40000 });
       // The project editor is lazy-loaded; wait for its file list to mount
       // before counting entries (the tab label renders before the chunk).
-      await page.getByRole('button', { name: 'Open main.scad' }).waitFor({ timeout: 40000 });
-      assert.equal(await page.getByRole('button', { name: 'Open main.scad' }).count(), 1);
-      assert.equal(await page.getByRole('button', { name: 'Open lib/geometry.scad' }).count(), 1);
+      await page.getByRole('button', { name: 'Edit main.scad' }).waitFor({ timeout: 40000 });
+      assert.equal(await page.getByRole('button', { name: 'Edit main.scad' }).count(), 1);
+      assert.equal(await page.getByRole('button', { name: 'Edit lib/geometry.scad' }).count(), 1);
       await page.getByText('Model uploaded', { exact: true }).waitFor({ state: 'visible' });
       await page.screenshot({ path: path.join(output, device.name + '-multifile-import.png'), fullPage: true });
     });
@@ -155,7 +155,7 @@ async function deviceCheck(device) {
       assert.equal(await height.inputValue(), '12');
     });
 
-    await page.getByRole('button', { name: 'Open main.scad' }).click();
+    await page.getByRole('button', { name: 'Edit main.scad' }).click();
     const dialog = page.getByRole('dialog');
     const toolbar = dialog.getByRole('navigation', { name: 'OpenSCAD editor tools' });
     const selector = toolbar.getByRole('combobox', { name: 'Open project file' });
@@ -288,7 +288,7 @@ async function deviceCheck(device) {
     });
 
     await step('saved files survive reopening and include reference', async () => {
-      await page.getByRole('button', { name: 'Open main.scad' }).click();
+      await page.getByRole('button', { name: 'Edit main.scad' }).click();
       assert.ok((await read(textbox())).includes('// main saved'));
       await selector.selectOption('lib/geometry.scad');
       assert.ok((await read(textbox())).includes('// helper saved'));
@@ -297,7 +297,7 @@ async function deviceCheck(device) {
       await textbox().fill(current.replace('use <lib/geometry.scad>', 'include <lib/geometry.scad>'));
       await save.click();
       await dialog.waitFor({ state: 'hidden', timeout: 35000 });
-      await page.getByRole('button', { name: 'Open main.scad' }).click();
+      await page.getByRole('button', { name: 'Edit main.scad' }).click();
       assert.ok((await read(textbox())).includes('include <lib/geometry.scad>'));
       await dialog.getByRole('button', { name: 'Close' }).click();
       await dialog.waitFor({ state: 'hidden' });
@@ -308,7 +308,7 @@ async function deviceCheck(device) {
       await width.waitFor({ state: 'visible' });
       await width.fill('22');
       await width.press('Tab');
-      await page.getByRole('button', { name: 'Open main.scad' }).click();
+      await page.getByRole('button', { name: 'Edit main.scad' }).click();
       await textbox().waitFor({ state: 'visible' });
       await page.waitForFunction(() => {
         const editor = document.querySelector('[aria-label="OpenSCAD source for main.scad"]');

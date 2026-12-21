@@ -85,7 +85,7 @@ try {
         }
         await page.getByRole('button', { name: 'Import selected project' }).click();
       }
-      await page.getByText('Source and parameters', { exact: true }).first().waitFor({ timeout: 45000 });
+      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
       await page.getByRole('region', { name: '3D model preview' }).waitFor({ timeout: 30000 });
       // Do not treat a successful download as rendered geometry: OpenSCAD must
       // finish compiling the imported fixture before the test can pass.
@@ -96,7 +96,13 @@ try {
       await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
       if (device.mobile || device.name === 'mobile') await page.getByRole('tab', { name: 'Source and parameters' }).click();
       // The folder JSON must be loaded automatically for both URL and manual imports.
+      // Desktop reveals the panel; on mobile it stays closed until the
+      // Presets icon is tapped.
       const saved = page.getByTestId('saved-variants-panel');
+      if (device.name === 'mobile') {
+        if (await saved.count()) throw new Error('Presets panel should start closed on mobile.');
+        await page.getByRole('button', { name: 'Show saved variants' }).click();
+      }
       await saved.waitFor({ state: 'visible', timeout: 30000 });
       const selector = saved.getByRole('combobox', { name: 'Choose saved variant' });
       await selector.locator('option', { hasText: 'Wide' }).waitFor({ state: 'attached', timeout: 10000 });

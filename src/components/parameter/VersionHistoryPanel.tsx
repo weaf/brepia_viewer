@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { History, RotateCcw } from "lucide-react";
+import { Eye, History, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -8,8 +8,10 @@ import {
   projectSnapshotReasonLabel,
   type ProjectSnapshot,
 } from "@/lib/projectHistory";
+import { captureCustomizerValues } from "@/lib/openScadPresets";
 import { formatStorageBytes } from "@/lib/storageStatus";
 import {
+  deleteProjectSnapshot,
   listProjectHistory,
   restoreProjectSnapshot,
   type LocalModelRecord,
@@ -33,17 +35,129 @@ function parameterSummary(snapshot: ProjectSnapshot): string {
   return entries.length > 3 ? `${shown}, …` : shown;
 }
 
+/**
+ * Preview of one version's parameter values, shown before any restore.
+ * Previewing never changes the current model: Restore applies the version,
+ * Cancel closes the preview and keeps the current values.
+ */
+export function VersionPreview({
+  snapshot,
+  currentParameters,
+  isCurrent,
+  restoring,
+  onRestore,
+  onCancel,
+}: {
+  snapshot: ProjectSnapshot;
+  currentParameters: Record<string, string>;
+  isCurrent: boolean;
+  restoring: boolean;
+  onRestore: (snapshot: ProjectSnapshot) => void;
+  onCancel: () => void;
+}) {
+  const time = formatSnapshotTime(snapshot.createdAt);
+  const names = [
+    ...Object.keys(snapshot.parameters),
+    ...Object.keys(currentParameters).filter(
+      (name) => !(name in snapshot.parameters),
+    ),
+  ];
+  return (
+    <div
+      data-testid="version-history-preview"
+      className="mt-2 w-full rounded-md border border-adam-blue/40 bg-adam-blue/5 px-3 py-2"
+    >
+      <p className="text-xs font-medium text-adam-text-primary">
+        Preview of the version from {time}
+      </p>
+      <p className="mt-0.5 text-[11px] leading-relaxed text-adam-neutral-400">
+        Preview only — your current parameters are unchanged. Restoring first
+        saves your current version to the history, so it can be restored
+        again afterwards.
+      </p>
+      {names.length ? (
+        <dl className="mt-2 flex flex-col gap-1">
+          {names.map((name) => {
+            const previewValue = snapshot.parameters[name];
+            const currentValue = currentParameters[name];
+            const changed = previewValue !== currentValue;
+            return (
+              <div
+                key={name}
+                className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11px]"
+              >
+                <dt className="text-adam-neutral-300">{name}</dt>
+                <dd className={changed ? "text-adam-text-primary" : "text-adam-neutral-400"}>
+                  {`= ${previewValue ?? "(not set)"}`}
+                </dd>
+                {changed && (
+                  <dd className="text-adam-neutral-500">
+                    {`(now ${currentValue ?? "(not set)"})`}
+                  </dd>
+                )}
+              </div>
+            );
+          })}
+        </dl>
+      ) : (
+        <p className="mt-2 text-[11px] text-adam-neutral-400">
+          No parameters in this version.
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          type="button"
+          className="h-11"
+          disabled={isCurrent || restoring}
+          aria-label={
+            isCurrent
+              ? `Version from ${time} is the current version`
+              : `Restore version from ${time}`
+          }
+          onClick={() => onRestore(snapshot)}
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          {restoring ? "Restoring…" : isCurrent ? "Current version" : "Restore this version"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          disabled={restoring}
+          aria-label="Cancel preview"
+          onClick={onCancel}
+        >
+          <X className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /** Presentational list, kept separate so it can be rendered in tests. */
 export function VersionHistoryList({
   snapshots,
   currentSnapshotId,
+  currentParameters,
+  previewSnapshotId,
   restoringId,
+  deletingId,
+  onPreview,
+  onCancelPreview,
   onRestore,
+  onDelete,
 }: {
   snapshots: readonly ProjectSnapshot[];
   currentSnapshotId: string | null;
+  currentParameters: Record<string, string>;
+  previewSnapshotId: string | null;
   restoringId: string | null;
+  deletingId: string | null;
+  onPreview: (snapshot: ProjectSnapshot) => void;
+  onCancelPreview: () => void;
   onRestore: (snapshot: ProjectSnapshot) => void;
+  onDelete: (snapshot: ProjectSnapshot) => void;
 }) {
   if (!snapshots.length) {
     return (
@@ -57,54 +171,83 @@ export function VersionHistoryList({
     <ol className="mt-3 flex flex-col gap-2">
       {snapshots.map((snapshot) => {
         const isCurrent = snapshot.id === currentSnapshotId;
+        const isPreviewing = snapshot.id === previewSnapshotId;
         const time = formatSnapshotTime(snapshot.createdAt);
+        const busy = restoringId !== null || deletingId !== null;
         return (
           <li
             key={snapshot.id}
             className={cn(
-              "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-3 py-2",
+              "flex flex-wrap items-center gap-x-2 gap-y-2 rounded-md border px-3 py-2",
               isCurrent
                 ? "border-adam-blue/50 bg-adam-blue/10"
                 : "border-adam-neutral-700 bg-adam-neutral-900/40",
             )}
           >
-            <div className="min-w-0 flex-1 basis-48">
-              <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-adam-text-primary">
+            <button
+              type="button"
+              className="min-h-11 min-w-0 flex-1 basis-48 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              aria-expanded={isPreviewing}
+              aria-label={`Preview version from ${time}`}
+              title="Preview this version's parameters before restoring"
+              onClick={() => (isPreviewing ? onCancelPreview() : onPreview(snapshot))}
+            >
+              <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-adam-text-primary">
                 <time dateTime={snapshot.createdAt}>{time}</time>
                 {isCurrent && (
                   <span className="rounded-full bg-adam-blue/25 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
                     Current
                   </span>
                 )}
-              </p>
-              <p className="mt-0.5 truncate text-[11px] text-adam-neutral-400">
+              </span>
+              <span className="mt-0.5 block truncate text-[11px] text-adam-neutral-400">
                 {projectSnapshotReasonLabel(snapshot.reason)} ·{" "}
                 {snapshot.project.files.length}{" "}
                 {snapshot.project.files.length === 1 ? "file" : "files"} ·{" "}
                 {formatStorageBytes(snapshot.byteSize)}
-              </p>
-              <p
-                className="truncate font-mono text-[11px] text-adam-neutral-400"
+              </span>
+              <span
+                className="block truncate font-mono text-[11px] text-adam-neutral-400"
                 title={parameterSummary(snapshot)}
               >
                 {parameterSummary(snapshot)}
-              </p>
-            </div>
+              </span>
+            </button>
             <Button
               type="button"
               variant="outline"
-              className="h-11 shrink-0"
-              disabled={isCurrent || restoringId !== null}
-              aria-label={
-                isCurrent
-                  ? `Version from ${time} is the current version`
-                  : `Restore version from ${time}`
-              }
-              onClick={() => onRestore(snapshot)}
+              className="h-11 w-11 shrink-0 px-0 lg:w-auto lg:px-4"
+              disabled={busy}
+              aria-expanded={isPreviewing}
+              aria-label={`Preview version from ${time}`}
+              title="Preview parameters before restoring"
+              onClick={() => (isPreviewing ? onCancelPreview() : onPreview(snapshot))}
             >
-              <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              {restoringId === snapshot.id ? "Restoring…" : "Restore"}
+              <Eye className="h-4 w-4 lg:mr-1.5" aria-hidden="true" />
+              <span className="hidden lg:inline">Preview</span>
             </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-11 w-11 shrink-0 text-adam-neutral-300 hover:bg-red-950/50 hover:text-red-300"
+              disabled={busy}
+              aria-label={`Delete version from ${time}`}
+              title="Delete this version from the history"
+              onClick={() => onDelete(snapshot)}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            {isPreviewing && (
+              <VersionPreview
+                snapshot={snapshot}
+                currentParameters={currentParameters}
+                isCurrent={isCurrent}
+                restoring={restoringId === snapshot.id}
+                onRestore={onRestore}
+                onCancel={onCancelPreview}
+              />
+            )}
           </li>
         );
       })}
@@ -123,6 +266,8 @@ export function VersionHistoryPanel({
   const [snapshots, setSnapshots] = useState<ProjectSnapshot[] | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [previewSnapshotId, setPreviewSnapshotId] = useState<string | null>(null);
   const loadSequenceRef = useRef(0);
 
   const reload = useCallback(async () => {
@@ -174,21 +319,25 @@ export function VersionHistoryPanel({
     return match?.id ?? null;
   })();
 
+  const currentParameters = (() => {
+    const entrypoint = record.project.files.find(
+      (file) => file.path === record.project.entrypointPath,
+    );
+    if (!entrypoint) return {};
+    try {
+      return captureCustomizerValues(entrypoint.content);
+    } catch {
+      return {};
+    }
+  })();
+
   const restore = async (snapshot: ProjectSnapshot) => {
     const time = formatSnapshotTime(snapshot.createdAt);
-    if (
-      !window.confirm(
-        `Restore the version from ${time}? ` +
-          "Your current version is saved to the history first, so you can " +
-          "restore it again afterwards.",
-      )
-    ) {
-      return;
-    }
     setRestoringId(snapshot.id);
     setErrorMessage(null);
     try {
       const restored = await restoreProjectSnapshot(record.id, snapshot.id);
+      setPreviewSnapshotId(null);
       onRestored(restored);
       toast({
         title: "Version restored",
@@ -208,6 +357,45 @@ export function VersionHistoryPanel({
       });
     } finally {
       setRestoringId(null);
+    }
+  };
+
+  const remove = async (snapshot: ProjectSnapshot) => {
+    const time = formatSnapshotTime(snapshot.createdAt);
+    if (
+      !window.confirm(
+        `Delete the version from ${time} from the history? ` +
+          "The current model is not changed, but this version can no " +
+          "longer be restored.",
+      )
+    ) {
+      return;
+    }
+    setDeletingId(snapshot.id);
+    setErrorMessage(null);
+    try {
+      const deleted = await deleteProjectSnapshot(record.id, snapshot.id);
+      if (previewSnapshotId === snapshot.id) setPreviewSnapshotId(null);
+      toast({
+        title: deleted ? "Version deleted" : "Version already gone",
+        description: deleted
+          ? `The version from ${time} was removed from the history.`
+          : `The version from ${time} is no longer in the history.`,
+      });
+      await reload();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not delete this version.";
+      setErrorMessage(message);
+      toast({
+        title: "Could not delete version",
+        description: message,
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -231,8 +419,9 @@ export function VersionHistoryPanel({
       </div>
       <p className="mt-1 text-xs leading-relaxed text-adam-neutral-400">
         The latest {MAX_PROJECT_SNAPSHOTS} saved versions of this project are
-        kept in this browser. Restoring a version first saves your current
-        version, so nothing is lost.
+        kept in this browser. Tap a version to preview its parameters before
+        restoring; restoring first saves your current version, so nothing is
+        lost.
       </p>
       {errorMessage && (
         <p
@@ -250,8 +439,14 @@ export function VersionHistoryPanel({
         <VersionHistoryList
           snapshots={snapshots ?? []}
           currentSnapshotId={currentSnapshotId}
+          currentParameters={currentParameters}
+          previewSnapshotId={previewSnapshotId}
           restoringId={restoringId}
+          deletingId={deletingId}
+          onPreview={(snapshot) => setPreviewSnapshotId(snapshot.id)}
+          onCancelPreview={() => setPreviewSnapshotId(null)}
           onRestore={(snapshot) => void restore(snapshot)}
+          onDelete={(snapshot) => void remove(snapshot)}
         />
       )}
     </section>

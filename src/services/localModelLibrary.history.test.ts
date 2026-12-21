@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenScadProject } from "@shared/openScadProject";
 import {
   clearLocalModelData,
+  deleteProjectSnapshot,
   getLocalModels,
   getStoredModel,
   listProjectHistory,
@@ -331,6 +332,36 @@ describe("version history in local model storage", () => {
     fake.setFailHistoryPuts(false);
     expect(await getLocalModels()).toHaveLength(1);
     expect(await listProjectHistory("upload:test")).toHaveLength(0);
+  });
+
+  it("deletes a single history entry without touching the project", async () => {
+    await saveLocalModel(record(10));
+    await saveLocalModel(record(20));
+    await saveLocalModel(record(30, "upload:other"));
+    const history = await listProjectHistory("upload:test");
+    expect(history).toHaveLength(2);
+    const oldest = history.at(-1)!;
+
+    await expect(
+      deleteProjectSnapshot("upload:test", oldest.id),
+    ).resolves.toBe(true);
+    const after = await listProjectHistory("upload:test");
+    expect(after).toHaveLength(1);
+    expect(after[0].parameters.width).toBe("20");
+    // The current project and other projects' histories are untouched.
+    expect((await getStoredModel("upload:test"))!.project).toEqual(
+      project(20),
+    );
+    expect(await listProjectHistory("upload:other")).toHaveLength(1);
+
+    // Deleting again (or an unknown id) is a reported no-op, not an error.
+    await expect(
+      deleteProjectSnapshot("upload:test", oldest.id),
+    ).resolves.toBe(false);
+    await expect(
+      deleteProjectSnapshot("upload:test", "no-such-snapshot"),
+    ).resolves.toBe(false);
+    expect(await listProjectHistory("upload:test")).toHaveLength(1);
   });
 
   it("deletes history with the model and on clear local data", async () => {

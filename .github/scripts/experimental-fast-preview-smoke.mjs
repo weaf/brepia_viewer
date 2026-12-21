@@ -54,7 +54,7 @@ try {
         mimeType: 'text/plain',
         buffer: Buffer.from('/* [Shape] */\nsize = 10; // [5:1:20]\ncolor("red") cube([size,size,size]);\n'),
       });
-      await page.getByText('Source and parameters', { exact: true }).first().waitFor({ timeout: 30000 });
+      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 30000 });
       if (device.name === 'mobile') {
         // Viewer info sections hide behind the info button on mobile.
         await page.getByTestId('model-info-tab').waitFor({ timeout: 60000 });

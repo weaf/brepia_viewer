@@ -2,6 +2,7 @@ import { ActivityIndicator } from "@/components/brand";
 import { RepositoryLink } from "@/components/RepositoryLink";
 import { BuiltInFolderCard } from "@/components/gallery/BuiltInFolderCard";
 import { GalleryDensityToggle } from "@/components/gallery/GalleryDensityToggle";
+import { RecentModelsMenu } from "@/components/gallery/RecentModelsMenu";
 import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import {
@@ -36,7 +37,7 @@ import { useOpenBuiltIn } from "@/hooks/useOpenBuiltIn";
 import { supportedSourceFile, useSourceImport } from "@/hooks/useSourceImport";
 import { formatStorageBytes } from "@/lib/storageStatus";
 import { useToast } from "@/hooks/use-toast";
-import { useIsMobile } from "@/hooks/useIsMobile";
+import { isMobileViewport, useIsMobile } from "@/hooks/useIsMobile";
 import { createViewerModelLink } from "@/lib/modelDeepLinks";
 import { getGithubScadSelection } from "@/lib/githubScadImport";
 import {
@@ -180,6 +181,11 @@ export function ModelGalleryView() {
   const [chainConfig, setChainConfig] = useState(() => createChain(5));
   // Same pattern as Scroll lock: panel starts collapsed, presets stay saved per model.
   const [savedVariantsVisible, setSavedVariantsVisible] = useState(false);
+  // Models with presets reveal the panel automatically on desktop only;
+  // on mobile it stays closed until the Presets icon is tapped.
+  const revealSavedVariants = useCallback((visible: boolean) => {
+    setSavedVariantsVisible(visible && !isMobileViewport());
+  }, []);
   const [versionHistoryVisible, setVersionHistoryVisible] = useState(false);
   // Bumped on version restore so the file editor remounts and unsaved drafts
   // cannot mask (or later overwrite) the restored source.
@@ -251,10 +257,11 @@ export function ModelGalleryView() {
     setActiveRecord,
     setErrorMessage,
     setIsOpeningModel,
-    setSavedVariantsVisible,
+    setSavedVariantsVisible: revealSavedVariants,
   });
   const openUploadedModel = (record: LocalModelRecord) => {
     setErrorMessage(null);
+    setSavedVariantsVisible(false);
     setActiveRecord(record);
     void setLastOpenedLocalModel(record.id);
     setRecentModels(recordRecentModel({ kind: "upload", id: record.id, name: record.name }));
@@ -393,7 +400,7 @@ export function ModelGalleryView() {
     openUploadedModel,
     applySharedParameters,
     setErrorMessage,
-    setSavedVariantsVisible,
+    setSavedVariantsVisible: revealSavedVariants,
   });
 
   const uploadFolder = async (files: File[]) => {
@@ -500,6 +507,7 @@ export function ModelGalleryView() {
   };
 
   const backToGallery = () => {
+    setSavedVariantsVisible(false);
     setActiveRecord(null);
     setErrorMessage(null);
   };
@@ -522,6 +530,7 @@ export function ModelGalleryView() {
     const record = await createUploadedModel({name, project});
     await saveLocalModel(record);
     await refreshLocalModels();
+    setSavedVariantsVisible(false);
     setActiveRecord(record);
     setChainVisible(false);
     await setLastOpenedLocalModel(record.id);
@@ -835,9 +844,10 @@ export function ModelGalleryView() {
                 }}>
                 {(['source', 'gradient'] as const).map(tab => <button key={tab} id={`model-${tab}-tab`}
                   type="button" role="tab" aria-selected={controlTab === tab} aria-controls={`model-${tab}-panel`}
+                  aria-label={tab === 'source' ? 'Source and parameters' : 'Gradient'}
                   tabIndex={controlTab === tab ? 0 : -1} onClick={() => selectControlTab(tab)}
                   className={cn("min-h-11 rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
-                  {tab === 'source' ? 'Source and parameters' : 'Gradient'}
+                  {tab === 'source' ? (isMobileGallery ? 'Source' : 'Source and parameters') : 'Gradient'}
                 </button>)}
                 {isMobileGallery && <ModelInfoTab selected={controlTab === 'info'} warningCount={infoWarningCount}
                   tabIndex={controlTab === 'info' ? 0 : -1} onSelect={() => selectControlTab('info')} />}
@@ -852,14 +862,14 @@ export function ModelGalleryView() {
                   title={savedVariantsVisible ? "Hide Saved variants panel" : "Show Saved variants panel"}
                   onClick={() => setSavedVariantsVisible(value => !value)}
                   className={cn(
-                    "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",
+                    "inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-0 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue lg:w-auto lg:px-2",
                     savedVariantsVisible
                       ? "bg-adam-blue/20 text-adam-text-primary"
                       : "text-adam-neutral-300 hover:bg-adam-neutral-800",
                   )}
                 >
                   <Bookmark className="h-4 w-4" />
-                  <span>Presets</span>
+                  <span className="hidden lg:inline">Presets</span>
                 </button>}
                 {controlTab === 'source' && <button
                   type="button"
@@ -870,14 +880,14 @@ export function ModelGalleryView() {
                   title={versionHistoryVisible ? "Hide Version history panel" : "Show Version history panel"}
                   onClick={() => setVersionHistoryVisible(value => !value)}
                   className={cn(
-                    "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",
+                    "inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-0 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue lg:w-auto lg:px-2",
                     versionHistoryVisible
                       ? "bg-adam-blue/20 text-adam-text-primary"
                       : "text-adam-neutral-300 hover:bg-adam-neutral-800",
                   )}
                 >
                   <History className="h-4 w-4" />
-                  <span>History</span>
+                  <span className="hidden lg:inline">History</span>
                 </button>}
                 <button
                     type="button"
@@ -886,14 +896,14 @@ export function ModelGalleryView() {
                   title={layoutLocked ? "Return to normal page scrolling" : "Keep the 3D viewer visible while scrolling parameters"}
                   onClick={() => setLayoutLocked(value => !value)}
                   className={cn(
-                    "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",
+                    "inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-0 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue lg:w-auto lg:px-2",
                     layoutLocked
                       ? "bg-adam-blue/20 text-adam-text-primary"
                       : "text-adam-neutral-300 hover:bg-adam-neutral-800",
                   )}
                 >
                   {layoutLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
-                  <span>{layoutLocked ? "Scroll locked" : "Scroll on"}</span>
+                  <span className="hidden lg:inline">{layoutLocked ? "Scroll locked" : "Scroll on"}</span>
                 </button>
               </div>
             </div>
@@ -950,6 +960,26 @@ export function ModelGalleryView() {
       </main>
     );
   }
+
+  // Recently opened lives behind the clock icon next to More (hidden while
+  // searching/filtering, as the old chip row was), so the gallery starts
+  // with the models. Entries that no longer resolve are dropped.
+  const recentMenuEntries = !search && repositoryFilter === "all"
+    ? recentModels.flatMap((entry) => {
+        if (entry.kind === "upload") {
+          const record = localModels.find((model) => model.id === entry.id);
+          return record
+            ? [{ key: recentModelKey(entry), name: entry.name, open: () => openUploadedModel(record) }]
+            : [];
+        }
+        const builtIn = builtIns.find(
+          (model) => model.repositoryId === entry.repositoryId && model.path === entry.path,
+        );
+        return builtIn
+          ? [{ key: recentModelKey(entry), name: entry.name, open: () => void openBuiltInAndRecord(builtIn) }]
+          : [];
+      })
+    : [];
 
   return (
     <main
@@ -1150,6 +1180,7 @@ export function ModelGalleryView() {
               <Link2 className="h-4 w-4" /> Import from URL
             </Button>
             </>)}
+            <RecentModelsMenu entries={recentMenuEntries} disabled={isOpeningModel} />
             {isMobileGallery && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -1385,43 +1416,6 @@ export function ModelGalleryView() {
           </div>
         ) : (
           <>
-            {!search && repositoryFilter === "all" && (() => {
-              const resolved: { entry: RecentModelEntry; open: () => void }[] =
-                recentModels.flatMap<{ entry: RecentModelEntry; open: () => void }>((entry) => {
-                if (entry.kind === "upload") {
-                  const record = localModels.find((model) => model.id === entry.id);
-                  return record ? [{ entry, open: () => openUploadedModel(record) }] : [];
-                }
-                const builtIn = builtIns.find(
-                  (model) => model.repositoryId === entry.repositoryId && model.path === entry.path,
-                );
-                return builtIn ? [{ entry, open: () => void openBuiltInAndRecord(builtIn) }] : [];
-              });
-              if (!resolved.length) return null;
-              return (
-                <section className="mt-7" aria-labelledby="recent-title">
-                  <h2 id="recent-title" className="mb-3 text-sm font-semibold">
-                    Recently opened
-                  </h2>
-                  <div className="flex flex-wrap gap-2">
-                    {resolved.map(({ entry, open }) => (
-                      <Button
-                        key={recentModelKey(entry)}
-                        type="button"
-                        variant="outline"
-                        disabled={isOpeningModel}
-                        onClick={open}
-                        className="h-11 max-w-full gap-2 border-adam-neutral-700"
-                        aria-label={`Open recent model ${entry.name}`}
-                      >
-                        <Clock3 className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{entry.name}</span>
-                      </Button>
-                    ))}
-                  </div>
-                </section>
-              );
-            })()}
             {filteredUploads.length > 0 && (
               <section className="mt-7" aria-labelledby="uploads-title">
                 <div className="mb-3 flex items-baseline justify-between gap-3">

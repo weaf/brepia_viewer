@@ -307,6 +307,32 @@ export function recordProjectSnapshot(
   return write;
 }
 
+/**
+ * Delete one history snapshot. Serialized with snapshot writes so a delete
+ * cannot race a save/restore of the same project. Resolves false when the
+ * snapshot was already gone. The project itself is never touched.
+ */
+export function deleteProjectSnapshot(
+  modelId: string,
+  snapshotId: string,
+): Promise<boolean> {
+  if (historyClearing) return Promise.resolve(false);
+  const write = historyWrites
+    .catch(() => undefined)
+    .then(async () => {
+      const existing = await listProjectHistory(modelId);
+      if (!existing.some((snapshot) => snapshot.id === snapshotId)) {
+        return false;
+      }
+      await withStore(CACHE_STORE, "readwrite", (store) =>
+        store.delete(historyKey(modelId, snapshotId)),
+      );
+      return true;
+    });
+  historyWrites = write.catch(() => undefined);
+  return write;
+}
+
 async function deleteProjectHistory(modelId: string): Promise<void> {
   const snapshots = await listProjectHistory(modelId);
   for (const snapshot of snapshots) {

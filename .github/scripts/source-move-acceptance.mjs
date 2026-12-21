@@ -36,7 +36,9 @@ try {
     await page.locator('input[type="file"][accept=".scad,.scad.txt"]').setInputFiles({
       name:"source-move-acceptance.scad",mimeType:"text/plain",buffer:Buffer.from(source),
     });
+    await page.getByTestId("model-info-tab").click();
     await page.getByTestId("off-component-inspector").waitFor({state:"visible",timeout:110000});
+    await page.getByRole("tab",{name:"Source and parameters"}).click();
     await page.getByRole("button",{name:"Cancel preview"}).waitFor({state:"hidden",timeout:110000});
     await page.getByRole("button",{name:"Experimental menu"}).click();
     await page.getByRole("menuitemcheckbox",{name:"Enable source-aware Part Move"}).click();
@@ -61,7 +63,7 @@ try {
     await panel.getByRole("button",{name:"Apply Part Move to OpenSCAD code"}).click();
     await page.getByRole("button",{name:"Cancel preview"}).waitFor({state:"hidden",timeout:160000});
     await pause(1500);
-    const editorOpen=page.getByRole("button",{name:"Open source-move-acceptance.scad"});
+    const editorOpen=page.getByRole("button",{name:"Edit source-move-acceptance.scad"});
     await editorOpen.waitFor({state:"visible",timeout:20000});
     await editorOpen.click();
     const content=await page.locator(".cm-content").first().innerText();

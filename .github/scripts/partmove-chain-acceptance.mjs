@@ -32,7 +32,7 @@ try {
   await panel.waitFor({state:'visible'});
   await panel.getByLabel('Number of segments (1–150)').fill('4');
   await panel.getByRole('button',{name:'Open 3D preview in Viewer'}).click();
-  await page.getByText('Source and parameters',{exact:true}).waitFor({timeout:50000});
+  await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({timeout:50000});
   await page.getByTestId('off-component-inspector').waitFor({state:'visible',timeout:140000});
   await page.getByRole('button',{name:'Cancel preview'}).waitFor({state:'hidden',timeout:140000});
   await sleep(2000);

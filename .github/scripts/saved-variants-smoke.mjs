@@ -75,7 +75,7 @@ async function checkDevice(device) {
       page.getByRole("button", { name: "Upload model", exact: true }).click(),
     ]);
     await chooser.setFiles({ name: "saved-variants-smoke.scad", mimeType: "text/plain", buffer: Buffer.from(scad) });
-    await page.getByText("Source and parameters", { exact: true }).waitFor({ timeout: 45000 });
+    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
     assert.equal(await page.getByTestId("saved-variants-panel").count(), 0, "Saved variants should start collapsed in standard mode");
     assert.equal(await page.getByRole("button", { name: "Show saved variants" }).getAttribute("aria-pressed"), "false");
     await showPresets();
@@ -112,7 +112,7 @@ async function checkDevice(device) {
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      panel.getByRole("button", { name: "Export JSON" }).click(),
+      panel.getByRole("button", { name: "Export preset JSON" }).click(),
     ]);
     const downloaded = JSON.parse(await readFile(await download.path(), "utf8"));
     assert.equal(downloaded.fileFormatVersion, "1");
@@ -147,14 +147,14 @@ async function checkDevice(device) {
     assert.equal(await page.getByTestId("saved-variants-panel").count(), 0, "Presets should stay collapsed after reload");
     await page.getByRole("button", { name: "Open saved-variants-smoke", exact: true }).waitFor({ timeout: 40000 });
     await page.getByRole("button", { name: "Open saved-variants-smoke", exact: true }).click();
-    await page.getByText("Source and parameters", { exact: true }).waitFor({ timeout: 45000 });
+    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
     await showPresets();
     assert.equal(await page.getByTestId("saved-variants-panel").getByRole("combobox", { name: "Choose saved variant" }).inputValue(), "Wide");
     assert.equal(await page.getByRole("textbox", { name: "Width", exact: true }).inputValue(), "35");
 
     await panel.getByRole("button", { name: "Rename" }).click();
     await panel.getByRole("textbox", { name: "New variant name" }).fill("Wide renamed");
-    await panel.getByRole("button", { name: "Save name" }).click();
+    await panel.getByRole("button", { name: "Save variant name" }).click();
     await page.waitForFunction(() =>
       Array.from(document.querySelector('[aria-label="Choose saved variant"]')?.options ?? [])
         .some(option => option.value === "Wide renamed"));
