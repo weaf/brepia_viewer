@@ -38,7 +38,9 @@ try {
     name: "move-fixture.scad", mimeType: "text/plain",
     buffer: Buffer.from("cube([20,20,20],center=true);\n"),
   });
+  await page.getByTestId("model-info-tab").click();
   await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 90000 });
+  await page.getByRole("tab", { name: "Source and parameters" }).click();
   await page.getByRole("button", { name: "Cancel preview" }).waitFor({ state: "hidden", timeout: 90000 });
   const moveToggle = page.getByRole("button", { name: "Preview visual movement" });
   console.log("MOVE_TOGGLE_BEFORE", await moveToggle.getAttribute("aria-pressed"));

@@ -148,6 +148,7 @@ try {
     await page.getByRole("button", { name: "Cancel preview" }).waitFor({ state: "hidden", timeout: 300000 });
     const exportButton = page.getByRole("button", { name: "Export model" });
     await exportButton.click();
+    await page.getByRole("menuitem", { name: "Other formats" }).click();
     const [download] = await Promise.all([
       page.waitForEvent("download", { timeout: 60000 }),
       page.getByRole("menuitem", { name: /\.SCAD/ }).click(),

@@ -268,6 +268,7 @@ try {
     await exportButton.waitFor({state:"visible"});
     assert.ok(await exportButton.isEnabled(),"SCAD export unavailable after reload");
     await exportButton.click();
+    await page.getByRole("menuitem",{name:"Other formats"}).click();
     const [download]=await Promise.all([
       page.waitForEvent("download",{timeout:60000}),
       page.getByRole("menuitem",{name:/\.SCAD/}).click(),
