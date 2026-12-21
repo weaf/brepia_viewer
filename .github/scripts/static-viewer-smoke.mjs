@@ -112,7 +112,18 @@ try {
       buffer:Buffer.from("/* [Dimensions] */\nwidth = 10; // [5:1:30]\nheight = 10; // [5:1:30]\nextra_01 = 1; // [0:1:100]\nextra_02 = 2; // [0:1:100]\nextra_03 = 3; // [0:1:100]\nextra_04 = 4; // [0:1:100]\nextra_05 = 5; // [0:1:100]\nextra_06 = 6; // [0:1:100]\nextra_07 = 7; // [0:1:100]\nextra_08 = 8; // [0:1:100]\nextra_09 = 9; // [0:1:100]\nextra_10 = 10; // [0:1:100]\nextra_11 = 11; // [0:1:100]\nextra_12 = 12; // [0:1:100]\nextra_13 = 13; // [0:1:100]\nextra_14 = 14; // [0:1:100]\nextra_15 = 15; // [0:1:100]\nextra_16 = 16; // [0:1:100]\nextra_17 = 17; // [0:1:100]\nextra_18 = 18; // [0:1:100]\ncube([width,width,height], center=true);\n"),
     });
     await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({timeout:40000});
-    await assertRepositoryLink('model editor');
+    if (device.name==='mobile') {
+      // The GitHub link lives in the editor More menu on mobile, next to
+      // the danger zone; it is not a packed header icon any more.
+      await page.getByRole('button',{name:'More editor actions'}).click();
+      const menuLink=page.getByRole('menuitem',{name:/GitHub repository/});
+      await menuLink.waitFor({state:'visible'});
+      if ((await menuLink.getAttribute('href'))!=='https://github.com/weaf/brepia_viewer') violations.push(device.name+' editor GitHub menu link URL mismatch');
+      await page.keyboard.press('Escape');
+      await page.getByRole('menu').waitFor({state:'hidden',timeout:5000});
+    } else {
+      await assertRepositoryLink('model editor');
+    }
     // Standard Gradient tab must be discoverable without enabling experiments.
     // Opening a model must not mount the gradient worker or activate a gradient.
     const sourceTab=page.getByRole('tab',{name:'Source and parameters',exact:true});
@@ -135,17 +146,32 @@ try {
     if(!modelHeaderBounds || modelHeaderBounds.height > (device.name==='mobile' ? 122 : 68)) {
       violations.push(device.name+' model actions consume too many rows: '+JSON.stringify(modelHeaderBounds));
     }
+    // Export and Save carry text labels; Clear local data is not a header
+    // icon beside Save any more (it is in the More menu danger zone).
+    if(await modelHeader.getByRole('button',{name:'Clear local data'}).count()) {
+      violations.push(device.name+' Clear local data is still a header button');
+    }
     for(const action of [
-      page.getByRole('link',{name:'View Brepia Viewer repository on GitHub'}),
+      ...(device.name==='mobile' ? [] : [page.getByRole('link',{name:'View Brepia Viewer repository on GitHub'})]),
       modelHeader.getByRole('button',{name:'Export model'}),
       modelHeader.getByRole('button',{name:'Save',exact:true}),
-      modelHeader.getByRole('button',{name:'Clear local data'}),
+      modelHeader.getByRole('button',{name:'More editor actions'}),
     ]) {
       const rect=await action.boundingBox();
       if(!rect || rect.height<40 || rect.x<0 || rect.x+rect.width>device.width+2) {
         violations.push(device.name+' model toolbar action is not compact/touchable: '+JSON.stringify(rect));
       }
     }
+    await modelHeader.getByRole('button',{name:'More editor actions'}).click();
+    await page.getByText('Danger zone',{exact:true}).waitFor({state:'visible'});
+    const clearItem=page.getByRole('menuitem',{name:/Clear local data/});
+    await clearItem.waitFor({state:'visible'});
+    const clearRect=await clearItem.boundingBox();
+    if(!clearRect || clearRect.height<40) {
+      violations.push(device.name+' Clear local data menu item is not touchable: '+JSON.stringify(clearRect));
+    }
+    await page.keyboard.press('Escape');
+    await page.getByRole('menu').waitFor({state:'hidden',timeout:5000});
     const modelWorkspace=page.getByTestId('model-workspace');
     const parameterScroller=page.getByTestId('model-parameters-scroll');
     const previewPane=page.getByRole('region',{name:'3D model preview'});
