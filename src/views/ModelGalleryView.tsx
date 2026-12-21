@@ -1,15 +1,14 @@
 import { ActivityIndicator } from "@/components/brand";
 import { RepositoryLink } from "@/components/RepositoryLink";
 import { BuiltInFolderCard } from "@/components/gallery/BuiltInFolderCard";
+import { GalleryDensityToggle } from "@/components/gallery/GalleryDensityToggle";
 import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import {
-  loadGuiExperiments,
-  saveGuiExperiments,
-  withGuiExperiment,
-  type GuiExperimentId,
-  type GuiExperiments,
-} from "@/lib/guiExperiments";
+  loadGalleryDensity,
+  saveGalleryDensity,
+  type GalleryDensity,
+} from "@/lib/galleryDensity";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
 import { createChain } from "@/lib/chainGenerator/chainGenerator";
 import { Button } from "@/components/ui/button";
@@ -169,14 +168,14 @@ export function ModelGalleryView() {
   };
   const gradientActive = gradientEnabled && controlTab === 'gradient';
   const [sourceMoveEnabled, setSourceMoveEnabled] = useState(false);
-  // GUI layout experiments (Experimental menu): layout-only, default off,
-  // persisted so each can be compared against the standard UI over time.
-  const [guiExperiments, setGuiExperiments] = useState<GuiExperiments>(loadGuiExperiments);
-  const changeGuiExperiment = (id: GuiExperimentId, enabled: boolean) => {
-    const next = withGuiExperiment(guiExperiments, id, enabled);
-    setGuiExperiments(next);
-    saveGuiExperiments(next);
+  // Compact gallery grid is the standard; the toolbar icon switches to the
+  // previous roomier cards and the choice persists per device.
+  const [galleryDensity, setGalleryDensity] = useState<GalleryDensity>(loadGalleryDensity);
+  const changeGalleryDensity = (density: GalleryDensity) => {
+    setGalleryDensity(density);
+    saveGalleryDensity(density);
   };
+  const compactGallery = galleryDensity === "compact";
   const [chainVisible, setChainVisible] = useState(false);
   const [chainConfig, setChainConfig] = useState(() => createChain(5));
   // Same pattern as Scroll lock: panel starts collapsed, presets stay saved per model.
@@ -537,7 +536,6 @@ export function ModelGalleryView() {
   }
 
   if (activeRecord) {
-    const compactHeader = guiExperiments.compactHeader;
     const parametersSection = (
       <section className="p-4">
         <h2 className="mb-3 text-xs font-semibold text-adam-text-primary">
@@ -558,7 +556,7 @@ export function ModelGalleryView() {
         ) : (
           <p className="text-xs leading-relaxed text-adam-neutral-400">
             This model has no exposed parameters. Open a source file
-            {guiExperiments.parametersFirst ? "below" : "above"} to edit its OpenSCAD code.
+            above to edit its OpenSCAD code.
           </p>
         )}
       </section>
@@ -567,11 +565,9 @@ export function ModelGalleryView() {
       <main className="flex h-full min-h-0 flex-col bg-[#191a1a] text-adam-text-primary">
         <header
           data-testid="model-editor-header"
-          className={compactHeader
-            ? "flex shrink-0 flex-row items-center justify-between gap-2 border-b border-adam-neutral-700 px-2 py-1.5 sm:px-3"
-            : "flex shrink-0 flex-col gap-1 border-b border-adam-neutral-700 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4"}
+          className="flex shrink-0 flex-row items-center justify-between gap-2 border-b border-adam-neutral-700 px-2 py-1.5 sm:px-3"
         >
-          <div className={cn("flex min-w-0 items-center gap-2", compactHeader && "flex-1")}>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <Button
               type="button"
               variant="ghost"
@@ -586,17 +582,15 @@ export function ModelGalleryView() {
               <p className="truncate text-sm font-semibold" title={activeRecord.name}>
                 {activeRecord.name}
               </p>
-              <p className={cn("truncate font-mono text-[10px] text-adam-neutral-400", compactHeader && "hidden")} title={activeRecord.project.entrypointPath}>
+              <p className="hidden truncate font-mono text-[10px] text-adam-neutral-400" title={activeRecord.project.entrypointPath}>
                 {activeRecord.project.entrypointPath}
               </p>
             </div>
           </div>
-          <div className={compactHeader
-            ? "flex shrink-0 items-center justify-end gap-1"
-            : "flex w-full min-w-0 shrink-0 items-center justify-end gap-1 sm:w-auto"}>
+          <div className="flex shrink-0 items-center justify-end gap-1">
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
-                className={compactHeader ? "h-10 w-10 shrink-0 gap-1 px-0" : "h-10 w-10 shrink-0 gap-1 px-0 sm:w-auto sm:px-3"}
+                className="h-10 w-10 shrink-0 gap-1 px-0"
                 aria-label="Share model link"
                 title="Copy model link"
                 onClick={() => {
@@ -618,10 +612,10 @@ export function ModelGalleryView() {
                   );
                 }}>
                 <Link2 className="h-4 w-4" />
-                <span className={compactHeader ? "hidden" : "hidden sm:inline"}>Share</span>
+                <span className="hidden">Share</span>
               </Button>
             )}
-            <RepositoryLink compact iconOnly={compactHeader} />
+            <RepositoryLink compact iconOnly />
             <ExperimentalMenu
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
@@ -629,9 +623,7 @@ export function ModelGalleryView() {
               onSourceMoveChange={setSourceMoveEnabled}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
-              guiExperiments={guiExperiments}
-              onGuiExperimentChange={changeGuiExperiment}
-              compact={compactHeader}
+              compact
             />
             <DropdownMenu onOpenChange={(open) => { if (!open) setOtherFormatsOpen(false); }}>
               <DropdownMenuTrigger asChild>
@@ -660,7 +652,7 @@ export function ModelGalleryView() {
                   ) : (
                     <Download className="h-4 w-4" />
                   )}
-                  <span className={compactHeader ? "hidden" : undefined}>Export</span>
+                  <span className="hidden">Export</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
@@ -766,10 +758,10 @@ export function ModelGalleryView() {
               size="sm"
               onClick={() => void saveActiveRecord()}
               className="h-11 min-h-11 gap-1.5 px-2.5 text-[11px]"
-              aria-label={compactHeader ? "Save" : undefined}
+              aria-label="Save"
               title="Save"
             >
-              <Check className="h-4 w-4" /> <span className={compactHeader ? "hidden" : undefined}>Save</span>
+              <Check className="h-4 w-4" /> <span className="hidden">Save</span>
             </Button>
             <Button
               type="button"
@@ -799,13 +791,9 @@ export function ModelGalleryView() {
           data-testid="model-workspace"
           data-layout-locked={layoutLocked}
           className={cn(
-            guiExperiments.viewerFirst
-              ? "grid min-h-0 flex-1 grid-cols-1 gap-2 p-2 lg:grid-cols-[minmax(0,2fr)_minmax(300px,0.55fr)] lg:gap-3 lg:p-3"
-              : "grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(350px,0.8fr)] lg:p-5",
+            "grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(350px,0.8fr)] lg:p-5",
             layoutLocked
-              ? guiExperiments.viewerFirst
-                ? "grid-rows-[minmax(0,68fr)_minmax(0,32fr)] overflow-hidden lg:grid-rows-1"
-                : "grid-rows-[minmax(0,55fr)_minmax(0,45fr)] overflow-hidden lg:grid-rows-1"
+              ? "grid-rows-[minmax(0,55fr)_minmax(0,45fr)] overflow-hidden lg:grid-rows-1"
               : "overflow-auto lg:overflow-hidden",
           )}
         >
@@ -920,7 +908,6 @@ export function ModelGalleryView() {
                 layoutLocked && "overscroll-contain touch-pan-y",
               )}
             >
-              {guiExperiments.parametersFirst && parametersSection}
               <Suspense fallback={workspaceFallback}>
               <ProjectFilesEditor
                 key={`local:${activeRecord.id}:${activeRecord.project.files.length}:${restoreCount}`}
@@ -950,7 +937,7 @@ export function ModelGalleryView() {
                   onRestored={onVersionRestored}
                 />
               )}
-              {!guiExperiments.parametersFirst && parametersSection}
+              {parametersSection}
             </div>
             <div ref={setGradientControlsHost} id="model-gradient-panel" role="tabpanel"
               aria-labelledby="model-gradient-tab" hidden={!gradientActive}
@@ -1056,8 +1043,6 @@ export function ModelGalleryView() {
               onSourceMoveChange={setSourceMoveEnabled}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
-              guiExperiments={guiExperiments}
-              onGuiExperimentChange={changeGuiExperiment}
             />
             {!isMobileGallery && (<>
             <DropdownMenu>
@@ -1390,6 +1375,7 @@ export function ModelGalleryView() {
               />
               <span className="hidden sm:inline">Reload built-in models</span><span className="sm:hidden">Reload</span>
             </Button>
+            <GalleryDensityToggle density={galleryDensity} onChange={changeGalleryDensity} />
           </div>
         </div>
 
@@ -1449,7 +1435,7 @@ export function ModelGalleryView() {
                     Saved in this browser
                   </span>
                 </div>
-                <div className={guiExperiments.compactGallery
+                <div data-gallery-density={galleryDensity} className={compactGallery
                     ? "grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4"
                     : "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"}>
                   {filteredUploads.map((record) => (
@@ -1458,7 +1444,7 @@ export function ModelGalleryView() {
                       data-gallery-model-id={record.id}
                       className={cn(
                         "group relative flex flex-col justify-between border border-adam-neutral-700 bg-adam-background-1 transition-colors hover:border-adam-neutral-500",
-                        guiExperiments.compactGallery ? "p-2.5" : "min-h-36 p-4",
+                        compactGallery ? "p-2.5" : "min-h-36 p-4",
                       )}
                     >
                       <button
@@ -1467,7 +1453,7 @@ export function ModelGalleryView() {
                         className="absolute inset-0 z-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
                         aria-label={`Open ${record.name}`}
                       />
-                      <div className={cn("pointer-events-none relative z-[1] flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50", guiExperiments.compactGallery ? "mb-2.5" : "mb-4")}>
+                      <div className={cn("pointer-events-none relative z-[1] flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50", compactGallery ? "mb-2.5" : "mb-4")}>
                         {thumbnails[record.id]?.revision ===
                         record.updatedAt ? (
                           <img
@@ -1505,7 +1491,7 @@ export function ModelGalleryView() {
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
-                      <div className={cn("relative z-[1] flex items-center justify-between text-[10px] text-adam-neutral-400 pointer-events-none", guiExperiments.compactGallery ? "mt-2.5" : "mt-5")}>
+                      <div className={cn("relative z-[1] flex items-center justify-between text-[10px] text-adam-neutral-400 pointer-events-none", compactGallery ? "mt-2.5" : "mt-5")}>
                         <span>
                           {record.project.files.length} source{" "}
                           {record.project.files.length === 1 ? "file" : "files"}
@@ -1547,7 +1533,7 @@ export function ModelGalleryView() {
                 </div>
               </div>
               {filteredBuiltIns.length ? (
-                <div className={guiExperiments.compactGallery
+                <div data-gallery-density={galleryDensity} className={compactGallery
                     ? "grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4"
                     : "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"}>
                   {builtInGalleryCards.map((item) => {
@@ -1560,7 +1546,7 @@ export function ModelGalleryView() {
                           repositoryLabel={getModelRepositories().find((source) => source.id === item.repositoryId)?.label ?? "Built-in models"}
                           thumbnailUrl={thumbnails[previewId]?.revision === item.representative.sha ? thumbnails[previewId]?.url : undefined}
                           disabled={isOpeningModel}
-                          compact={guiExperiments.compactGallery}
+                          compact={compactGallery}
                           onOpen={openBuiltInAndRecord}
                           onOpenChainGenerator={
                             item.repositoryId === "parametric-designs" && /^links?$/i.test(item.folder)
@@ -1583,10 +1569,10 @@ export function ModelGalleryView() {
                         )}
                         className={cn(
                             "group flex flex-col justify-between border border-adam-neutral-700 bg-adam-background-1 text-left transition-colors hover:border-adam-neutral-500 hover:bg-adam-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue disabled:opacity-60",
-                            guiExperiments.compactGallery ? "p-2.5" : "min-h-64 p-4",
+                            compactGallery ? "p-2.5" : "min-h-64 p-4",
                           )}
                       >
-                        <div className={cn("flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50", guiExperiments.compactGallery ? "mb-2.5" : "mb-4")}>
+                        <div className={cn("flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50", compactGallery ? "mb-2.5" : "mb-4")}>
                           {thumbnails[
                             builtInModelRecordId(entry.path, entry.repositoryId)
                           ]?.revision === entry.sha ? (
@@ -1623,7 +1609,7 @@ export function ModelGalleryView() {
                             </div>
                           </div>
                         </div>
-                        <div className={cn("flex items-center justify-between text-[10px] text-adam-neutral-400", guiExperiments.compactGallery ? "mt-2.5" : "mt-5")}>
+                        <div className={cn("flex items-center justify-between text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
                           <span className="truncate font-mono">
                             {entry.path}
                           </span>

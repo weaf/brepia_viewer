@@ -19,7 +19,7 @@ export function BuiltInFolderCard({
   repositoryLabel: string;
   thumbnailUrl?: string;
   disabled: boolean;
-  /** Denser card for the compact gallery grid experiment. */
+  /** Denser card for the standard compact gallery grid. */
   compact?: boolean;
   onOpen: (entry: BuiltInModel) => void | Promise<void>;
   onOpenChainGenerator?: () => void;
