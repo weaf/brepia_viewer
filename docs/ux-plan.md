@@ -1,0 +1,21 @@
+# UX plan
+
+Seven UX items, worked on the `development` branch in priority order
+**1, 3, 4, 2, 6, 5, 7**. Each item lands as its own commit(s) with tests,
+and CI must be green before the next item starts. Nothing merges to `main`
+until the whole plan is reviewed.
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | Camera framing + visible Fit/Reset view. The model could open cropped, end up tiny after wireframe/measure/expanded view, or the camera could end up inside the model; there was no visible Fit/Reset and double-click did not reset. Fix predictable framing on open and on mode changes, add a visible Fit/Reset button in the viewer, regression tests for the framing logic. | In progress |
+| 3 | Gradient filament ↔ color stops. Adding a third filament changed nothing visibly because only two color stops existed. Adding a filament must create a matching color stop automatically (or ask clearly) so simple mode is reliable. | Planned |
+| 4 | Variant deletion + silent feedback. Deleting a saved variant must update the list immediately and show a toast (with undo if simple). Clamped parameter values (e.g. 999 → 36) must be explained to the user. Disabled export choices must say why (title/text in the menu). | Planned |
+| 2 | To be specified in part B of this plan. | Planned |
+| 6 | To be specified in part B of this plan. | Planned |
+| 5 | To be specified in part B of this plan. | Planned |
+| 7 | To be specified in part B of this plan. | Planned |
+
+Invariants while working through the plan:
+
+- The single 3MF export path via the Export menu stays the only 3MF path.
+- No vendor names in public files.
