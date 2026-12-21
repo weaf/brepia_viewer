@@ -361,9 +361,29 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   button('Pick direction').props.onClick();render();pickedPoints=[[41,1,1],[42,3,4]];render();render();expect(get('Direction Y').props.value).toBeCloseTo(2/Math.sqrt(14));
  });
 
+ it('adding a filament creates its color stop, and removing it removes the stop',()=>{
+  button('+ Filament').props.onClick();render();
+  expect(get('Filament 3 color')).toBeDefined();
+  expect(tree.some(n=>Array.isArray(n.props.children)&&n.props.children.join('')==='Color stops · 3')).toBe(true);
+  expect(get('Stop filament').props.value).toBe('f3');
+  expect(get('Stop position percent').props.value).toBe(50);
+  const notice=tree.find(n=>n.props['data-testid']==='gradient-filament-notice');
+  expect(String(notice?.props.children)).toContain('F3 added as a color stop at 50%');
+  // End-stop filaments explain why they cannot be removed.
+  expect(get('Remove filament 1').props.disabled).toBe(true);
+  expect(String(get('Remove filament 1').props.title)).toContain('end color stop');
+  expect(get('Remove filament 3').props.disabled).toBe(false);
+  get('Remove filament 3').props.onClick();render();
+  expect(tree.some(n=>n.props['aria-label']==='Filament 3 color')).toBe(false);
+  expect(tree.some(n=>Array.isArray(n.props.children)&&n.props.children.join('')==='Color stops · 2')).toBe(true);
+ });
  it('new part defaults reference the current shared palette after old spool IDs are explicitly removed',()=>{
   loadCatalog();button('+ Filament').props.onClick();render();button('+ Filament').props.onClick();render();
-  change('Stop filament','f3');change('Selected gradient stop','1');change('Stop filament','f4');
+  // Auto-created stops: f1@0, f4@25, f3@50, f2@100. Reassign the end
+  // stops to the new filaments so the old ones can be removed.
+  expect(tree.some(n=>Array.isArray(n.props.children)&&n.props.children.join('')==='Color stops · 4')).toBe(true);
+  change('Selected gradient stop','0');change('Stop filament','f3');
+  change('Selected gradient stop','3');change('Stop filament','f4');
   expect(get('Remove filament 1').props.disabled).toBe(false);get('Remove filament 1').props.onClick();render();
   expect(get('Remove filament 1').props.disabled).toBe(false);get('Remove filament 1').props.onClick();render();
   change('Gradient scope','part');expect(get('Stop filament').props.value).toBe('f3');change('Selected gradient stop','1');expect(get('Stop filament').props.value).toBe('f4');

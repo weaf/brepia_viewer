@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Gradient: adding a filament now creates its color stop in the gradient immediately (at the midpoint of the largest gap, with a distinct starter color) and says where it landed, instead of changing nothing visible because only the old stops existed. Removing a filament also removes its interior color stop, and filaments that cannot be removed now say why.
+
 - Fix 3D viewer camera framing: the model could open cropped, end up tiny after wireframe/measure/expanded view, or the camera could end up inside the model, with no visible way back. Framing is now deterministic and instant — the whole model is fitted with margin when a model opens, when the projection switches, and on viewport resize while the user has not framed manually; entering or leaving measure/move/expanded modes never moves the camera by itself, and a manual framing keeps the same visible height across resizes. A visible Fit/Reset button in the viewer toolbar (and double-clicking the model) re-frames and re-centers the model. Zoom and dolly limits scale with the model size so the model cannot vanish or strand the camera.
 
 ## 0.9.0 - 2026-12-21 (Mobile layout, Gradient fixes, backup history)

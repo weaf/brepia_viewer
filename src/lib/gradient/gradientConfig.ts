@@ -49,3 +49,69 @@ export function matchingGradientParts(saved:GradientSettings,catalog:PartCatalog
  const matches=saved.sourceKey===catalog.sourceKey;
  return {configs:{whole:saved.configs.whole,...(matches?Object.fromEntries(Object.entries(saved.configs).filter(([id])=>known.has(id))):{})},assigned:matches?saved.assigned.filter(id=>known.has(id)):[],unassigned:matches?Object.fromEntries(catalog.parts.flatMap(p=>p.originalColors.map(c=>mappingKey(p.id,c))).filter(k=>saved.unassigned[k]).map(k=>[k,saved.unassigned[k]])):{},selectedPart:matches&&known.has(saved.selectedPart)?saved.selectedPart:catalog.parts[0]?.id??'',scope:matches&&catalog.parts.length?saved.scope:'whole' as const};
 }
+
+/** Distinct starter colors for added filaments, so a new filament is
+ *  visible in the gradient immediately instead of blending in. */
+const filamentColorPalette = [
+  "#00c853", "#ffb300", "#aa00ff", "#00b0ff", "#ff4081",
+  "#76ff03", "#ff6d00", "#00e5ff", "#d500f9", "#ffffff",
+];
+
+export function nextFilamentColor(existingColors: readonly string[]): string {
+  const used = new Set(existingColors.map((color) => color.toLowerCase()));
+  return filamentColorPalette.find((color) => !used.has(color)) ?? "#ffffff";
+}
+
+/**
+ * Anchors with a color stop for a newly added filament, inserted at the
+ * midpoint of the largest existing gap. Without this, adding a filament
+ * changed nothing visible: the gradient only follows its color stops,
+ * which live under Advanced settings. Returns null when the filament
+ * already has a stop or the stop limit is reached.
+ */
+export function anchorsWithFilamentStop(
+  anchors: readonly FilamentStop[],
+  filamentId: string,
+): { anchors: FilamentStop[]; index: number } | null {
+  if (anchors.length >= 30 || anchors.some((stop) => stop.filamentId === filamentId)) {
+    return null;
+  }
+  let gapIndex = 0;
+  for (let i = 1; i < anchors.length - 1; i++) {
+    if (anchors[i + 1].position - anchors[i].position >
+        anchors[gapIndex + 1].position - anchors[gapIndex].position) {
+      gapIndex = i;
+    }
+  }
+  const position =
+    (anchors[gapIndex].position + anchors[gapIndex + 1].position) / 2;
+  if (!(position > anchors[gapIndex].position &&
+        position < anchors[gapIndex + 1].position)) {
+    return null;
+  }
+  return {
+    anchors: [
+      ...anchors.slice(0, gapIndex + 1),
+      { position, filamentId },
+      ...anchors.slice(gapIndex + 1),
+    ],
+    index: gapIndex + 1,
+  };
+}
+
+/**
+ * Anchors without a filament's stops, for removing the filament itself.
+ * Returns null when removal would break the gradient: the filament
+ * holds an end stop (position 0 or 1) or fewer than two stops remain.
+ */
+export function anchorsWithoutFilament(
+  anchors: readonly FilamentStop[],
+  filamentId: string,
+): FilamentStop[] | null {
+  if (anchors[0]?.filamentId === filamentId ||
+      anchors.at(-1)?.filamentId === filamentId) {
+    return null;
+  }
+  const rest = anchors.filter((stop) => stop.filamentId !== filamentId);
+  return rest.length >= 2 ? rest : null;
+}
