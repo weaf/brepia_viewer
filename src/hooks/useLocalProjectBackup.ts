@@ -12,6 +12,7 @@ import {
 import {
   clearLocalModelData,
   getAllSavedModels,
+  listProjectHistory,
   saveLocalModelCopies,
 } from "@/services/localModelLibrary";
 import { downloadFile } from "@/utils/downloadUtils";
@@ -82,7 +83,13 @@ export function useLocalProjectBackup({
         });
         return;
       }
-      const zip = await createLocalProjectBackup(records);
+      const histories = new Map(
+        await Promise.all(
+          records.map(async (record) =>
+            [record.id, await listProjectHistory(record.id)] as const),
+        ),
+      );
+      const zip = await createLocalProjectBackup(records, histories);
       downloadFile({
         content: zip,
         filename: "brepia-viewer-backup-" + new Date().toISOString().slice(0, 10) + ".zip",
@@ -90,7 +97,7 @@ export function useLocalProjectBackup({
       });
       toast({
         title: "Project backup downloaded",
-        description: records.length + " saved project(s), including their files and assets.",
+        description: records.length + " saved project(s), including their files, assets and version history.",
       });
     } catch (error) {
       toast({
@@ -108,8 +115,12 @@ export function useLocalProjectBackup({
       setIsBackupBusy(true);
       try {
         const copies = await readLocalProjectBackup(file);
+        const snapshotCount = copies.reduce(
+          (total, entry) => total + entry.history.length, 0);
         if (!window.confirm(
-          "Restore " + copies.length + " project(s) as new local copies? Existing projects will not be overwritten.",
+          "Restore " + copies.length + " project(s) as new local copies" +
+          (snapshotCount ? ", including " + snapshotCount + " saved version(s)" : "") +
+          "? Existing projects and their version history will not be overwritten.",
         )) return;
         await saveLocalModelCopies(copies);
         // Restored projects are the user's own data: ask the browser to
@@ -118,7 +129,9 @@ export function useLocalProjectBackup({
         await onRestored();
         toast({
           title: "Project backup restored",
-          description: copies.length + " new local project(s) added. Existing models were kept.",
+          description: copies.length + " new local project(s) added" +
+            (snapshotCount ? " with " + snapshotCount + " saved version(s)" : "") +
+            ". Existing models were kept.",
         });
         void refreshStorageStatus();
       } catch (error) {

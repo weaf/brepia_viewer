@@ -8,14 +8,38 @@ import {
 import { createUuid } from '@/lib/uuid';
 import type { LocalModelRecord } from '@/services/localModelLibrary';
 import { parseOpenScadPresetJson, serializeOpenScadPresetJson, type SavedVariants } from '@/lib/openScadPresets';
+import {
+  MAX_PROJECT_SNAPSHOTS,
+  parseStoredProjectSnapshot,
+  sortProjectSnapshots,
+  type ProjectSnapshot,
+} from '@/lib/projectHistory';
 
 const BACKUP_KIND = 'brepia-viewer-local-projects';
 const BACKUP_VERSION = 1;
 const MAX_MODELS = 200;
 const MAX_ARCHIVE_BYTES = 96 * 1024 * 1024;
 const MAX_UNCOMPRESSED_BYTES = 96 * 1024 * 1024;
+// Manifest + per model: up to 31 asset entries and one history entry.
 const MAX_ENTRIES = 1 + MAX_MODELS * 32;
 const MAX_MANIFEST_BYTES = 5 * 1024 * 1024;
+// One project's history is capped at 10 MiB of snapshots in local storage;
+// leave room for JSON structure around them. The total uncompressed cap
+// above still bounds the whole archive.
+const MAX_HISTORY_BYTES = 16 * 1024 * 1024;
+
+/**
+ * One project in a backup: the record plus its version-history snapshots.
+ * Restore always creates a new local copy, and the history is attached to
+ * that copy only — importing a backup never overwrites or merges into the
+ * history of an existing project, so no local version can be lost by a
+ * restore. Backups written before history support simply have no history
+ * entry and restore with an empty history.
+ */
+export type LocalProjectBackupEntry = {
+  record: LocalModelRecord;
+  history: ProjectSnapshot[];
+};
 
 type BackupModel = {
   name: string;
@@ -46,6 +70,102 @@ function assetFileName(modelIndex: number, assetIndex: number): string {
   return 'assets/' + modelIndex + '/' + assetIndex;
 }
 
+function historyFileName(modelIndex: number): string {
+  return 'history/' + modelIndex + '.json';
+}
+
+/** Strict Saved Variants validation shared by records and snapshots. */
+function validateSavedVariants(raw: SavedVariants): SavedVariants {
+  if (!raw || typeof raw !== 'object' ||
+      !raw.originalParameters || typeof raw.originalParameters !== 'object' ||
+      !raw.parameterSets || typeof raw.parameterSets !== 'object' ||
+      (raw.activeName !== null && typeof raw.activeName !== 'string')) {
+    throw new Error('Backup contains invalid Saved Variants.');
+  }
+  const validated = parseOpenScadPresetJson(
+    serializeOpenScadPresetJson({ ...raw.parameterSets, '__brepia_original__': raw.originalParameters }),
+  );
+  const originalParameters = validated['__brepia_original__'];
+  delete validated['__brepia_original__'];
+  if (raw.activeName && !Object.prototype.hasOwnProperty.call(validated, raw.activeName)) {
+    throw new Error('Backup refers to a missing active variant.');
+  }
+  return { originalParameters, parameterSets: validated, activeName: raw.activeName };
+}
+
+/**
+ * Validate snapshots about to be written to a backup. Only the newest
+ * MAX_PROJECT_SNAPSHOTS are kept, mirroring local retention, so a backup
+ * can never resurrect versions local storage had already pruned.
+ */
+function prepareHistoryForBackup(
+  record: LocalModelRecord,
+  snapshots: readonly ProjectSnapshot[],
+): ProjectSnapshot[] {
+  const seen = new Set<string>();
+  const validated = snapshots.map((snapshot) => {
+    const parsed = parseStoredProjectSnapshot(snapshot, record.id);
+    if (!parsed || seen.has(parsed.id)) {
+      throw new Error('Saved version history is invalid for project: ' + record.name);
+    }
+    seen.add(parsed.id);
+    validateOpenScadProjectSourceReferences(parsed.project);
+    validateOpenScadProjectAssetReferences(parsed.project);
+    return {
+      ...parsed,
+      savedVariants: parsed.savedVariants
+        ? validateSavedVariants(parsed.savedVariants)
+        : undefined,
+    };
+  });
+  return sortProjectSnapshots(validated).slice(0, MAX_PROJECT_SNAPSHOTS);
+}
+
+/**
+ * Validate history read from a backup and re-home it onto the imported
+ * copy: fresh snapshot ids, the copy's model id, and a recomputed byte
+ * size, so nothing in the file can collide with or inflate local history.
+ */
+function readBackupHistory(
+  raw: unknown,
+  modelId: string,
+): ProjectSnapshot[] {
+  if (!Array.isArray(raw) || raw.length > MAX_PROJECT_SNAPSHOTS) {
+    throw new Error('Backup contains invalid version history.');
+  }
+  const seen = new Set<string>();
+  const snapshots = raw.map((entry) => {
+    if (!entry || typeof entry !== 'object' ||
+        typeof (entry as { id?: unknown }).id !== 'string' ||
+        seen.has((entry as { id: string }).id)) {
+      throw new Error('Backup contains invalid version history.');
+    }
+    seen.add((entry as { id: string }).id);
+    const candidate = {
+      ...(entry as Record<string, unknown>),
+      id: createUuid(),
+      modelId,
+      byteSize: 0, // Recomputed by the parser; never trust the file.
+    };
+    const parsed = parseStoredProjectSnapshot(candidate, modelId);
+    if (!parsed) {
+      throw new Error('Backup contains invalid version history.');
+    }
+    validateOpenScadProjectSourceReferences(parsed.project);
+    validateOpenScadProjectAssetReferences(parsed.project);
+    // Saved variants are validated strictly here, unlike local storage
+    // reads which drop corrupt variants to keep the snapshot usable.
+    const rawVariants = (entry as { savedVariants?: SavedVariants }).savedVariants;
+    return {
+      ...parsed,
+      savedVariants: rawVariants !== undefined
+        ? validateSavedVariants(rawVariants)
+        : undefined,
+    };
+  });
+  return sortProjectSnapshots(snapshots);
+}
+
 function assertSize(currentBytes: number): void {
   if (currentBytes > MAX_UNCOMPRESSED_BYTES) {
     throw new Error('Project backup exceeds the safe browser memory limit.');
@@ -60,9 +180,16 @@ async function sha256(bytes: Uint8Array): Promise<string> {
   ).join('');
 }
 
-/** Serialize browser-local projects without writing or changing local storage. */
+/**
+ * Serialize browser-local projects, including each project's version
+ * history when provided, without writing or changing local storage.
+ * History lives in its own `history/<index>.json` entry per project so a
+ * long history cannot push the manifest past its size cap; projects
+ * without history get no entry, exactly like backups from older versions.
+ */
 export async function createLocalProjectBackup(
   records: readonly LocalModelRecord[],
+  histories?: ReadonlyMap<string, readonly ProjectSnapshot[]>,
 ): Promise<Blob> {
   if (records.length < 1 || records.length > MAX_MODELS) {
     throw new Error('Select between 1 and ' + MAX_MODELS + ' saved projects for backup.');
@@ -99,6 +226,19 @@ export async function createLocalProjectBackup(
       baseProject: record.baseProject ? normalizeOpenScadProject(record.baseProject) : undefined,
       savedVariants: record.savedVariants,
     });
+    const history = prepareHistoryForBackup(record, histories?.get(record.id) ?? []);
+    if (history.length) {
+      // modelId and byteSize are local-storage details; the importer
+      // re-homes snapshots onto the restored copy and recomputes sizes.
+      const serialized = history.map(({ modelId: _modelId, byteSize: _byteSize, ...snapshot }) => snapshot);
+      const historyBytes = new TextEncoder().encode(JSON.stringify(serialized));
+      if (historyBytes.byteLength > MAX_HISTORY_BYTES) {
+        throw new Error('Version history is too large to back up for project: ' + record.name);
+      }
+      files[historyFileName(modelIndex)] = historyBytes;
+      bytesTotal += historyBytes.byteLength;
+      assertSize(bytesTotal);
+    }
   }
 
   const manifest: BackupManifest = {
@@ -126,7 +266,7 @@ export async function createLocalProjectBackup(
  */
 export async function readLocalProjectBackup(
   archive: Blob,
-): Promise<LocalModelRecord[]> {
+): Promise<LocalProjectBackupEntry[]> {
   if (!(archive instanceof Blob) || archive.size < 10 || archive.size > MAX_ARCHIVE_BYTES) {
     throw new Error('Invalid or oversized Brepia backup ZIP.');
   }
@@ -141,7 +281,7 @@ export async function readLocalProjectBackup(
     let totalBytes = 0;
     for (const entry of entries) {
       if (entry.directory || byName.has(entry.filename) ||
-          !/^(manifest\.json|assets\/[0-9]+\/[0-9]+)$/.test(entry.filename)) {
+          !/^(manifest\.json|assets\/[0-9]+\/[0-9]+|history\/[0-9]+\.json)$/.test(entry.filename)) {
         throw new Error('Backup ZIP contains a duplicate or unsafe entry.');
       }
       if (!Number.isSafeInteger(entry.uncompressedSize) ||
@@ -168,7 +308,7 @@ export async function readLocalProjectBackup(
     }
 
     const expected = new Set<string>(['manifest.json']);
-    const copies: LocalModelRecord[] = [];
+    const copies: LocalProjectBackupEntry[] = [];
     for (const [modelIndex, saved] of parsed.models.entries()) {
       if (!saved || typeof saved.name !== 'string' ||
           !saved.name.trim() || saved.name.length > 200 ||
@@ -194,26 +334,10 @@ export async function readLocalProjectBackup(
         }
         assetBlobs[asset.path] = new Blob([data], { type: asset.mediaType });
       }
-      let savedVariants: SavedVariants | undefined;
-      if (saved.savedVariants !== undefined) {
-        const raw = saved.savedVariants;
-        if (!raw || typeof raw !== 'object' ||
-            !raw.originalParameters || typeof raw.originalParameters !== 'object' ||
-            !raw.parameterSets || typeof raw.parameterSets !== 'object' ||
-            (raw.activeName !== null && typeof raw.activeName !== 'string')) {
-          throw new Error('Backup contains invalid Saved Variants.');
-        }
-        const validated = parseOpenScadPresetJson(
-          serializeOpenScadPresetJson({ ...raw.parameterSets, '__brepia_original__': raw.originalParameters }),
-        );
-        const originalParameters = validated['__brepia_original__'];
-        delete validated['__brepia_original__'];
-        if (raw.activeName && !Object.prototype.hasOwnProperty.call(validated, raw.activeName)) {
-          throw new Error('Backup refers to a missing active variant.');
-        }
-        savedVariants = { originalParameters, parameterSets: validated, activeName: raw.activeName };
-      }
-      copies.push({
+      const savedVariants = saved.savedVariants !== undefined
+        ? validateSavedVariants(saved.savedVariants)
+        : undefined;
+      const record: LocalModelRecord = {
         id: 'upload:' + createUuid(),
         name: saved.name,
         origin: 'upload', // Never overwrite a built-in or existing local record.
@@ -222,7 +346,24 @@ export async function readLocalProjectBackup(
         savedVariants,
         assetBlobs,
         updatedAt: new Date().toISOString(),
-      });
+      };
+      // History is optional: backups from before history support have no
+      // history entry and restore with an empty history.
+      let history: ProjectSnapshot[] = [];
+      const historyName = historyFileName(modelIndex);
+      const historyEntry = byName.get(historyName);
+      if (historyEntry !== undefined) {
+        expected.add(historyName);
+        if (!hasEntryData(historyEntry) || historyEntry.uncompressedSize > MAX_HISTORY_BYTES) {
+          throw new Error('Backup contains invalid version history.');
+        }
+        const historyBytes = await historyEntry.getData(new Uint8ArrayWriter());
+        const rawHistory = JSON.parse(
+          new TextDecoder('utf-8', { fatal: true }).decode(historyBytes),
+        ) as unknown;
+        history = readBackupHistory(rawHistory, record.id);
+      }
+      copies.push({ record, history });
     }
     if (expected.size !== byName.size ||
         [...byName.keys()].some((name) => !expected.has(name))) {
