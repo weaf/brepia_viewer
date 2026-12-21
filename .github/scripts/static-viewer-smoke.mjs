@@ -246,7 +246,7 @@ try {
       // The size mismatch is recorded in the explicit assertion below.
     }
     const restoredDialogBounds = await sourceDialog.boundingBox();
-    findings.push({type:'source-editor-layout',device:device.name,open:openBounds,openStyle,initial:initialDialogBounds,expanded:expandedDialogBounds,restored:restoredDialogBounds});
+    findings.push({type:'source-editor-layout',device:device.name,open:openBounds,initial:initialDialogBounds,expanded:expandedDialogBounds,restored:restoredDialogBounds});
     if(!restoredDialogBounds || !initialDialogBounds ||
        Math.abs(restoredDialogBounds.height - initialDialogBounds.height) > 6) {
       violations.push(device.name+' Restore editor did not restore its size');

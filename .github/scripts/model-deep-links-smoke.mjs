@@ -134,7 +134,13 @@ try {
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         if (scenario === 'library') {
           // Curated GitHub models must load their Customizer JSON without manual Upload JSON.
+          // Desktop reveals the panel automatically; on mobile it stays
+          // closed until the Presets icon is tapped.
           const presetsPanel = page.getByTestId('saved-variants-panel');
+          if (device.name === 'mobile') {
+            if (await presetsPanel.count()) throw new Error('Presets panel should start closed on mobile.');
+            await page.getByRole('button', { name: 'Show saved variants' }).click();
+          }
           await presetsPanel.waitFor({ state: 'visible', timeout: 30000 });
           const variants = presetsPanel.getByRole('combobox', { name: 'Choose saved variant' });
           await variants.locator('option', { hasText: 'Wide' }).waitFor({ state: 'attached', timeout: 10000 });
