@@ -121,15 +121,42 @@ try {
       console.log('HIT_CANVAS_BOUNDS',JSON.stringify(pickBox));
       let directlyPicked=false;
       let selectedScreenPoint=null;
-      for(const fy of [0.4,0.5,0.6,0.3,0.7]){
-        for(const fx of [0.25,0.35,0.45,0.55,0.65,0.75]){
+      // Aim at the rendered right-hand component instead of a fixed grid:
+      // find blue model pixels in the right half of a fresh canvas shot.
+      const pickPng=await hitCanvas.screenshot({path:path.join(proof,device.name+'-before-pick.png')});
+      const modelPoint=await page.evaluate(async (pngBytes) => {
+        const bitmap=await createImageBitmap(new Blob([Uint8Array.from(pngBytes)],{type:'image/png'}));
+        const probe=document.createElement('canvas');
+        probe.width=bitmap.width;probe.height=bitmap.height;
+        const ctx=probe.getContext('2d',{willReadFrequently:true});
+        if(!ctx)return null;
+        ctx.drawImage(bitmap,0,0);
+        const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
+        let sx=0,sy=0,count=0;
+        for(let y=0;y<probe.height;y++){
+          for(let x=Math.floor(probe.width*0.55);x<probe.width;x++){
+            const o=(y*probe.width+x)*4;
+            const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
+            if(blue>80 && blue>red+30 && blue>green+15){sx+=x;sy+=y;count++;}
+          }
+        }
+        return count>=20?{x:sx/count,y:sy/count,count}:null;
+      },Array.from(pickPng));
+      console.log('PICK_MODEL_POINT',device.name,JSON.stringify(modelPoint));
+      const pickPoints=modelPoint
+        ? [{fx:modelPoint.x/pickBox.width,fy:modelPoint.y/pickBox.height}]
+        : [];
+      for(const fy of [0.55,0.65,0.45,0.75,0.35,0.5,0.6,0.7,0.4,0.3]){
+        for(const fx of [0.7,0.8,0.6,0.85,0.65,0.75,0.55,0.9,0.5,0.45]){
+          pickPoints.push({fx,fy});
+        }
+      }
+      for(const {fx,fy} of pickPoints){
           const x=pickBox.x+pickBox.width*fx,y=pickBox.y+pickBox.height*fy;
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
           await pause(150);
           if((await selector.inputValue())==='1'){directlyPicked=true;selectedScreenPoint={x,y};break;}
-        }
-        if(directlyPicked)break;
       }
       assert.ok(directlyPicked,device.name+': direct 3D raycast selection failed');
       console.log('PART_MOVE_DIRECT_RAYCAST_'+device.name.toUpperCase()+'_PASS');
