@@ -31,7 +31,7 @@ jobs:
       - name: Build canonical static Viewer
         run: STATIC_VIEWER=1 VITE_STATIC_VIEWER=1 npm run build
       - name: Verify camera zoom survives parameter recompilation
-        run: node .github/scripts/camera-zoom-smoke.mjs
+        run: bash .github/scripts/run-annotated.sh "camera-zoom smoke" -- node .github/scripts/camera-zoom-smoke.mjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:
