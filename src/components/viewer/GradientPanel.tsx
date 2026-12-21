@@ -15,6 +15,7 @@ import {filamentRecipes,type FilamentStop} from "@/lib/gradient/filamentRecipes"
 import {nozzlePresets,matchingNozzlePreset,withNozzlePreset} from '@/lib/gradient/printProfilePresets';
 import {bandWidthFactors,steppedBandSettings,type BandWidthFactor} from '@/lib/gradient/bandWidthFactor';
 import {physicalPatternIssue} from '@/lib/gradient/physicalPatternSupport';
+import {partsFormFlatXyExtrusion} from '@/lib/gradient/flatExtrusion';
 import {validRingRange,type RingRange} from '@/lib/gradient/progressiveRingBands';
 import {defaultFadeSettings} from '@/lib/gradient/fadeBandPlan';
 import {assessPrintResolution} from "@/lib/gradient/printResolution";
@@ -216,6 +217,12 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   return scope==='whole'&&selectedPatternIssue?{message:selectedPatternIssue,partId:null}:null;
  },[partRequest,scope,catalog,selectedPatternIssue]);
  const shownPatternIssue=physicalIssue??(selectedPatternIssue?{message:selectedPatternIssue,partId:null}:null);
+ // Standard/high Rings are flat-extrusion routes and only fail once the
+ // worker runs. The catalog already carries the geometry, so warn before
+ // the user runs anything, using the worker's own flat-extrusion check.
+ // Progressive Rings takes the general 3D route and needs no warning.
+ const flatXyExtrusion=useMemo(()=>catalog?partsFormFlatXyExtrusion(catalog.parts):null,[catalog]);
+ const ringsGeometryWarning=scope==='whole'&&pattern==='rings'&&!useProgressiveRings&&!selectedPatternIssue&&flatXyExtrusion===false;
  const [physical,setPhysical]=useState<{request:typeof physicalRequest;result:WorkerAssignment;blob:Blob|null;exportIssue:string|null}|null>(null);
  const currentPhysical=enabled&&!physicalIssue&&previewMode==="physical"&&physical?.request===physicalRequest?physical:null;
  useEffect(()=>{
@@ -359,6 +366,10 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>}
  </div>}
 
+ {ringsGeometryWarning&&<div data-testid="rings-geometry-warning" className="space-y-1">
+ <p role="status" className="text-amber-300">This model is not a flat XY extrusion, so standard/high Rings will fail. Progressive Rings uses the general 3D route instead.</p>
+ <button type="button" className="rounded border px-2 py-1" onClick={()=>setRingPrecision('progressive')}>Use Progressive Rings</button>
+ </div>}
  {currentPhysical&&currentPhysical.result.warnings.length>0&&<p className="text-amber-300" data-testid="physical-warning-summary">{currentPhysical.result.warnings.length} print-width adjustment{currentPhysical.result.warnings.length===1?'':'s'} · see Advanced settings.</p>}
  {currentPhysical?.exportIssue&&<p role="alert" className="text-amber-300">{currentPhysical.exportIssue}</p>}
  </div>

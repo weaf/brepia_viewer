@@ -9,9 +9,13 @@ import {
   removeUploadedModel,
   restoreProjectSnapshot,
   saveLocalModel,
+  saveLocalModelCopies,
   type LocalModelRecord,
 } from "./localModelLibrary";
-import { MAX_PROJECT_SNAPSHOTS } from "@/lib/projectHistory";
+import {
+  MAX_PROJECT_SNAPSHOTS,
+  createProjectSnapshot,
+} from "@/lib/projectHistory";
 
 /**
  * Minimal in-memory IndexedDB fake covering exactly the operations
@@ -410,5 +414,47 @@ describe("version history in local model storage", () => {
     const database = fake.databases.get("brepia-local-models")!;
     expect(database.version).toBe(1);
     expect([...database.stores.keys()].sort()).toEqual(["cache", "models"]);
+  });
+
+  it("restores backup copies with their history without touching existing history", async () => {
+    await saveLocalModel(record(10));
+    const existingBefore = await listProjectHistory("upload:test");
+    expect(existingBefore).toHaveLength(1);
+
+    const copy = record(20, "upload:restored-copy");
+    const snapshot = createProjectSnapshot({
+      id: "restored-snapshot",
+      modelId: copy.id,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      reason: "save",
+      project: project(15),
+    });
+    await saveLocalModelCopies([{ record: copy, history: [snapshot] }]);
+
+    const restoredHistory = await listProjectHistory("upload:restored-copy");
+    expect(restoredHistory).toHaveLength(1);
+    expect(restoredHistory[0].parameters).toEqual({ width: "15" });
+    // The pre-existing project's history is exactly as before the restore.
+    expect(await listProjectHistory("upload:test")).toEqual(existingBefore);
+    // Restored history is restorable onto the copy.
+    const restored = await restoreProjectSnapshot(
+      "upload:restored-copy",
+      "restored-snapshot",
+    );
+    expect(restored.project.files[0].content).toContain("width = 15");
+
+    // Re-importing the same copy identity aborts instead of overwriting,
+    // and history addressed to another model is refused outright.
+    await expect(
+      saveLocalModelCopies([{ record: copy, history: [snapshot] }]),
+    ).rejects.toThrow();
+    await expect(
+      saveLocalModelCopies([{
+        record: record(30, "upload:another-copy"),
+        history: [{ ...snapshot, modelId: "upload:test" }],
+      }]),
+    ).rejects.toThrow(/new upload identities/);
+    expect(await getStoredModel("upload:another-copy")).toBeUndefined();
+    expect(await listProjectHistory("upload:test")).toEqual(existingBefore);
   });
 });

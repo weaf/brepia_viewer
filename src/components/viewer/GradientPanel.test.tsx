@@ -67,6 +67,35 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   change('Gradient preview','ideal');prepareExport();expect(latestExport().messages.at(-1)?.options).toMatchObject({preciseRings:true});
   change('Ring precision','standard');change('Gradient preview','physical');vi.advanceTimersByTime(125);expect(latestExport().messages.at(-1)?.options).not.toHaveProperty('preciseRings');
  });
+ it('warns before standard/high Rings run on non-flat geometry and hides it otherwise',()=>{
+  const boxMesh=(height:number)=>{
+   const c:[number,number,number][]=[[-8,-8,0],[8,-8,0],[8,8,0],[-8,8,0],[-8,-8,height],[8,-8,height],[8,8,height],[-8,8,height]];
+   const f=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[2,3,7],[2,7,6],[0,4,7],[0,7,3],[1,2,6],[1,6,5]];
+   return {vertices:c,faces:f.map(t=>({vertices:t,color:null}))};
+  };
+  const loadMeshCatalog=(height:number)=>{
+   const catalog={sourceKey:'source-mesh',parts:[{id:'source-mesh:0',index:0,lo:[-8,-8,0],hi:[8,8,height],closed:true,issue:null,originalColors:['uncolored'],mesh:boxMesh(height)}]};
+   workers.filter(w=>w.messages.some(m=>m.catalogOnly)).at(-1)!.onmessage!({data:{catalog}});render();
+  };
+  const warning=()=>tree.some(n=>n.props['data-testid']==='rings-geometry-warning');
+  loadMeshCatalog(30); // Tall box: not a flat XY extrusion.
+  expect(warning()).toBe(false); // Dither default needs no warning.
+  change('Gradient type','radial');change('Physical pattern','rings');
+  expect(get('Ring precision').props.value).toBe('standard');
+  expect(warning()).toBe(true);
+  change('Ring precision','high');expect(warning()).toBe(true);
+  button('Use Progressive Rings').props.onClick();render();
+  expect(get('Ring precision').props.value).toBe('progressive');
+  expect(warning()).toBe(false);
+  change('Ring precision','standard');expect(warning()).toBe(true);
+  change('Physical pattern','dither');expect(warning()).toBe(false);
+  // A flat plate takes standard Rings without a warning.
+  source=new Blob(['flat source']);render();render();
+  loadMeshCatalog(2);
+  change('Gradient type','radial');change('Physical pattern','rings');
+  expect(get('Ring precision').props.value).toBe('standard');
+  expect(warning()).toBe(false);
+ });
  it('selects progressive Rings atomically, wires range, and keeps legacy routes available',()=>{
   open();change('Gradient type','circular');change('Center offset Z','2');
   const before=workers.flatMap(w=>w.messages).filter(m=>m.options).length;

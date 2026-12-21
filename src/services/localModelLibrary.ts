@@ -32,6 +32,7 @@ import {
   type ProjectSnapshotReason,
 } from "@/lib/projectHistory";
 import type { ScadFolderAssetInput } from "@/lib/scadImport";
+import type { LocalProjectBackupEntry } from "@/lib/localProjectBackup";
 import {
   getModelRepositories,
   getModelRepository,
@@ -452,13 +453,20 @@ export async function saveLocalModel(record: LocalModelRecord): Promise<void> {
   }
 }
 
-/** Add all restored projects atomically, never replace an existing ID. */
+/**
+ * Add all restored projects and their version histories atomically, never
+ * replace an existing ID. History is written only under the imported
+ * copy's new identity, so existing projects and their histories are never
+ * overwritten or merged into by a restore; a duplicate key anywhere
+ * aborts the whole batch, history included.
+ */
 export async function saveLocalModelCopies(
-  records: readonly LocalModelRecord[],
+  entries: readonly LocalProjectBackupEntry[],
 ): Promise<void> {
-  if (!records.length) return;
-  if (records.some((record) =>
-    record.origin !== "upload" || !record.id.startsWith("upload:"))) {
+  if (!entries.length) return;
+  if (entries.some(({ record, history }) =>
+    record.origin !== "upload" || !record.id.startsWith("upload:") ||
+    history.some((snapshot) => snapshot.modelId !== record.id))) {
     throw new Error("Restored projects must use new upload identities.");
   }
   const database = await openDatabase();
@@ -472,10 +480,18 @@ export async function saveLocalModelCopies(
     };
     let transaction: IDBTransaction;
     try {
-      transaction = database.transaction(MODEL_STORE, "readwrite");
+      transaction = database.transaction([MODEL_STORE, CACHE_STORE], "readwrite");
       const store = transaction.objectStore(MODEL_STORE);
-      for (const record of records) {
+      const cache = transaction.objectStore(CACHE_STORE);
+      for (const { record, history } of entries) {
         store.add(record); // add, never put: duplicate key aborts entire batch.
+        for (const snapshot of history) {
+          const entry: StoredHistoryEntry = {
+            ...snapshot,
+            key: historyKey(record.id, snapshot.id),
+          };
+          cache.add(entry);
+        }
       }
     } catch (error) {
       database.close();
