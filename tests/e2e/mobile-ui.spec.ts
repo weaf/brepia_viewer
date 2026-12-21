@@ -46,6 +46,15 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
     });
   await expect(page.getByTestId("model-workspace")).toBeVisible();
 
+  // The compact, icon-only editor header is the standard: one short row.
+  const header = page.getByTestId("model-editor-header");
+  await expect(header).toBeVisible();
+  const headerBox = await header.boundingBox();
+  expect(headerBox).not.toBeNull();
+  expect(headerBox!.height).toBeLessThan(70);
+  await expect(page.getByRole("button", { name: "Export model" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+
   const infoTab = page.getByRole("tab", { name: /Model info/ });
   await expect(infoTab).toBeVisible({ timeout: 60_000 });
   // Icon-only tab next to Gradient; sections are not visible before selecting it.
@@ -63,4 +72,50 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
 
   await page.getByRole("tab", { name: "Source and parameters" }).click();
   await expect(page.getByTestId("print-readiness")).toBeHidden();
+});
+
+test("gallery density defaults to compact, toggles by icon and persists", async ({ page }) => {
+  // Stored choices from the removed GUI experiments must not break or
+  // override the new standard layout.
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "brepia-gui-experiments",
+      JSON.stringify({
+        parametersFirst: true,
+        viewerFirst: true,
+        compactGallery: false,
+        compactHeader: true,
+      }),
+    );
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+
+  const toLarger = page.getByRole("button", { name: "Switch to larger gallery cards" });
+  await expect(toLarger).toBeVisible();
+  await expect(toLarger).toHaveAttribute("aria-pressed", "true");
+  // Legacy experiment choices were cleaned up on load.
+  await expect
+    .poll(() => page.evaluate(() => window.localStorage.getItem("brepia-gui-experiments")))
+    .toBeNull();
+
+  await toLarger.click();
+  const toCompact = page.getByRole("button", { name: "Switch to compact gallery grid" });
+  await expect(toCompact).toBeVisible();
+  await expect(toCompact).toHaveAttribute("aria-pressed", "false");
+  await expect
+    .poll(() => page.evaluate(() => window.localStorage.getItem("brepia-gallery-density")))
+    .toBe("comfortable");
+
+  // The choice survives a reload on this device.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Switch to compact gallery grid" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Switch to compact gallery grid" }).click();
+  await expect(
+    page.getByRole("button", { name: "Switch to larger gallery cards" }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
