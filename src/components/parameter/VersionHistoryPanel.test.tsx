@@ -25,51 +25,99 @@ function snapshot(width: number, createdAt: string): ProjectSnapshot {
   });
 }
 
+const noop = () => {};
+
+function renderList(
+  overrides: Partial<Parameters<typeof VersionHistoryList>[0]> = {},
+) {
+  const older = snapshot(10, "2026-01-01T10:00:00.000Z");
+  const current = snapshot(20, "2026-01-02T10:00:00.000Z");
+  const html = renderToString(
+    <VersionHistoryList
+      snapshots={[current, older]}
+      currentSnapshotId={current.id}
+      currentParameters={{ width: "20" }}
+      previewSnapshotId={null}
+      restoringId={null}
+      deletingId={null}
+      onPreview={noop}
+      onCancelPreview={noop}
+      onRestore={noop}
+      onDelete={noop}
+      {...overrides}
+    />,
+  );
+  return { html, older, current };
+}
+
 describe("VersionHistoryList", () => {
   it("explains the empty state", () => {
     const html = renderToString(
       <VersionHistoryList
         snapshots={[]}
         currentSnapshotId={null}
+        currentParameters={{}}
+        previewSnapshotId={null}
         restoringId={null}
-        onRestore={() => {}}
+        deletingId={null}
+        onPreview={noop}
+        onCancelPreview={noop}
+        onRestore={noop}
+        onDelete={noop}
       />,
     );
     expect(html).toContain("No versions yet");
     expect(html).toContain("saved automatically");
   });
 
-  it("marks the current version and labels restore buttons with the time", () => {
-    const older = snapshot(10, "2026-01-01T10:00:00.000Z");
-    const current = snapshot(20, "2026-01-02T10:00:00.000Z");
-    const html = renderToString(
-      <VersionHistoryList
-        snapshots={[current, older]}
-        currentSnapshotId={current.id}
-        restoringId={null}
-        onRestore={() => {}}
-      />,
-    );
+  it("marks the current version and offers preview and delete per entry", () => {
+    const { html } = renderList();
     expect(html).toContain("Current");
     expect(html).toContain("width = 20");
     expect(html).toContain("width = 10");
     expect(html).toContain('dateTime="2026-01-01T10:00:00.000Z"');
-    // The current version cannot be restored onto itself; the older can.
-    expect(html).toMatch(/disabled="" aria-label="Version from [^"]* is the current version"/);
-    expect(html).toContain('aria-label="Restore version from');
+    // Every entry can be previewed (tap target + icon button) and deleted.
+    expect(html.match(/aria-label="Preview version from/g)).toHaveLength(4);
+    expect(html.match(/aria-label="Delete version from/g)).toHaveLength(2);
+    // No restore is offered before a preview is opened.
+    expect(html).not.toContain("Restore this version");
+    expect(html).not.toContain('data-testid="version-history-preview"');
   });
 
-  it("disables restore buttons while a restore is running", () => {
+  it("previews parameter values against the current ones before restore", () => {
     const older = snapshot(10, "2026-01-01T10:00:00.000Z");
-    const html = renderToString(
-      <VersionHistoryList
-        snapshots={[older]}
-        currentSnapshotId={null}
-        restoringId={older.id}
-        onRestore={() => {}}
-      />,
+    const { html } = renderList({ previewSnapshotId: older.id });
+    expect(html).toContain('data-testid="version-history-preview"');
+    expect(html).toContain("Preview only");
+    expect(html).toContain("current parameters are unchanged");
+    // The previewed value and the current value are both visible.
+    expect(html).toContain("= 10");
+    expect(html).toContain("(now 20)");
+    // Restore confirms from the preview; Cancel leaves without restoring.
+    expect(html).toContain("Restore this version");
+    expect(html).toContain('aria-label="Restore version from');
+    expect(html).toContain('aria-label="Cancel preview"');
+    expect(html).toContain(">Cancel</button>");
+  });
+
+  it("does not offer restoring the current version onto itself", () => {
+    const current = snapshot(20, "2026-01-02T10:00:00.000Z");
+    const { html } = renderList({ previewSnapshotId: current.id });
+    expect(html).toContain("Current version");
+    expect(html).toMatch(
+      /disabled="" aria-label="Version from [^"]* is the current version"/,
     );
+    expect(html).toContain('aria-label="Cancel preview"');
+  });
+
+  it("disables entry actions while a restore is running", () => {
+    const older = snapshot(10, "2026-01-01T10:00:00.000Z");
+    const { html } = renderList({
+      previewSnapshotId: older.id,
+      restoringId: older.id,
+    });
     expect(html).toContain("Restoring…");
     expect(html).toContain("disabled");
+    expect(html).toMatch(/disabled="" aria-label="Delete version from/);
   });
 });
