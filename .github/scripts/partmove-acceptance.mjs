@@ -113,14 +113,20 @@ try {
         await page.getByRole('button',{name:'Reset Selected Part'}).click();
         await pause(200);
       }
-      console.log('HIT_CANVAS_BOUNDS',JSON.stringify(hitBox));
+      // The full-page screenshot above can scroll the page, so recompute
+      // the canvas bounds in viewport coordinates before tapping.
+      await hitCanvas.scrollIntoViewIfNeeded();
+      const pickBox=await hitCanvas.boundingBox();
+      assert.ok(pickBox,'No 3D canvas for direct component picking after scroll');
+      console.log('HIT_CANVAS_BOUNDS',JSON.stringify(pickBox));
       let directlyPicked=false;
       let selectedScreenPoint=null;
       for(const fy of [0.4,0.5,0.6,0.3,0.7]){
         for(const fx of [0.25,0.35,0.45,0.55,0.65,0.75]){
-          const x=hitBox.x+hitBox.width*fx,y=hitBox.y+hitBox.height*fy;
+          const x=pickBox.x+pickBox.width*fx,y=pickBox.y+pickBox.height*fy;
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
+          await pause(150);
           if((await selector.inputValue())==='1'){directlyPicked=true;selectedScreenPoint={x,y};break;}
         }
         if(directlyPicked)break;
@@ -203,6 +209,7 @@ try {
           const y=repickBounds.y+repickBounds.height*fy;
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
+          await pause(150);
           if((await selector.inputValue())==='1'){repicked=true;break;}
         }
         if(repicked)break;
