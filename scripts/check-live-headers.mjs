@@ -1,6 +1,6 @@
 // Report (or with --strict, enforce) security headers on the live site.
 // GitHub Pages cannot set response headers; the app ships a CSP meta tag,
-// and the remaining headers must be added at the CDN (Cloudflare).
+// and the remaining headers must be added at the hosting provider.
 // See docs/security-headers.md.
 const url = process.argv.find((arg) => arg.startsWith("https://")) ??
   "https://viewer.notydesign.se/";
@@ -44,7 +44,7 @@ for (const check of checks) {
 }
 if (failed) {
   console.log(
-    "\nMissing headers must be added at the CDN; see docs/security-headers.md.",
+    "\nMissing headers must be added at the hosting provider; see docs/security-headers.md.",
   );
   if (strict) process.exit(1);
 }
