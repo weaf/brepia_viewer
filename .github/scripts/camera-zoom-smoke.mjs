@@ -50,6 +50,13 @@ try {
     );
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
+    // On mobile the parts inspector lives in the info tab; open it to
+    // check the compiled model, then return to Source and parameters.
+    const waitForInspector = async () => {
+      if (device.mobile) await page.getByTestId("model-info-tab").click();
+      await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 90000 });
+      if (device.mobile) await page.getByRole("tab", { name: "Source and parameters" }).click();
+    };
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     try {
@@ -67,7 +74,7 @@ try {
       });
       await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
       const preview = page.getByRole("region", { name: "3D model preview" });
-      await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 90000 });
+      await waitForInspector();
       const autoFit = preview.locator("[data-camera-auto-fit]");
       await autoFit.waitFor({ state: "visible" });
       assert.equal(await autoFit.getAttribute("data-camera-auto-fit"), "true", "New model must initially fit");
@@ -94,7 +101,7 @@ try {
       );
       // Allow the standalone WASM compiler to produce an updated mesh.
       await page.waitForTimeout(2500);
-      await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 90000 });
+      await waitForInspector();
       await page.getByRole("button", { name: "Cancel preview" }).waitFor({ state: "hidden", timeout: 90000 });
       assert.equal(await autoFit.getAttribute("data-camera-auto-fit"), "false",
         "Recompiling a parameter must not re-enable Stage auto-fitting");
