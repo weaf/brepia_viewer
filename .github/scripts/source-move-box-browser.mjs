@@ -98,9 +98,11 @@ try {
       name: "source-move-real-box.scad", mimeType: "text/plain",
       buffer: Buffer.from(source),
     });
+    if (!desktop) await page.getByTestId("model-info-tab").click();
     await page.getByTestId("off-component-inspector").waitFor({
       state: "visible", timeout: 240000,
     });
+    if (!desktop) await page.getByRole("tab", { name: "Source and parameters" }).click();
     await page.getByRole("button", { name: "Cancel preview" }).waitFor({
       state: "hidden", timeout: 240000,
     });
@@ -258,7 +260,9 @@ try {
     await page.screenshot({ path: path.join(evidence, "persisted-after-reload.jpg"), type: "jpeg", quality: 70 });
 
     // A real exported SCAD, not just IndexedDB, must retain the code change.
+    if (!desktop) await page.getByTestId("model-info-tab").click();
     await page.getByTestId("off-component-inspector").waitFor({state:"visible",timeout:240000});
+    if (!desktop) await page.getByRole("tab",{name:"Source and parameters"}).click();
     await page.getByRole("button",{name:"Cancel preview"}).waitFor({state:"hidden",timeout:240000});
     const exportButton=page.getByRole("button",{name:"Export model"});
     await exportButton.waitFor({state:"visible"});
