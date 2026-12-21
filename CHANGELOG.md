@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix 3D viewer camera framing: the model could open cropped, end up tiny after wireframe/measure/expanded view, or the camera could end up inside the model, with no visible way back. Framing is now deterministic and instant — the whole model is fitted with margin when a model opens, when the projection switches, and on viewport resize while the user has not framed manually; entering or leaving measure/move/expanded modes never moves the camera by itself, and a manual framing keeps the same visible height across resizes. A visible Fit/Reset button in the viewer toolbar (and double-clicking the model) re-frames and re-centers the model. Zoom and dolly limits scale with the model size so the model cannot vanish or strand the camera.
+
 ## 0.9.0 - 2026-12-21 (Mobile layout, Gradient fixes, backup history)
 
 - Project backup ZIP files now include each project's version history (the latest 20 snapshots, as kept locally), and restoring a backup brings the history back with the imported copy. Restore stays non-destructive: projects are added as new local copies with their history attached to the copy, and existing projects and their history are never overwritten. Backups made before this change, without history, still restore as before.

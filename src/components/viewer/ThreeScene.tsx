@@ -9,7 +9,7 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Lock, Moon, Move3D, Ruler, Sun, Undo2, Unlock, X } from "lucide-react";
+import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Frame, Lock, Moon, Move3D, Ruler, Sun, Undo2, Unlock, X } from "lucide-react";
 import { OrthographicPerspectiveToggle } from "@/components/viewer/OrthographicPerspectiveToggle";
 import { ViewGizmo } from "@/components/viewer/ViewGizmo";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import type { FeatureEdge } from "@/lib/featureEdgeTopology";
 import { resolveViewerBackgroundLightness } from "@/lib/viewerBackground";
 import { scadToViewerOffset, type VisualMoveOffset } from "@/lib/visualMoveAxes";
 import { sourceGroupBounds } from "@/lib/gradient/sourceGroupBounds";
+import { modelRadius } from "@/lib/cameraFraming";
 
 const DEFAULT_VIEWER_BACKGROUND_COLOR = "#3B3B3B";
 const VIEWER_BACKGROUND_STORAGE_KEY = "brepia.viewer.backgroundLightness";
@@ -41,10 +42,13 @@ interface ThreeSceneProps {
   gradientPickPoints?: ModelPoint[] | null;
   onGradientCancel?: () => void;
   onPartMoveChange?: (value: { partIndex: number; offset: VisualMoveOffset } | null) => void;
+  /** Identity of the opened model; changing it starts a fresh camera session. */
+  modelKey?: string;
 }
 
 // Outside Stage: feedback must never contribute to model bounds or camera fit.
 import {
+  CameraFramingController,
   GradientPickOverlay,
   MobileMeasurementHandles,
   ViewerControls,
@@ -67,6 +71,7 @@ export function ThreeScene({
   onGradientPick,
   gradientPickPoints = null,
   onGradientCancel,
+  modelKey,
 }: ThreeSceneProps) {
   const [isOrthographic, setIsOrthographic] = useState(true);
   const [uprightLocked, setUprightLocked] = useState(true);
@@ -75,11 +80,23 @@ export function ThreeScene({
   const [visualMoveMode, setVisualMoveMode] = useState<'whole' | 'part'>('whole');
   const [selectedPart, setSelectedPart] = useState<number | null>(null);
   const [partOffsets, setPartOffsets] = useState<Record<number, VisualMoveOffset>>({});
-  // Stage may fit a newly opened model, but never override a user's
-  // zoom/orientation when a parameter triggers another OpenSCAD render.
+  // Camera framing is owned by CameraFramingController. A newly opened
+  // model is fitted; once the user frames manually, parameter renders
+  // and mode toggles (measure/move/expanded) never override that
+  // framing. The Fit/Reset button (or double-click) re-arms auto-fit.
   const [cameraManuallyAdjusted, setCameraManuallyAdjusted] = useState(false);
   const preserveCamera = useCallback(() => setCameraManuallyAdjusted(true), []);
-  const shouldAutoFitCamera = !measuring && !visualMoving && !cameraManuallyAdjusted;
+  const [fitRequest, setFitRequest] = useState(0);
+  const resetView = useCallback(() => {
+    setCameraManuallyAdjusted(false);
+    setFitRequest((request) => request + 1);
+  }, []);
+  const previousModelKey = useRef(modelKey);
+  useEffect(() => {
+    if (previousModelKey.current === modelKey) return;
+    previousModelKey.current = modelKey;
+    resetView();
+  }, [modelKey, resetView]);
   const [visualMoveAxis, setVisualMoveAxis] = useState<0 | 1 | 2>(0);
   // UI and saved preview delta use OpenSCAD XYZ (Z-up), not Three.js XYZ (Y-up).
   const [visualMoveDelta, setVisualMoveDelta] = useState<VisualMoveOffset>([0, 0, 0]);
@@ -174,6 +191,26 @@ export function ThreeScene({
     return box.getCenter(new THREE.Vector3()).negate();
   }, [geometry]);
 
+
+  // Bounding-sphere radius of the model itself (never overlays or move
+  // handles), used for deterministic camera framing. The model is
+  // rendered centered on the origin, so no center is needed.
+  const framingRadius = useMemo(() => {
+    const box = coloredGroup
+      ? sourceGroupBounds(coloredGroup)
+      : geometry
+        ? new THREE.Box3().setFromBufferAttribute(
+            geometry.getAttribute("position") as THREE.BufferAttribute,
+          )
+        : null;
+    if (!box || box.isEmpty()) return null;
+    const size = box.getSize(new THREE.Vector3());
+    return modelRadius({ x: size.x, y: size.y, z: size.z });
+  }, [geometry, coloredGroup]);
+  const defaultCameraDirection = useMemo<readonly [number, number, number]>(
+    () => (initialIsMobile ? [-100, 150, 100] : [-100, 100, 100]),
+    [initialIsMobile],
+  );
 
   const resolveMeasurementPoint = useCallback(
     (event: ModelSurfacePointer) => {
@@ -437,8 +474,13 @@ export function ThreeScene({
       <div
         ref={sceneHostRef}
         className="relative min-h-0 flex-1"
-        data-camera-auto-fit={shouldAutoFitCamera ? "true" : "false"}
+        data-camera-auto-fit={!cameraManuallyAdjusted ? "true" : "false"}
         onWheelCapture={preserveCamera}
+        onDoubleClick={(event) => {
+          if (measuring || visualMoving || onGradientPick) return;
+          if ((event.target as HTMLElement).closest("button, select, input, a")) return;
+          resetView();
+        }}
       >
       {gradientPickPoints!==null&&<div role="status" aria-live="polite" data-testid="gradient-model-pick-status" className="pointer-events-none absolute left-3 top-16 z-30 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md border border-adam-blue/50 bg-adam-neutral-900/95 px-3 py-2 text-xs text-adam-text-primary">
         <span>{gradientPickPoints.length===2 ? 'Direction selected · 2/2' : `Pick direction · ${gradientPickPoints.length}/2 · ${gradientPickPoints.length ? 'Pick second point' : 'Pick first point'}`}</span>
@@ -474,18 +516,20 @@ export function ThreeScene({
               fov={45}
               near={0.1}
               far={1000}
-              zoom={0.4}
             />
           )}
-          {/* Keep Stage's initial model fit. After manual camera movement, do
-              not refit on geometry changes (Customizer, sliders or presets). */}
+          {/* Stage only provides lighting/shadow here. Its implicit
+              animated camera fitting is disabled: it re-ran on resize
+              and mode toggles with an exact-fit margin and could leave
+              the model cropped, tiny, or the camera inside it.
+              CameraFramingController owns framing instead. */}
           {visualMoving && visualEditAllowed && visualMoveMode === 'part' && partModelElement && (
             <VisualPartPointerPicker
               parts={partObjects} selected={selectedPart} enabled
               onSelect={setSelectedPart}
             />
           )}
-          <Stage environment={null} intensity={0.6} position={[0, 0, 0]} adjustCamera={shouldAutoFitCamera}>
+          <Stage environment={null} intensity={0.6} position={[0, 0, 0]} adjustCamera={false}>
             <Environment files={`${import.meta.env.BASE_URL}city.hdr`} />
             <ambientLight intensity={0.8} />
             <directionalLight position={[5, 5, 5]} intensity={1.2} castShadow />
@@ -589,7 +633,15 @@ export function ThreeScene({
           followCamera={false}
           infiniteGrid={true}
         /> */}
-          <ViewerControls uprightLocked={uprightLocked} enabled={!onGradientPick && !draggingMeasurement && !draggingVisualMove && !pinchingVisualMove} onUserCameraMove={preserveCamera} />
+          <ViewerControls uprightLocked={uprightLocked} enabled={!onGradientPick && !draggingMeasurement && !draggingVisualMove && !pinchingVisualMove} onUserCameraMove={preserveCamera} radius={framingRadius ?? 1} />
+          {framingRadius !== null && (
+            <CameraFramingController
+              radius={framingRadius}
+              autoFit={!cameraManuallyAdjusted}
+              fitRequest={fitRequest}
+              defaultDirection={defaultCameraDirection}
+            />
+          )}
           {showViewGizmo && (
             <ViewGizmo
               onViewChange={preserveCamera}
@@ -723,6 +775,19 @@ export function ThreeScene({
         )}
       >
         <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm"
+            aria-label="Fit model to view"
+            title="Fit / reset view (double-click the model)"
+            data-testid="viewer-fit-toolbar-button"
+            disabled={framingRadius === null}
+            onClick={resetView}
+          >
+            <Frame className="h-4 w-4" />
+          </Button>
           {visualEditAllowed && (
             <Button type="button" size="icon"
               variant={visualMoving ? "secondary" : "ghost"}

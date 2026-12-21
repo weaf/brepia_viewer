@@ -639,6 +639,7 @@ export function LocalOpenScadPreview({
             onGradientCancel={()=>setGradientPickPoints(null)}
             onGradientPick={gradientActive && gradientPickPoints!==null && gradientPickPoints.length<2 ? pickGradientPoint : undefined}
             onPartMoveChange={reportPartMove}
+            modelKey={modelId}
             color="#00A6FF"
             isMobile={isMobile}
           />

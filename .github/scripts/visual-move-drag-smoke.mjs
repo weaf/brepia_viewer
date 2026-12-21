@@ -255,7 +255,7 @@ try {
     }
     assert.equal(await desktopPage.locator("[data-camera-auto-fit]").first()
       .getAttribute("data-camera-auto-fit"), "false",
-      "Mouse dragging must not activate Stage camera refitting");
+      "Mouse dragging must not activate camera refitting");
     await desktopMoveToggle.click();
     assert.equal(await desktopMoveToggle.getAttribute("aria-pressed"), "false",
       "Move must be deactivatable after dragging");
