@@ -119,3 +119,101 @@ test("gallery density defaults to compact, toggles by icon and persists", async 
     page.getByRole("button", { name: "Switch to larger gallery cards" }),
   ).toHaveAttribute("aria-pressed", "true");
 });
+
+test("mobile editor presets, history preview, project row and recent menu", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Radix menu tap and isMobile emulation are covered in Chromium");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  // No recents yet: the clock icon is hidden and no chip row takes space.
+  await expect(page.getByRole("button", { name: "Recently opened models" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Recently opened" })).toHaveCount(0);
+
+  await page
+    .locator('input[type="file"][accept=".scad,.scad.txt"]')
+    .setInputFiles({
+      name: "cube.scad",
+      mimeType: "text/plain",
+      buffer: Buffer.from(cubeScad),
+    });
+  await expect(page.getByTestId("model-workspace")).toBeVisible();
+
+  // 5.3: one compact project row, file name only, edit icon.
+  await expect(page.getByTestId("project-file-row")).toHaveCount(1);
+  await expect(page.getByTestId("project-file-row")).toContainText("cube.scad");
+  await expect(page.getByRole("button", { name: "Edit cube.scad" })).toBeVisible();
+
+  // 5.1 + 5.1.1: presets closed by default; Presets/History/Scroll are
+  // 44px icons on the same row as the tabs.
+  await expect(page.getByTestId("saved-variants-panel")).toHaveCount(0);
+  const presetsButton = page.getByRole("button", { name: "Show saved variants" });
+  const historyButton = page.getByRole("button", { name: "Show version history" });
+  const scrollButton = page.getByRole("button", { name: /viewer and parameters layout/ });
+  for (const button of [presetsButton, historyButton, scrollButton]) {
+    await expect(button).toBeVisible();
+    const box = await button.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await expect(button.locator("span")).toBeHidden();
+  }
+  const presetsBox = await presetsButton.boundingBox();
+  const historyBox = await historyButton.boundingBox();
+  const scrollBox = await scrollButton.boundingBox();
+  expect(Math.abs(presetsBox!.y - historyBox!.y)).toBeLessThan(2);
+  expect(Math.abs(presetsBox!.y - scrollBox!.y)).toBeLessThan(2);
+
+  // Opening presets shows all actions as one icon row.
+  await presetsButton.click();
+  await expect(page.getByTestId("saved-variants-panel")).toBeVisible();
+  const actions = page.getByTestId("saved-variants-actions");
+  for (const name of [
+    "Update selected variant",
+    "Rename selected variant",
+    "Delete selected variant",
+    "Save new variant",
+    "Import preset JSON",
+    "Export preset JSON",
+  ]) {
+    const action = actions.getByRole("button", { name });
+    await expect(action).toBeVisible();
+    const box = await action.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.getByRole("button", { name: "Hide saved variants" }).click();
+  await expect(page.getByTestId("saved-variants-panel")).toHaveCount(0);
+
+  // 5.2: history entry previews parameters first; cancel keeps current
+  // values; the trash icon deletes the entry after confirmation.
+  await historyButton.click();
+  await expect(page.getByTestId("version-history-panel")).toBeVisible();
+  await page.getByRole("button", { name: /Preview version from/ }).last().click();
+  const preview = page.getByTestId("version-history-preview");
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("width");
+  await expect(preview).toContainText("= 10");
+  await preview.getByRole("button", { name: "Cancel preview" }).click();
+  await expect(page.getByTestId("version-history-preview")).toHaveCount(0);
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: /Delete version from/ }).first().click();
+  await expect(page.getByTestId("version-history-panel")).toContainText("No versions yet");
+
+  // 5.4: back in the gallery, recents live behind the clock icon by More;
+  // searching hides the icon again.
+  await page.getByRole("button", { name: "Back to model gallery" }).click();
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recently opened" })).toHaveCount(0);
+  const recentButton = page.getByRole("button", { name: "Recently opened models" });
+  await expect(recentButton).toBeVisible();
+  await page.getByLabel("Search models").fill("no-such-model");
+  await expect(page.getByRole("button", { name: "Recently opened models" })).toHaveCount(0);
+  await page.getByLabel("Search models").fill("");
+  await expect(recentButton).toBeVisible();
+  await recentButton.click();
+  await expect(page.getByRole("menuitem", { name: "Open recent model cube" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Open recent model cube" }).click();
+  await expect(page.getByTestId("model-workspace")).toBeVisible();
+  // Reopening also starts with presets closed on mobile.
+  await expect(page.getByTestId("saved-variants-panel")).toHaveCount(0);
+});
