@@ -111,7 +111,7 @@ try {
       mimeType:'text/plain',
       buffer:Buffer.from("/* [Dimensions] */\nwidth = 10; // [5:1:30]\nheight = 10; // [5:1:30]\nextra_01 = 1; // [0:1:100]\nextra_02 = 2; // [0:1:100]\nextra_03 = 3; // [0:1:100]\nextra_04 = 4; // [0:1:100]\nextra_05 = 5; // [0:1:100]\nextra_06 = 6; // [0:1:100]\nextra_07 = 7; // [0:1:100]\nextra_08 = 8; // [0:1:100]\nextra_09 = 9; // [0:1:100]\nextra_10 = 10; // [0:1:100]\nextra_11 = 11; // [0:1:100]\nextra_12 = 12; // [0:1:100]\nextra_13 = 13; // [0:1:100]\nextra_14 = 14; // [0:1:100]\nextra_15 = 15; // [0:1:100]\nextra_16 = 16; // [0:1:100]\nextra_17 = 17; // [0:1:100]\nextra_18 = 18; // [0:1:100]\ncube([width,width,height], center=true);\n"),
     });
-    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({timeout:40000});
+    await page.getByRole('tab', { name: 'Customize' }).waitFor({timeout:40000});
     if (device.name==='mobile') {
       // The GitHub link lives in the editor More menu on mobile, next to
       // the danger zone; it is not a packed header icon any more.
@@ -126,7 +126,7 @@ try {
     }
     // Standard Gradient tab must be discoverable without enabling experiments.
     // Opening a model must not mount the gradient worker or activate a gradient.
-    const sourceTab=page.getByRole('tab',{name:'Source and parameters',exact:true});
+    const sourceTab=page.getByRole('tab',{name:'Customize',exact:true});
     const gradientTab=page.getByRole('tab',{name:'Gradient',exact:true});
     if(!(await gradientTab.isVisible()) || await sourceTab.getAttribute('aria-selected')!=='true' ||
        await gradientTab.getAttribute('aria-selected')!=='false' || await page.getByTestId('gradient-panel').count()) {

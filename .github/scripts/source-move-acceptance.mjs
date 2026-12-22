@@ -38,7 +38,7 @@ try {
     });
     await page.getByTestId("model-info-tab").click();
     await page.getByTestId("off-component-inspector").waitFor({state:"visible",timeout:110000});
-    await page.getByRole("tab",{name:"Source and parameters"}).click();
+    await page.getByRole("tab",{name:"Customize"}).click();
     await page.getByRole("button",{name:"Cancel preview"}).waitFor({state:"hidden",timeout:110000});
     await page.getByRole("button",{name:"Experimental menu"}).click();
     await page.getByRole("menuitemcheckbox",{name:"Enable source-aware Part Move"}).click();

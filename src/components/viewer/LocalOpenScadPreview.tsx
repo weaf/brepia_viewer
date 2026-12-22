@@ -576,17 +576,21 @@ export function LocalOpenScadPreview({
             <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
             <span className="shrink-0">Parts & colors</span>
             <span className="break-words text-adam-neutral-300">
-              {offInspection.palette.length===1
-                ? "1 color — one filament"
-                : `${offInspection.palette.length} colors to assign filaments to`}
+              {offInspection.palette.length===0
+                ? "No colors set — one filament"
+                : offInspection.palette.length===1
+                  ? "1 color — one filament"
+                  : `${offInspection.palette.length} colors to assign filaments to`}
               {offInspection.topology === "inspected" ? " · " + offInspection.components.length + (offInspection.components.length===1 ? " piece" : " pieces") : ""}
             </span>
           </summary>
           <div className="max-h-52 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
             <p className="leading-snug text-adam-neutral-300">
-              {offInspection.palette.length===1
-                ? "The model has a single color, so it prints with one filament in any export format."
-                : `These are the ${offInspection.palette.length} colors in the model. Export as Orca Color (or generic .3MF) to keep them, then assign a filament to each color in your slicer. STL export drops the colors.`}
+              {offInspection.palette.length===0
+                ? "The model sets no colors, so it prints with the one filament you choose in your slicer, in any export format."
+                : offInspection.palette.length===1
+                  ? "The model has a single color, so it prints with one filament in any export format."
+                  : `These are the ${offInspection.palette.length} colors in the model. Export as Orca Color (or generic .3MF) to keep them, then assign a filament to each color in your slicer. STL export drops the colors.`}
               {offInspection.topology === "inspected" && offInspection.components.length > 1
                 ? ` The model is ${offInspection.components.length} separate pieces in one file; they export together, so check in the slicer that each sits as intended.`
                 : ""}

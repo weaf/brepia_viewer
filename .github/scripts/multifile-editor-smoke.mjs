@@ -112,7 +112,7 @@ async function deviceCheck(device) {
         );
         await folderChooser.setFiles(fixture, { timeout: 45000 });
       }
-      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 40000 });
+      await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 40000 });
       // The project editor is lazy-loaded; wait for its file list to mount
       // before counting entries (the tab label renders before the chunk).
       await page.getByRole('button', { name: 'Edit main.scad' }).waitFor({ timeout: 40000 });
