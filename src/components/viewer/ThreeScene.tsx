@@ -884,8 +884,10 @@ export function ThreeScene({
             Fit
           </button>
         </div>
+      </div>
+
         {!gestureHintDismissed && (
-          <p className="pointer-events-none flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
+          <p className="pointer-events-none absolute bottom-12 left-2 z-10 flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
             <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
             <button
               type="button"
@@ -897,8 +899,6 @@ export function ThreeScene({
             </button>
           </p>
         )}
-      </div>
-
       <div
         className={cn(
           "absolute z-10 flex max-w-[calc(100%-6.5rem)] flex-col items-end",
