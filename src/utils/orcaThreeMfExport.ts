@@ -79,6 +79,21 @@ export function exportColoredOffAsOrcaThreeMf(offText: string, title: string): B
   return exportParsedMesh(parsed, title);
 }
 
+/**
+ * Generic (non-Orca) 3MF: the same geometry and the same standard 3MF
+ * material color group as the Orca export, but without Orca-specific
+ * paint_color filament painting or project settings. Colors are in the
+ * file; whether a slicer turns them into filament assignments is up to
+ * that slicer.
+ */
+export function exportColoredOffAsStandardThreeMf(offText: string, title: string): Blob {
+  if (offText.length > MAX_OFF_CHARACTERS) {
+    throw new Error('Color geometry is too large to export safely in this browser.');
+  }
+  const parsed = parseColoredOff(offText);
+  return exportParsedMesh(parsed, title, undefined, true);
+}
+
 /** Explicit spool identities, including identical RGBs, retain their own slots.
  * Only the established sixteen-slot encoder is used. Legacy callers are unchanged. */
 export type PhysicalPaintMapping = {
@@ -115,7 +130,7 @@ export function exportPhysicalMeshAsOrcaThreeMf(mesh: ParsedOff, title: string, 
   }
   return exportParsedMesh(mesh, title, mapping);
 }
-function exportParsedMesh(parsed: ParsedOff, title: string, physical?: PhysicalPaintMapping): Blob {
+function exportParsedMesh(parsed: ParsedOff, title: string, physical?: PhysicalPaintMapping, standardOnly = false): Blob {
   if (!parsed.vertices.length || !parsed.faces.length) {
     throw new Error('OpenSCAD OFF has no printable triangles.');
   }
@@ -158,7 +173,7 @@ function exportParsedMesh(parsed: ParsedOff, title: string, physical?: PhysicalP
   // Never silently assign an unsupported paint index to a different filament.
   // For more than sixteen distinct colors, keep every RGB face in the standard
   // 3MF material group, but omit Orca-specific filament/painting metadata.
-  const hasSlicerPainting = hasDeclaredColors &&
+  const hasSlicerPainting = !standardOnly && hasDeclaredColors &&
     palette.length <= MAX_SLICER_PAINT_FILAMENTS;
   const triangles = parsed.faces.map((face, index) => {
     const [v1, v2, v3] = face.vertices;

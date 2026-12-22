@@ -21,14 +21,21 @@ Browse OpenSCAD models or open your own `.scad` files and project folders. Edit 
 - Works offline after the first visit (installable PWA): the app shell, OpenSCAD WASM and library zips are precached by a service worker, and previously browsed built-in models stay available. Updates are offered in the app instead of interrupting ongoing work.
 - Export to STL, 3MF, OFF, AMF, WRL and other OpenSCAD formats, including Orca Color and Snapmaker U1 3MF variants from the export menu.
 
-## Orca Color
+## 3MF color exports
 
-All 3MF variants are exported from the same place: the **Export** menu.
+All 3MF variants are exported from the same place: the **Export** menu, and
+all of them carry the model colors.
 
-- **Single Object:** Exports the model with its colors as one 3MF object.
-- **Parts:** Exports separate 3MF parts where possible, keeping their color assignments.
-- **Snapmaker U1:** The same exports with a U1 printer profile for the selected nozzle.
-- **Physical gradient:** When Gradient is active, the export menu's 3MF contains the physical filament regions instead.
+- **.3MF:** Generic 3MF with standard color data for most slicers; whether a
+  slicer turns the colors into filament assignments depends on the slicer.
+- **Orca Color — Single Object:** For Orca Slicer; colors as filament
+  painting on one 3MF object.
+- **Orca Color — Parts:** Separate 3MF parts where possible, keeping their
+  color assignments through splitting.
+- **Snapmaker U1:** The Orca exports plus a Snapmaker U1 printer/process
+  profile for the selected nozzle, bed-centered.
+- **Physical gradient:** When Gradient is active, the export menu's 3MF
+  contains the physical filament regions instead.
 
 Check part geometry and filament assignments in OrcaSlicer or Snapmaker Orca before printing.
 

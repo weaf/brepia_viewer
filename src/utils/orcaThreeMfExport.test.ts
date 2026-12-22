@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { unzipSync } from 'fflate';
-import { exportColoredOffAsOrcaThreeMf } from './orcaThreeMfExport';
+import { exportColoredOffAsOrcaThreeMf, exportColoredOffAsStandardThreeMf } from './orcaThreeMfExport';
 
 const decoder = new TextDecoder();
 
@@ -60,6 +60,21 @@ describe('OrcaSlicer color 3MF export', () => {
     expect((xml.match(/<triangle /g) ?? [])).toHaveLength(4);
     expect((xml.match(/paint_color="8"/g) ?? [])).toHaveLength(1);
     expect((xml.match(/paint_color="0C"/g) ?? [])).toHaveLength(1);
+  });
+
+  it('generic 3MF carries standard color data without Orca painting or project settings', async () => {
+    const files = await contents(exportColoredOffAsStandardThreeMf(
+      off([[255, 0, 0], [0, 0, 255], null]),
+      'Generic',
+    ));
+    const xml = files['3D/3dmodel.model'];
+    expect(xml).toContain('<m:colorgroup id="2">');
+    expect(xml).toContain('<m:color color="#FF0000FF"/>');
+    expect(xml).toContain('<m:color color="#0000FFFF"/>');
+    expect(xml).toContain('pid="2" p1="1" p2="1" p3="1"');
+    expect(xml).not.toContain('paint_color=');
+    expect(files['Metadata/project_settings.config']).toBeUndefined();
+    expect(files['Metadata/model_settings.config']).toBeUndefined();
   });
 
   it('preserves legacy no-color behavior and creates no misleading color project metadata', async () => {

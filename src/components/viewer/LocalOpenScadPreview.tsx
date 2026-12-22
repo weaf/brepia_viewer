@@ -31,8 +31,7 @@ import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { buildGeometryFromPreparedStl, type PreparedStlGeometry, type StlWorkerTimings } from "@/utils/preparedStlGeometry";
 import type { PreparedOffMesh } from "@/utils/preparedOffMesh";
 import type { PreparedOffPartsResult } from "@/utils/preparedOffParts";
-import { exportStlAsThreeMf } from "@/utils/threeMfExport";
-import { exportColoredOffAsOrcaThreeMf } from "@/utils/orcaThreeMfExport";
+import { exportColoredOffAsOrcaThreeMf, exportColoredOffAsStandardThreeMf } from "@/utils/orcaThreeMfExport";
 import { exportColoredOffAsOrcaPartsThreeMf } from "@/utils/orcaSplitSafeThreeMf";
 import {
   buildColoredGroupFromOff,
@@ -47,6 +46,8 @@ export type LocalOpenScadPreviewExportState = {
   exportDxf: DxfExporter;
   exportFormat: (format: EnabledOpenScadExportFormat) => Promise<Blob>;
   gradientThreeMf: {available:boolean;nozzle:number;lineWidth:number}|null;
+  /** Explicit model colors in the compiled preview (0 = uncolored/unknown). */
+  modelColorCount?: number;
 };
 
 export function LocalOpenScadPreview({
@@ -515,7 +516,10 @@ export function LocalOpenScadPreview({
       if (format === "3mf") {
         if (!output) throw new Error("Compile the model before exporting 3MF.");
         const modelName = getOpenScadEntrypoint(project).path.replace(/\.scad$/i, "") || "model";
-        return exportStlAsThreeMf(await output.arrayBuffer(), modelName);
+        // Generic 3MF from the same colored geometry as the preview, with
+        // standard 3MF color data — not from the colorless STL mesh.
+        const colors = offOutput ?? await exportProject(project, "off");
+        return exportColoredOffAsStandardThreeMf(await colors.text(), modelName);
       }
       if (format === "orca3mf") {
         if (!output) throw new Error("Compile the model before exporting Orca color 3MF.");
@@ -546,8 +550,8 @@ export function LocalOpenScadPreview({
   );
 
   useLayoutEffect(() => {
-    onExportStateChange?.({project,output,isCompiling,exportDxf,exportFormat,gradientThreeMf:activeGradientThreeMf?{available:gradientThreeMfAvailable,nozzle:activeGradientThreeMf.nozzle,lineWidth:activeGradientThreeMf.lineWidth}:null});
-  }, [exportDxf,exportFormat,isCompiling,onExportStateChange,output,project,activeGradientThreeMf,gradientThreeMfAvailable]);
+    onExportStateChange?.({project,output,isCompiling,exportDxf,exportFormat,gradientThreeMf:activeGradientThreeMf?{available:gradientThreeMfAvailable,nozzle:activeGradientThreeMf.nozzle,lineWidth:activeGradientThreeMf.lineWidth}:null,modelColorCount:(experimentalFastPreview||previewColorFallback)?0:(offInspection?.palette.length??0)});
+  }, [exportDxf,exportFormat,isCompiling,onExportStateChange,output,project,activeGradientThreeMf,gradientThreeMfAvailable,experimentalFastPreview,previewColorFallback,offInspection]);
 
   const entrypoint = getOpenScadEntrypoint(project);
   // Visual movement is a separate opt-in from STL-only rendering.

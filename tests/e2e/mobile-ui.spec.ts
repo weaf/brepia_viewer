@@ -199,8 +199,13 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
   await page.getByRole("button", { name: "Hide saved variants" }).click();
   await expect(page.getByTestId("saved-variants-panel")).toHaveCount(0);
 
-  // 5.2: history entry previews parameters first; cancel keeps current
-  // values; the trash icon deletes the entry after confirmation.
+  // History: change width so there are two versions, then the eye renders
+  // the older version in the model view with its parameter values shown
+  // read-only; cancel returns to the current values without saving.
+  const widthInput = page.getByLabel("Width", { exact: true });
+  await widthInput.fill("20");
+  await widthInput.press("Enter");
+  await expect(widthInput).toHaveValue("20");
   await historyButton.click();
   await expect(page.getByTestId("version-history-panel")).toBeVisible();
   await page.getByRole("button", { name: /Preview version from/ }).last().click();
@@ -208,9 +213,19 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
   await expect(preview).toBeVisible();
   await expect(preview).toContainText("width");
   await expect(preview).toContainText("= 10");
-  await preview.getByRole("button", { name: "Cancel preview" }).click();
+  const banner = page.getByTestId("history-preview-banner");
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText("Previewing version from");
+  await expect(widthInput).toHaveValue("10");
+  await expect(widthInput).toBeDisabled();
+  await banner.getByRole("button", { name: "Cancel preview" }).click();
   await expect(page.getByTestId("version-history-preview")).toHaveCount(0);
+  await expect(banner).toHaveCount(0);
+  await expect(widthInput).toHaveValue("20");
+  await expect(widthInput).toBeEnabled();
 
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: /Delete version from/ }).first().click();
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: /Delete version from/ }).first().click();
   await expect(page.getByTestId("version-history-panel")).toContainText("No versions yet");
