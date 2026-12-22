@@ -111,7 +111,7 @@ try {
         },Array.from(initialCanvasPng));
         if(marker?.missing)console.log('MARKER_DIAGNOSTIC',JSON.stringify(marker));
         const foundMarker=marker&&!marker.missing?marker:null;
-        assert.ok(foundMarker,'mobile: cannot locate the actual rendered red gizmo marker');
+        assert.ok(foundMarker,'mobile: cannot locate the actual rendered red gizmo marker '+JSON.stringify(marker));
         const tx=hitBox.x+foundMarker.x+16,ty=hitBox.y+foundMarker.y;
         const cdp=await context.newCDPSession(page);
         const send=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{
