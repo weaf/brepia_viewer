@@ -6,6 +6,7 @@ import {
   calculateParameterStep,
   validateParameterValue,
 } from '@/utils/parameterUtils';
+import { formatParameterValue } from '@/lib/parameterPresentation';
 
 interface ParameterSliderProps {
   param: Parameter;
@@ -14,6 +15,12 @@ interface ParameterSliderProps {
   step?: number;
   /** Accessible name; defaults to "<display name> slider". */
   ariaLabel?: string;
+  /**
+   * The model's original value, shown as a tick on the track. The parsed
+   * defaultValue follows edits (they rewrite the source), so the tick
+   * must come from the baseline, not from defaultValue.
+   */
+  originalValue?: number;
 }
 
 function ParameterSliderBase({
@@ -22,18 +29,27 @@ function ParameterSliderBase({
   onValueCommit,
   step,
   ariaLabel,
+  originalValue,
 }: ParameterSliderProps) {
   const { min, max } = calculateParameterRange(param);
   const calculatedStep = Number.isFinite(step) && step! > 0
     ? step! : calculateParameterStep(param);
   const sliderValue = Number(validateParameterValue(param, param.value));
-  const defaultValue = Number(validateParameterValue(param, param.defaultValue));
+  const markerValue = Number(
+    validateParameterValue(
+      param,
+      originalValue !== undefined && Number.isFinite(originalValue)
+        ? originalValue
+        : param.defaultValue,
+    ),
+  );
 
   return (
     <Slider
       id={`${param.name}-slider`}
       name={param.name}
       aria-label={ariaLabel ?? `${param.displayName} slider`}
+      aria-valuetext={formatParameterValue(param, sliderValue)}
       className="w-full"
       defaultMarkerStyle="line"
       onValueChange={([newValue]) => {
@@ -47,7 +63,7 @@ function ParameterSliderBase({
       min={min}
       max={max}
       value={[sliderValue]}
-      defaultValue={[defaultValue]}
+      defaultValue={[markerValue]}
       step={calculatedStep}
     />
   );

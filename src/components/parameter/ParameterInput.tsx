@@ -3,23 +3,35 @@ import { Parameter } from '@shared/types';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
+  calculateParameterStep,
   explainParameterValue,
-  isMeasurementParameter,
+  validateParameterValue,
   cssToHex,
 } from '@/utils/parameterUtils';
+import {
+  enumChoiceHint,
+  formatParameterValue,
+  humanizeEnumChoice,
+  parameterMetaText,
+  parameterUnit,
+} from '@/lib/parameterPresentation';
 import { ParameterSlider } from '@/components/parameter/ParameterSlider';
 import { Label } from '@/components/ui/label';
 import { ColorPicker } from '@/components/parameter/ColorPicker';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Minus, Plus } from 'lucide-react';
 import { shouldClearClampNotice } from '@/lib/parameterPanel';
 
 export function ParameterInput({
   param,
   handleCommit,
+  originalValue,
 }: {
   param: Parameter;
   handleCommit: (param: Parameter, value: Parameter['value']) => void;
+  /** Model's original value from the baseline, for meta text and tick. */
+  originalValue?: Parameter['value'];
 }) {
+  const [dragging, setDragging] = useState(false);
   const [paramState, setParamState] = useState<Parameter>(param);
   // Why the last typed value was adjusted (clamped/reset), if it was.
   const [clampNotice, setClampNotice] = useState<string | null>(null);
@@ -76,13 +88,21 @@ export function ParameterInput({
     const options = paramState.options;
     const currentValue = String(paramState.value);
     const currentOption = options.find((option) => String(option.value) === currentValue);
-    const currentLabel = currentOption?.label ?? currentValue;
+    const currentLabel = humanizeEnumChoice(
+      currentOption?.value ?? currentValue,
+      currentOption?.label,
+    );
+    const hint = enumChoiceHint(currentOption?.value ?? currentValue);
+    const originalOption =
+      originalValue !== undefined
+        ? options.find((option) => String(option.value) === String(originalValue))
+        : undefined;
 
     return (
-      <div className="grid w-full min-w-0 grid-cols-[80px_minmax(0,1fr)] items-center gap-3">
+      <div className="w-full min-w-0">
         <Label
           htmlFor={paramState.name}
-          className="min-w-0 text-xs font-normal text-adam-neutral-300"
+          className="mb-1 block min-w-0 break-words text-xs font-normal leading-snug text-adam-neutral-300"
           title={paramState.displayName}
         >
           {paramState.displayName}
@@ -100,16 +120,16 @@ export function ParameterInput({
               );
               if (selected) handleValueCommit(selected.value);
             }}
-            className="h-9 w-full min-w-0 appearance-none overflow-hidden text-ellipsis whitespace-nowrap rounded-md border border-adam-neutral-700 bg-adam-neutral-900 py-1 pl-3 pr-8 text-xs text-adam-text-primary outline-none transition-colors hover:border-adam-neutral-500 focus-visible:ring-2 focus-visible:ring-adam-blue"
+            className="h-10 w-full min-w-0 appearance-none overflow-hidden text-ellipsis whitespace-nowrap rounded-md border border-adam-neutral-700 bg-adam-neutral-900 py-1 pl-3 pr-8 text-sm text-adam-text-primary outline-none transition-colors hover:border-adam-neutral-500 focus-visible:ring-2 focus-visible:ring-adam-blue"
           >
             {!currentOption && (
               <option value={currentValue} disabled>
-                {currentValue} (not in options)
+                {currentLabel} (not in options)
               </option>
             )}
             {options.map((option) => (
               <option key={String(option.value)} value={String(option.value)}>
-                {option.label ?? String(option.value)}
+                {humanizeEnumChoice(option.value, option.label)}
               </option>
             ))}
           </select>
@@ -118,31 +138,51 @@ export function ParameterInput({
             aria-hidden="true"
           />
         </div>
+        {(hint || originalOption) && (
+          <p className="mt-1 text-[11px] leading-snug text-adam-neutral-400">
+            {hint}
+            {hint && originalOption ? " " : ""}
+            {originalOption &&
+              `Original ${humanizeEnumChoice(originalOption.value, originalOption.label)}`}
+          </p>
+        )}
       </div>
     );
   }
   if (!paramState.type || paramState.type === 'number') {
+    const unit = parameterUnit(paramState);
+    const meta = parameterMetaText(paramState, originalValue);
+    const numericValue = Number(paramState.value);
+    const stepBy = (direction: 1 | -1) => {
+      const step = calculateParameterStep(paramState);
+      const base = Number.isFinite(numericValue) ? numericValue : 0;
+      const next = Number(
+        validateParameterValue(paramState, base + direction * step),
+      );
+      // Round to the step's precision so 0.30000000004 never shows.
+      const decimals = step >= 1 ? 0 : Math.max(0, -Math.floor(Math.log10(step)));
+      handleValueCommit(
+        Math.round(next * Math.pow(10, decimals)) / Math.pow(10, decimals),
+      );
+    };
+    const stepperClass =
+      "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-adam-neutral-700 text-adam-neutral-200 transition-colors hover:border-adam-neutral-500 hover:bg-adam-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue";
     return (
-      <div>
-      <div className="grid w-full grid-cols-[80px_1fr] items-center gap-3">
-        <Label
-          className="min-w-0 break-words text-xs font-normal leading-snug text-adam-neutral-300"
-          htmlFor={paramState.name}
-        >
-          {paramState.displayName}
-        </Label>
-        <div className="flex w-full items-center gap-3">
-          <ParameterSlider
-            param={paramState}
-            onValueChange={handleValueChange}
-            onValueCommit={handleValueCommit}
-          />
-          <div className="flex flex-shrink-0 items-center gap-2">
+      <div className="w-full min-w-0">
+        <div className="flex items-baseline justify-between gap-3">
+          <Label
+            className="min-w-0 break-words text-xs font-normal leading-snug text-adam-neutral-300"
+            htmlFor={paramState.name}
+          >
+            {paramState.displayName}
+          </Label>
+          <div className="flex shrink-0 items-center gap-1.5">
             <Input
               id={paramState.name}
               name={paramState.name}
               autoComplete="off"
-              className="h-6 w-14 rounded-lg bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-white focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
+              inputMode="decimal"
+              className="h-9 w-20 rounded-lg bg-adam-neutral-800 px-2 text-right text-sm text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-white focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
               value={String(paramState.value)}
               onKeyDown={onEnter}
               onChange={(e) => handleValueChange(e.target.value)}
@@ -157,22 +197,71 @@ export function ParameterInput({
                 commitValue(explained.value);
               }}
             />
-            <span className="ml-1 w-6 text-left text-xs text-adam-neutral-300">
-              {isMeasurementParameter(paramState) ? 'mm' : ''}
-            </span>
+            {unit && (
+              <span className="w-6 text-left text-xs text-adam-neutral-300">
+                {unit}
+              </span>
+            )}
           </div>
         </div>
-      </div>
-      {clampNotice && (
-        <p
-          id={`${paramState.name}-notice`}
-          role="status"
-          data-testid="parameter-clamp-notice"
-          className="mt-1 pl-[92px] text-[11px] text-amber-300"
-        >
-          {clampNotice}
-        </p>
-      )}
+        <div className="relative mt-0.5 flex items-center gap-1">
+          <button
+            type="button"
+            aria-label={`Decrease ${paramState.displayName}`}
+            className={stepperClass}
+            onClick={() => stepBy(-1)}
+          >
+            <Minus className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <div
+            className="min-w-0 flex-1"
+            onPointerDown={() => setDragging(true)}
+            onPointerUp={() => setDragging(false)}
+            onPointerCancel={() => setDragging(false)}
+            onPointerLeave={() => setDragging(false)}
+          >
+            <ParameterSlider
+              param={paramState}
+              originalValue={
+                typeof originalValue === 'number' ? originalValue : undefined
+              }
+              onValueChange={handleValueChange}
+              onValueCommit={handleValueCommit}
+            />
+          </div>
+          <button
+            type="button"
+            aria-label={`Increase ${paramState.displayName}`}
+            className={stepperClass}
+            onClick={() => stepBy(1)}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </button>
+          {dragging && Number.isFinite(numericValue) && (
+            <span
+              aria-hidden="true"
+              data-testid="parameter-value-bubble"
+              className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 rounded-md border border-white/15 bg-adam-neutral-900 px-2 py-0.5 text-xs font-semibold text-adam-text-primary shadow"
+            >
+              {formatParameterValue(paramState, numericValue)}
+            </span>
+          )}
+        </div>
+        {meta && (
+          <p className="mt-0.5 text-[11px] leading-snug text-adam-neutral-400">
+            {meta}
+          </p>
+        )}
+        {clampNotice && (
+          <p
+            id={`${paramState.name}-notice`}
+            role="status"
+            data-testid="parameter-clamp-notice"
+            className="mt-1 text-[11px] text-amber-300"
+          >
+            {clampNotice}
+          </p>
+        )}
       </div>
     );
   }
@@ -369,7 +458,7 @@ export function ParameterInput({
                       }}
                     />
                     <span className="w-6 text-left text-xs text-adam-neutral-300">
-                      {isMeasurementParameter(paramState) ? 'mm' : ''}
+                      {parameterUnit(paramState)}
                     </span>
                   </div>
                 </div>

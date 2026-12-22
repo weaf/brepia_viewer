@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { RotateCcw, Search } from "lucide-react";
+import { RotateCcw, Search, X } from "lucide-react";
 import type { Parameter } from "@shared/types";
 import { ParameterInput } from "@/components/parameter/ParameterInput";
 import { Input } from "@/components/ui/input";
@@ -39,7 +39,12 @@ export function ParametersPanel({
   onResetAll: (changed: { parameter: Parameter; value: Parameter["value"] }[]) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(new Set());
+  const [changedOnly, setChangedOnly] = useState(false);
+  // Null until the user toggles a group: by default only the first
+  // (essential) group is open, so a 49-parameter model does not present
+  // as one expanded wall. Searching or Changed-only opens every group
+  // that has matches.
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string> | null>(null);
   const changed = useMemo(
     () =>
       parameters.flatMap((parameter) => {
@@ -49,10 +54,12 @@ export function ParametersPanel({
       }),
     [parameters, baseline],
   );
-  const visible = useMemo(
-    () => filterParameters(parameters, query),
-    [parameters, query],
-  );
+  const visible = useMemo(() => {
+    const searched = filterParameters(parameters, query);
+    return changedOnly
+      ? searched.filter((parameter) => isParameterChanged(parameter, baseline))
+      : searched;
+  }, [parameters, query, changedOnly, baseline]);
   const groups = useMemo(() => groupParameters(visible), [visible]);
   const searching = query.trim().length > 0;
   // A single unnamed group is just a plain list; headings would be noise.
@@ -76,24 +83,25 @@ export function ParametersPanel({
             <ParameterInput
               param={parameter}
               handleCommit={onCommit}
+              originalValue={original}
             />
+            {isChanged && (
+              <span className="mt-0.5 inline-block rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                Changed
+              </span>
+            )}
           </div>
-          {baseline && (
+          {/* Reset only appears once a value actually differs — an
+              inactive icon on every row is noise. */}
+          {baseline && isChanged && original !== undefined && (
             <button
               type="button"
-              disabled={!isChanged || original === undefined}
               aria-label={`Reset ${parameter.displayName} to its original value`}
-              title={
-                isChanged && original !== undefined
-                  ? `Reset to original (${String(original)})`
-                  : "Unchanged from the original value"
-              }
-              onClick={() => {
-                if (original !== undefined) onResetParameter(parameter, original);
-              }}
-              className="flex h-9 w-8 shrink-0 items-center justify-center rounded-md text-adam-neutral-300 transition-colors enabled:hover:bg-adam-neutral-800 enabled:hover:text-adam-text-primary disabled:opacity-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              title={`Reset to original (${String(original)})`}
+              onClick={() => onResetParameter(parameter, original)}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-adam-neutral-300 transition-colors hover:bg-adam-neutral-800 hover:text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -150,29 +158,70 @@ export function ParametersPanel({
       ) : (
         <>
           {parameters.length >= SEARCH_THRESHOLD && (
-            <label className="relative mb-3 block">
-              <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-adam-neutral-400"
-                aria-hidden="true"
-              />
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search parameters"
-                aria-label="Search parameters"
-                className="h-10 border-adam-neutral-700 bg-adam-background-1 pl-9 text-sm"
-              />
-            </label>
+            <div className="mb-3">
+              <label className="relative block">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-adam-neutral-400"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search parameters"
+                  aria-label="Search parameters"
+                  className="h-11 border-adam-neutral-700 bg-adam-background-1 pl-9 pr-11 text-sm"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    aria-label="Clear parameter search"
+                    onClick={() => setQuery("")}
+                    className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-adam-neutral-300 hover:text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {baseline && (
+                  <button
+                    type="button"
+                    aria-pressed={changedOnly}
+                    onClick={() => setChangedOnly((value) => !value)}
+                    className={
+                      "inline-flex min-h-9 items-center rounded-full border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue " +
+                      (changedOnly
+                        ? "border-amber-300/60 bg-amber-300/20 text-amber-100"
+                        : "border-adam-neutral-700 text-adam-neutral-200 hover:border-adam-neutral-500")
+                    }
+                  >
+                    Changed only{changed.length > 0 ? ` (${changed.length})` : ""}
+                  </button>
+                )}
+                {(searching || changedOnly) && (
+                  <p role="status" className="text-[11px] text-adam-neutral-400">
+                    Showing {visible.length} of {parameters.length} parameters
+                  </p>
+                )}
+              </div>
+            </div>
           )}
           {visible.length === 0 ? (
             <div className="text-xs leading-relaxed text-adam-neutral-400">
-              <p>No parameters match “{query.trim()}”.</p>
+              <p>
+                {changedOnly && !searching
+                  ? "No parameters differ from the original values yet."
+                  : `No parameters match “${query.trim()}”.`}
+              </p>
               <button
                 type="button"
-                onClick={() => setQuery("")}
+                onClick={() => {
+                  setQuery("");
+                  setChangedOnly(false);
+                }}
                 className="mt-2 min-h-9 font-medium text-adam-neutral-200 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
               >
-                Clear search
+                Clear search and filters
               </button>
             </div>
           ) : flat ? (
@@ -181,21 +230,32 @@ export function ParametersPanel({
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              {groups.map((group) => {
+              {groups.map((group, groupIndex) => {
                 const groupChanged = group.parameters.filter((parameter) =>
                   isParameterChanged(parameter, baseline),
                 ).length;
                 return (
                   <details
                     key={group.name || "general"}
-                    open={searching || !closedGroups.has(group.name)}
+                    open={
+                      searching ||
+                      changedOnly ||
+                      (openGroups
+                        ? openGroups.has(group.name)
+                        : groupIndex === 0)
+                    }
                     onToggle={(event) => {
-                      if (searching) return;
+                      if (searching || changedOnly) return;
                       const isOpen = event.currentTarget.open;
-                      setClosedGroups((current) => {
-                        const next = new Set(current);
-                        if (isOpen) next.delete(group.name);
-                        else next.add(group.name);
+                      setOpenGroups((current) => {
+                        const next = new Set(
+                          current ??
+                            groups
+                              .filter((_, index) => index === 0)
+                              .map((entry) => entry.name),
+                        );
+                        if (isOpen) next.add(group.name);
+                        else next.delete(group.name);
                         return next;
                       });
                     }}
