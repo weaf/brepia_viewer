@@ -92,10 +92,27 @@ try {
                  blue<155 && red>green*1.65){sx+=x;sy+=y;count++;}
             }
           }
+          if(count<8){
+            // Diagnostic: where are red-ish pixels anywhere in the shot?
+            let all=0,minX=1e9,maxX=-1,minY=1e9,maxY=-1;
+            for(let y=0;y<probe.height;y++)for(let x=0;x<probe.width;x++){
+              const o=(y*probe.width+x)*4;
+              const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
+              if(red>195 && green>45 && green<155 && blue>45 &&
+                 blue<155 && red>green*1.65){
+                all++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+                minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+              }
+            }
+            return {missing:true,width:probe.width,height:probe.height,
+              regionCount:count,all,minX,maxX,minY,maxY};
+          }
           return count>=8?{x:sx/count,y:sy/count,count}:null;
         },Array.from(initialCanvasPng));
-        assert.ok(marker,'mobile: cannot locate the actual rendered red gizmo marker');
-        const tx=hitBox.x+marker.x+16,ty=hitBox.y+marker.y;
+        if(marker?.missing)console.log('MARKER_DIAGNOSTIC',JSON.stringify(marker));
+        const foundMarker=marker&&!marker.missing?marker:null;
+        assert.ok(foundMarker,'mobile: cannot locate the actual rendered red gizmo marker');
+        const tx=hitBox.x+foundMarker.x+16,ty=hitBox.y+foundMarker.y;
         const cdp=await context.newCDPSession(page);
         const send=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{
           type,touchPoints:type==='touchEnd'?[]:[{x,y,id:73}],
@@ -110,7 +127,7 @@ try {
         const aroundHandle=(await page.getByTestId('visual-move-offsets').first().textContent())||'';
         assert.ok(!aroundHandle.includes('Scene X 0.0 / Y 0.0 / Z 0.0'),
           'mobile: off-center touch beside visible gizmo did not start Move: '+aroundHandle);
-        console.log('PART_MOVE_MOBILE_GIZMO_TOUCH_TARGET_PASS',JSON.stringify({marker,offset:aroundHandle}));
+        console.log('PART_MOVE_MOBILE_GIZMO_TOUCH_TARGET_PASS',JSON.stringify({marker:foundMarker,offset:aroundHandle}));
         await page.screenshot({path:path.join(proof,'mobile-gizmo-touch-target.png'),fullPage:true});
         await page.getByRole('button',{name:'Reset Selected Part'}).click();
         await pause(200);
