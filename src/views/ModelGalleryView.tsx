@@ -572,7 +572,7 @@ export function ModelGalleryView() {
   if (activeRecord) {
     const parametersSection = (
       <ParametersPanel
-        key={activeRecord.id}
+        key={`parameters:${activeRecord.id}`}
         parameters={parameters}
         baseline={parameterBaseline}
         onCommit={(next, value) => {
@@ -985,7 +985,7 @@ export function ModelGalleryView() {
               </Suspense>
               {savedVariantsVisible && (
                 <SavedVariantsPanel
-                  key={activeRecord.id}
+                  key={`variants:${activeRecord.id}`}
                   saved={activeRecord.savedVariants}
                   onCreate={savedVariantActions.create}
                   onApply={savedVariantActions.select}
@@ -999,7 +999,7 @@ export function ModelGalleryView() {
               )}
               {versionHistoryVisible && (
                 <VersionHistoryPanel
-                  key={activeRecord.id}
+                  key={`history:${activeRecord.id}`}
                   record={activeRecord}
                   onRestored={onVersionRestored}
                 />
