@@ -151,7 +151,7 @@ try {
       // Stay clear of the bottom toolbar overlay (fy > ~0.68 on mobile):
       // tapping there hits toolbar buttons (e.g. Measure, which exits
       // Move mode) instead of the model.
-      for(const fy of [0.55,0.65,0.45,0.35,0.5,0.6,0.4,0.3]){
+      for(const fy of [0.55,0.65,0.45,0.5,0.6,0.4]){
         for(const fx of [0.7,0.8,0.6,0.85,0.65,0.75,0.55,0.9,0.5,0.45]){
           pickPoints.push({fx,fy});
         }
@@ -169,6 +169,8 @@ try {
       await pause(650); // allow selected-part R3F geometry and gizmo to mount
       assert.ok(selectedScreenPoint,'Cannot start drag without selected hit point');
       if(device.mobile){
+        // Pick taps must not leave a different move axis selected.
+        await page.getByRole('button', {name:'Move along X axis'}).click();
         const cdp=await context.newCDPSession(page);
         const emit=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{
           type,touchPoints:type==='touchEnd'?[]:[{x,y,id:88}],
