@@ -854,19 +854,6 @@ export function ThreeScene({
       </div>
 
       <div className="absolute left-2 top-14 z-10 flex flex-col items-start gap-1.5">
-        {!gestureHintDismissed && (
-          <p className="flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
-            <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
-            <button
-              type="button"
-              aria-label="Dismiss viewer gesture hint"
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
-              onClick={dismissGestureHint}
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </p>
-        )}
         <div
           role="group"
           aria-label="Model view"
@@ -897,6 +884,19 @@ export function ThreeScene({
             Fit
           </button>
         </div>
+        {!gestureHintDismissed && (
+          <p className="pointer-events-none flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
+            <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
+            <button
+              type="button"
+              aria-label="Dismiss viewer gesture hint"
+              className="pointer-events-auto flex h-6 w-6 shrink-0 items-center justify-center rounded text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              onClick={dismissGestureHint}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </p>
+        )}
       </div>
 
       <div
