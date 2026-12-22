@@ -148,7 +148,10 @@ try {
       const pickPoints=modelPoint
         ? [{fx:modelPoint.x/pickBox.width,fy:modelPoint.y/pickBox.height}]
         : [];
-      for(const fy of [0.55,0.65,0.45,0.75,0.35,0.5,0.6,0.7,0.4,0.3]){
+      // Stay clear of the bottom toolbar overlay (fy > ~0.68 on mobile):
+      // tapping there hits toolbar buttons (e.g. Measure, which exits
+      // Move mode) instead of the model.
+      for(const fy of [0.55,0.65,0.45,0.35,0.5,0.6,0.4,0.3]){
         for(const fx of [0.7,0.8,0.6,0.85,0.65,0.75,0.55,0.9,0.5,0.45]){
           pickPoints.push({fx,fy});
         }
@@ -158,6 +161,7 @@ try {
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
           await pause(150);
+          if((await selector.count())===0)break;
           if((await selector.inputValue())==='1'){directlyPicked=true;selectedScreenPoint={x,y};break;}
       }
       assert.ok(directlyPicked,device.name+': direct 3D raycast selection failed');

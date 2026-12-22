@@ -822,7 +822,7 @@ export function ThreeScene({
       >
         {/* Wrap instead of sliding under the background-brightness
             control on narrow viewports. */}
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
           <Button
             type="button"
             size="icon"
@@ -884,7 +884,7 @@ export function ThreeScene({
           <Button
             type="button"
             variant={uprightLocked ? "secondary" : "ghost"}
-            className="h-8 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-2 text-adam-text-primary backdrop-blur-sm"
+            className="h-8 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-1.5 text-adam-text-primary backdrop-blur-sm sm:px-2"
             aria-label="Lock rotation upright"
             aria-pressed={uprightLocked}
             title={
@@ -935,7 +935,7 @@ export function ThreeScene({
               title="Orthographic view (parallel lines stay parallel, true scale)"
               onClick={() => setIsOrthographic(true)}
               className={cn(
-                "h-7 rounded-full px-2 text-[11px] font-medium text-adam-text-primary",
+                "h-7 rounded-full px-1.5 text-[11px] font-medium text-adam-text-primary sm:px-2",
                 isOrthographic
                   ? "bg-adam-blue text-white"
                   : "opacity-70 hover:opacity-100",
@@ -950,7 +950,7 @@ export function ThreeScene({
               title="Perspective view (nearer parts look larger)"
               onClick={() => setIsOrthographic(false)}
               className={cn(
-                "h-7 rounded-full px-2 text-[11px] font-medium text-adam-text-primary",
+                "h-7 rounded-full px-1.5 text-[11px] font-medium text-adam-text-primary sm:px-2",
                 !isOrthographic
                   ? "bg-adam-blue text-white"
                   : "opacity-70 hover:opacity-100",
