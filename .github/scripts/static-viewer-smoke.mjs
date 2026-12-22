@@ -154,7 +154,7 @@ try {
     for(const action of [
       ...(device.name==='mobile' ? [] : [page.getByRole('link',{name:'View Brepia Viewer repository on GitHub'})]),
       modelHeader.getByRole('button',{name:'Export model'}),
-      modelHeader.getByRole('button',{name:'Save',exact:true}),
+      modelHeader.getByRole('button',{name:'Save locally',exact:true}),
       modelHeader.getByRole('button',{name:'More editor actions'}),
     ]) {
       const rect=await action.boundingBox();
