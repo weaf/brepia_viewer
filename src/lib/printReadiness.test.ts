@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ParsedOff } from "@/utils/offParser";
-import { assessBedFit, assessPrintReadiness, printBedById } from "./printReadiness";
+import { assessPrintReadiness } from "./printReadiness";
 
 function cube(offsetX = 0, size = 10): ParsedOff {
   const v: [number, number, number][] = [
@@ -54,39 +54,34 @@ describe("assessPrintReadiness", () => {
     expect(result.closed).toBe(false);
     expect(result.volumeMm3).toBeNull();
     expect(result.openEdgeCount).toBe(3);
-    expect(result.warnings.join(" ")).toMatch(/not closed/);
+    expect(result.warnings.map((issue) => issue.title).join(" ")).toMatch(
+      /surface is not closed/,
+    );
+    expect(result.warnings[0].severity).toBe("action");
+    expect(result.warnings[0].detail).toMatch(/watertight/);
   });
 });
 
 
-describe("assessBedFit", () => {
-  const bed = printBedById("bed-256");
-  it("accepts a model that fits the bed", () => {
-    const fit = assessBedFit([200, 180, 100], bed);
-    expect(fit.fits).toBe(true);
-    expect(fit.message).toMatch(/Fits the 256/);
-  });
-  it("warns honestly when a 414 mm model exceeds a 256 mm bed", () => {
-    const fit = assessBedFit([414, 200, 143], bed);
-    expect(fit.fits).toBe(false);
-    expect(fit.fitsRotated).toBe(false);
-    expect(fit.message).toMatch(/Too large for the 256 × 256 × 256 mm print bed/);
-    expect(fit.message).toMatch(/X 414 mm exceeds 256 mm/);
-  });
-  it("suggests rotating on the plate when that makes it fit", () => {
-    const fit = assessBedFit([240, 200, 50], printBedById("bed-220"));
-    // 240 > 220 on X, but rotated footprint is 200 × 240 — still too deep.
-    expect(fit.fits).toBe(false);
-    const rotated = assessBedFit([250, 210, 50], {
-      id: "rect", label: "220 × 260 × 250 mm", widthMm: 220, depthMm: 260, heightMm: 250,
-    });
-    expect(rotated.fits).toBe(false);
-    expect(rotated.fitsRotated).toBe(true);
-    expect(rotated.message).toMatch(/rotated 90°/);
-  });
-  it("warns about height and falls back to the default bed", () => {
-    expect(assessBedFit([10, 10, 300], bed).message).toMatch(/height 300 mm exceeds 256 mm/);
-    expect(printBedById("nope").id).toBe("bed-256");
-    expect(printBedById(null).id).toBe("bed-256");
+describe("issue explanations", () => {
+  it("marks degenerate triangles as a usually-harmless note, not an action", () => {
+    const degenerate: ParsedOff = {
+      vertices: [[0, 0, 0], [10, 0, 0], [20, 0, 0], [0, 10, 0], [0, 0, 10]],
+      faces: [
+        { vertices: [0, 1, 2], color: null },
+        { vertices: [0, 3, 4], color: null },
+        { vertices: [0, 4, 1], color: null },
+        { vertices: [1, 4, 3], color: null },
+        { vertices: [0, 1, 3], color: null },
+      ],
+    };
+    const result = assessPrintReadiness(degenerate);
+    const issue = result.warnings.find(
+      (warning) => warning.id === "degenerate-triangles",
+    );
+    expect(issue?.severity).toBe("note");
+    expect(issue?.title).toMatch(/degenerate triangle/);
+    expect(issue?.detail).toMatch(/usually harmless/);
+    expect(issue?.detail).toMatch(/Slicers normally ignore/);
   });
 });

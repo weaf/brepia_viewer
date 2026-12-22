@@ -161,7 +161,6 @@ export function LocalOpenScadPreview({
   const [featureEdges, setFeatureEdges] = useState<FeatureEdge[]>([]);
   const [offInspection, setOffInspection] = useState<OffColorInspection | null>(null);
   const [printReadiness, setPrintReadiness] = useState<PrintReadiness | null>(null);
-  const [bedWarningCount, setBedWarningCount] = useState(0);
   const [meshTimings, setMeshTimings] = useState<{
     workerTotalMs: number;
     workerBuffersMs: number;
@@ -564,7 +563,8 @@ export function LocalOpenScadPreview({
   const infoWarningCount =
     previewConsoleLog.entries.filter(
       (entry) => entry.level === "warning" || entry.level === "error",
-    ).length + (printReadiness?.warnings.length ?? 0) + bedWarningCount;
+    ).length +
+    (printReadiness?.warnings.filter((issue) => issue.severity === "action").length ?? 0);
   useEffect(() => {
     onInfoWarningCountChange?.(infoWarningCount);
   }, [infoWarningCount, onInfoWarningCountChange]);
@@ -576,40 +576,54 @@ export function LocalOpenScadPreview({
             <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
             <span className="shrink-0">Parts & colors</span>
             <span className="break-words text-adam-neutral-300">
-              {offInspection.triangleCount.toLocaleString("en-US")} triangles · {offInspection.palette.length} {offInspection.palette.length===1?"color":"colors"}
-              {offInspection.topology === "inspected" ? " · " + offInspection.components.length + " shells" : ""}
+              {offInspection.palette.length===1
+                ? "1 color — one filament"
+                : `${offInspection.palette.length} colors to assign filaments to`}
+              {offInspection.topology === "inspected" ? " · " + offInspection.components.length + (offInspection.components.length===1 ? " piece" : " pieces") : ""}
             </span>
           </summary>
           <div className="max-h-52 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
-            <p className="text-adam-neutral-300">Shells reflect connected triangles, not OpenSCAD objects. Closed edges do not prove printability.</p>
+            <p className="leading-snug text-adam-neutral-300">
+              {offInspection.palette.length===1
+                ? "The model has a single color, so it prints with one filament in any export format."
+                : `These are the ${offInspection.palette.length} colors in the model. Export as Orca Color (or generic .3MF) to keep them, then assign a filament to each color in your slicer. STL export drops the colors.`}
+              {offInspection.topology === "inspected" && offInspection.components.length > 1
+                ? ` The model is ${offInspection.components.length} separate pieces in one file; they export together, so check in the slicer that each sits as intended.`
+                : ""}
+            </p>
             {offInspection.topology === "skipped-for-complexity" ? (
-              <p role="status">Complex mesh: only raw RGB palette is inspected.</p>
-            ) : (
-              <ul className="grid gap-1 sm:grid-cols-2" aria-label="Mesh shells">
+              <p role="status" className="text-adam-neutral-400">The model is too detailed to list its pieces here; the colors below are still complete.</p>
+            ) : offInspection.components.length > 1 ? (
+              <ul className="grid gap-1 sm:grid-cols-2" aria-label="Model pieces">
                 {offInspection.components.slice(0, 40).map((part) => (
-                  <li key={part.index} className="rounded border border-white/10 p-1.5">
-                    <strong>Shell {part.index}</strong>: {part.edgeClosed ? "edge-closed" : "open / non-manifold"}
-                    {" / "}{part.triangleCount} triangles / {part.palette.length} RGB
+                  <li key={part.index} className="rounded border border-white/10 p-1.5 text-adam-neutral-300">
+                    <strong className="text-adam-text-primary">Piece {part.index}</strong>: {part.edgeClosed ? "closed surface" : "open surface — may need repair in the slicer"}
+                    {" · "}{part.palette.length} {part.palette.length===1?"color":"colors"}
                   </li>
                 ))}
-                {offInspection.components.length > 40 && <li>{offInspection.components.length - 40} further shells not shown</li>}
+                {offInspection.components.length > 40 && <li>{offInspection.components.length - 40} further pieces not shown</li>}
               </ul>
-            )}
-            <div className="flex flex-wrap gap-1.5" aria-label="RGB palette">
+            ) : null}
+            <div className="flex flex-wrap gap-1.5" aria-label="Model colors">
               {offInspection.palette.slice(0, 96).map((color) => (
                 <span key={color.hex} className="inline-flex items-center gap-1 rounded border border-white/15 px-1.5 py-1">
                   <span className="h-3 w-3 shrink-0 rounded-sm border border-white/25" style={{ backgroundColor: color.hex }} aria-hidden="true" />
-                  {color.hex} ({color.triangleCount})
+                  {color.hex}
+                  {offInspection.triangleCount > 0 && (
+                    <span className="text-adam-neutral-400">
+                      ~{Math.max(1, Math.round((color.triangleCount / offInspection.triangleCount) * 100))}% of triangles
+                    </span>
+                  )}
                 </span>
               ))}
-              {offInspection.palette.length > 96 && <span>{offInspection.palette.length - 96} further RGB colors not shown</span>}
-              {offInspection.uncoloredTriangles > 0 && <span className="rounded border border-white/15 px-1.5 py-1">Uncolored ({offInspection.uncoloredTriangles})</span>}
+              {offInspection.palette.length > 96 && <span>{offInspection.palette.length - 96} further colors not shown</span>}
+              {offInspection.uncoloredTriangles > 0 && <span className="rounded border border-white/15 px-1.5 py-1">No color set on part of the surface — it takes the filament you assign in the slicer</span>}
             </div>
           </div>
         </details>
       )}
       {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
-        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} onBedWarningChange={setBedWarningCount} />
+        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} />
       )}
       {!viewerExpanded && !isCompiling && (
         <OpenScadConsolePanel log={previewConsoleLog} />

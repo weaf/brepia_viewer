@@ -116,6 +116,21 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   await expect(infoTab).toBeVisible({ timeout: 60_000 });
   // Icon-only tab next to Gradient; sections are not visible before selecting it.
   await expect(infoTab).toHaveText("");
+  // The tab is called Customize (not Source) and fits on one row with
+  // Gradient and the info icon without wrapping.
+  const customizeTab = page.getByRole("tab", { name: "Customize" });
+  const gradientTab = page.getByRole("tab", { name: "Gradient" });
+  await expect(customizeTab).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Source/ })).toHaveCount(0);
+  const tabBoxes = await Promise.all(
+    [customizeTab, gradientTab, infoTab].map((tab) => tab.boundingBox()),
+  );
+  for (const box of tabBoxes) expect(box).not.toBeNull();
+  const tabTop = tabBoxes[0]!.y;
+  for (const box of tabBoxes) {
+    expect(Math.abs(box!.y - tabTop)).toBeLessThan(4);
+    expect(box!.height).toBeLessThan(52);
+  }
   await expect(page.getByTestId("viewer-info-button")).toHaveCount(0);
   await expect(page.getByTestId("print-readiness")).toBeHidden();
 
@@ -127,7 +142,7 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   );
   await expect(page.getByTestId("openscad-console")).toContainText("hello from cube");
 
-  await page.getByRole("tab", { name: "Source and parameters" }).click();
+  await page.getByRole("tab", { name: "Customize" }).click();
   await expect(page.getByTestId("print-readiness")).toBeHidden();
 });
 

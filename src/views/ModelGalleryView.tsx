@@ -155,7 +155,7 @@ export function ModelGalleryView() {
   const [fastPreviewEnabled, setFastPreviewEnabled] = useState(false);
   const [outputLimitMiB, setOutputLimitMiB] = useState<OpenScadOutputLimitMiB>(OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB);
   // Gradient is a standard per-model tab. Mount its worker only after the
-  // user enters it; returning to Source keeps the active gradient and export.
+  // user enters it; returning to Customize keeps the active gradient and export.
   const [modelControls, setModelControls] = useState<{
     modelId: string; tab: 'source' | 'gradient' | 'info'; gradientOpened: boolean;
   } | null>(null);
@@ -1020,10 +1020,10 @@ export function ModelGalleryView() {
                 }}>
                 {(['source', 'gradient'] as const).map(tab => <button key={tab} id={`model-${tab}-tab`}
                   type="button" role="tab" aria-selected={controlTab === tab} aria-controls={`model-${tab}-panel`}
-                  aria-label={tab === 'source' ? 'Source and parameters' : 'Gradient'}
+                  aria-label={tab === 'source' ? 'Customize' : 'Gradient'}
                   tabIndex={controlTab === tab ? 0 : -1} onClick={() => selectControlTab(tab)}
-                  className={cn("min-h-11 rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
-                  {tab === 'source' ? (isMobileGallery ? 'Source' : 'Source and parameters') : 'Gradient'}
+                  className={cn("min-h-11 whitespace-nowrap rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
+                  {tab === 'source' ? 'Customize' : 'Gradient'}
                 </button>)}
                 {isMobileGallery && <ModelInfoTab selected={controlTab === 'info'} warningCount={infoWarningCount}
                   tabIndex={controlTab === 'info' ? 0 : -1} onSelect={() => selectControlTab('info')} />}

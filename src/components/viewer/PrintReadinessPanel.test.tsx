@@ -13,43 +13,110 @@ const readiness: PrintReadiness = {
   nonManifoldEdgeCount: 0,
   degenerateTriangleCount: 0,
   inconsistentWinding: false,
-  warnings: ["Open mesh"],
+  warnings: [
+    {
+      id: "open-mesh",
+      severity: "action",
+      title: "The surface is not closed (10 open edges)",
+      detail: "A printable model needs a watertight surface.",
+    },
+  ],
 };
 
+function text(html: string): string {
+  return html.replace(/<!-- -->/g, "");
+}
+
 describe("PrintReadinessPanel", () => {
-  it("is collapsed by default on mobile with key figures in the summary", () => {
+  it("leads with the conclusion in the summary, collapsed on mobile", () => {
     const html = renderToString(
       <PrintReadinessPanel readiness={readiness} defaultOpen={false} />,
     );
-    expect(html).toContain("Print readiness");
-    expect(html.replace(/<!-- -->/g, "")).toContain("414.0 × 200.0 × 143.0 mm");
-    // 1 mesh warning + 1 bed warning: 414 mm does not fit a 256 mm bed.
-    expect(html.replace(/<!-- -->/g, "")).toContain("2 warnings");
-    expect(html).toContain("Too large for bed");
+    expect(html).toContain("Print check");
+    expect(html).toContain("1 thing to check before printing");
+    expect(text(html)).toContain("414.0 × 200.0 × 143.0 mm");
     expect(html).not.toContain('open=""');
   });
 
-  it("warns with the oversize axis and offers bed sizes", () => {
-    const html = renderToString(
-      <PrintReadinessPanel readiness={readiness} defaultOpen />,
+  it("shows model dimensions but no print-bed fit judgement", () => {
+    const html = text(
+      renderToString(<PrintReadinessPanel readiness={readiness} defaultOpen />),
     );
-    expect(html.replace(/<!-- -->/g, "")).toContain(
-      "Too large for the 256 × 256 × 256 mm print bed: X 414 mm exceeds 256 mm",
-    );
-    expect(html).toContain('aria-label="Print bed size"');
-    expect(html).toContain("350 × 350 × 350 mm");
+    expect(html).toContain("414.0 × 200.0 × 143.0 mm");
+    expect(html).toContain("scale and");
+    expect(html).toContain("placement are adjusted in your slicer");
+    expect(html).not.toMatch(/print bed|Too large|Rotate to fit/i);
+    expect(html).not.toContain('aria-label="Print bed size"');
   });
 
-  it("says a fitting model fits, with no bed warning", () => {
-    const html = renderToString(
-      <PrintReadinessPanel
-        readiness={{ ...readiness, dimensionsMm: [100, 80, 40], warnings: [] }}
-        defaultOpen
-      />,
+  it("explains action findings and demotes statistics with explanations", () => {
+    const html = text(
+      renderToString(<PrintReadinessPanel readiness={readiness} defaultOpen />),
     );
-    expect(html).toContain("Fits the 256 × 256 × 256 mm print bed.");
-    expect(html).not.toContain("Too large for bed");
-    expect(html.replace(/<!-- -->/g, "")).not.toContain("warning");
+    expect(html).toContain("The surface is not closed (10 open edges)");
+    expect(html).toContain("watertight surface");
+    expect(html).toContain("Open mesh — not watertight");
+    expect(html).toContain("2 separate pieces in the same file");
+    expect(html).toContain("Unknown while the surface is open");
+    expect(html).toContain("105,472");
+    expect(html).toContain("larger file and");
+  });
+
+  it("says a closed model is good to export, with nothing to fix", () => {
+    const html = text(
+      renderToString(
+        <PrintReadinessPanel
+          readiness={{
+            ...readiness,
+            dimensionsMm: [100, 80, 40],
+            closed: true,
+            bodyCount: 1,
+            volumeMm3: 320000,
+            warnings: [],
+          }}
+          defaultOpen
+        />,
+      ),
+    );
+    expect(html).toContain("Nothing to fix");
+    expect(html).toContain("Good to export");
+    expect(html).toContain("surface is closed (watertight)");
+    expect(html).toContain("Closed mesh — watertight");
+    expect(html).toContain("rough hint of material use");
+  });
+
+  it("presents degenerate triangles as usually harmless, not a warning", () => {
+    const html = text(
+      renderToString(
+        <PrintReadinessPanel
+          readiness={{
+            ...readiness,
+            dimensionsMm: [223.9, 190, 84.53],
+            closed: true,
+            bodyCount: 10,
+            volumeMm3: 345889.6,
+            degenerateTriangleCount: 432,
+            warnings: [
+              {
+                id: "degenerate-triangles",
+                severity: "note",
+                title: "432 degenerate triangles with no area",
+                detail:
+                  "Slicers normally ignore them, so this is usually harmless and needs no action.",
+              },
+            ],
+          }}
+          defaultOpen
+        />,
+      ),
+    );
+    expect(html).toContain("Nothing to fix");
+    expect(html).toContain("1 note");
+    expect(html).toContain(
+      "Usually harmless: 432 degenerate triangles with no area",
+    );
+    expect(html).toContain("needs no action");
+    expect(html).not.toContain("1 warning");
   });
 
   it("is open by default on desktop", () => {
@@ -57,6 +124,5 @@ describe("PrintReadinessPanel", () => {
       <PrintReadinessPanel readiness={readiness} defaultOpen />,
     );
     expect(html).toContain('open=""');
-    expect(html).toContain("Open mesh");
   });
 });
