@@ -134,3 +134,89 @@ export function assessPrintReadiness(mesh: ParsedOff): PrintReadiness {
     warnings,
   };
 }
+
+export type PrintBedPreset = {
+  id: string;
+  label: string;
+  widthMm: number;
+  depthMm: number;
+  heightMm: number;
+};
+
+/** Common print-bed sizes; the user picks the one matching their printer. */
+export const PRINT_BED_PRESETS: PrintBedPreset[] = [
+  { id: "bed-180", label: "180 × 180 × 180 mm", widthMm: 180, depthMm: 180, heightMm: 180 },
+  { id: "bed-220", label: "220 × 220 × 250 mm", widthMm: 220, depthMm: 220, heightMm: 250 },
+  { id: "bed-256", label: "256 × 256 × 256 mm", widthMm: 256, depthMm: 256, heightMm: 256 },
+  { id: "bed-300", label: "300 × 300 × 300 mm", widthMm: 300, depthMm: 300, heightMm: 300 },
+  { id: "bed-350", label: "350 × 350 × 350 mm", widthMm: 350, depthMm: 350, heightMm: 350 },
+];
+
+export const DEFAULT_PRINT_BED_ID = "bed-256";
+
+export function printBedById(id: string | null | undefined): PrintBedPreset {
+  return (
+    PRINT_BED_PRESETS.find((bed) => bed.id === id) ??
+    PRINT_BED_PRESETS.find((bed) => bed.id === DEFAULT_PRINT_BED_ID) ??
+    PRINT_BED_PRESETS[0]
+  );
+}
+
+export type BedFit = {
+  /** Fits as oriented. */
+  fits: boolean;
+  /** Fits when rotated 90° on the plate (X/Y swapped). */
+  fitsRotated: boolean;
+  /** Human-readable verdict naming the oversize axes when it does not fit. */
+  message: string;
+};
+
+function formatBedMm(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+/**
+ * Honest bed-fit check from the model's bounding box: a 414 mm model on
+ * a 256 mm bed must warn, not get a calm summary. Rotation on the plate
+ * is considered; diagonal placement and brims/supports are not, which
+ * the message does not promise.
+ */
+export function assessBedFit(
+  dimensionsMm: [number, number, number],
+  bed: PrintBedPreset,
+): BedFit {
+  const [x, y, z] = dimensionsMm;
+  const fits = x <= bed.widthMm && y <= bed.depthMm && z <= bed.heightMm;
+  const fitsRotated =
+    !fits && y <= bed.widthMm && x <= bed.depthMm && z <= bed.heightMm;
+  if (fits) {
+    return { fits, fitsRotated, message: `Fits the ${bed.label} print bed.` };
+  }
+  if (fitsRotated) {
+    return {
+      fits,
+      fitsRotated,
+      message: `Does not fit the ${bed.label} print bed as oriented, but fits rotated 90° on the plate.`,
+    };
+  }
+  const oversize: string[] = [];
+  if (x > bed.widthMm && x > bed.depthMm) {
+    oversize.push(`X ${formatBedMm(x)} mm exceeds ${formatBedMm(Math.max(bed.widthMm, bed.depthMm))} mm`);
+  }
+  if (y > bed.depthMm && y > bed.widthMm) {
+    oversize.push(`Y ${formatBedMm(y)} mm exceeds ${formatBedMm(Math.max(bed.widthMm, bed.depthMm))} mm`);
+  }
+  if (oversize.length === 0 && (x > bed.widthMm || y > bed.depthMm)) {
+    oversize.push(
+      `footprint ${formatBedMm(x)} × ${formatBedMm(y)} mm exceeds ${formatBedMm(bed.widthMm)} × ${formatBedMm(bed.depthMm)} mm`,
+    );
+  }
+  if (z > bed.heightMm) {
+    oversize.push(`height ${formatBedMm(z)} mm exceeds ${formatBedMm(bed.heightMm)} mm`);
+  }
+  return {
+    fits,
+    fitsRotated,
+    message: `Too large for the ${bed.label} print bed: ${oversize.join("; ")}. Scale it down or split it before printing.`,
+  };
+}

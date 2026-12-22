@@ -1,6 +1,7 @@
 import { ActivityIndicator } from "@/components/brand";
 import { RepositoryLink } from "@/components/RepositoryLink";
 import { BuiltInFolderCard } from "@/components/gallery/BuiltInFolderCard";
+import { ModelThumbnail } from "@/components/gallery/ModelThumbnail";
 import { GalleryDensityToggle } from "@/components/gallery/GalleryDensityToggle";
 import { RecentModelsMenu } from "@/components/gallery/RecentModelsMenu";
 import { OnboardingCard } from "@/components/gallery/OnboardingCard";
@@ -14,7 +15,8 @@ import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "
 import { createChain } from "@/lib/chainGenerator/chainGenerator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ParameterInput } from "@/components/parameter/ParameterInput";
+import { ParametersPanel } from "@/components/parameter/ParametersPanel";
+import { captureCustomizerValues } from "@/lib/openScadPresets";
 import { ModelInfoTab } from "@/components/viewer/ModelInfoTab";
 import { SavedVariantsPanel } from "@/components/parameter/SavedVariantsPanel";
 import { VersionHistoryPanel } from "@/components/parameter/VersionHistoryPanel";
@@ -31,7 +33,7 @@ import { matchesU1GradientProfile } from "@/utils/snapmakerU1ThreeMf";
 import { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import { useLocalProjectBackup } from "@/hooks/useLocalProjectBackup";
 import { useModelThumbnails } from "@/hooks/useModelThumbnails";
-import { useModelExport } from "@/hooks/useModelExport";
+import { useModelExport, type ModelExportFormat } from "@/hooks/useModelExport";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { useOpenBuiltIn } from "@/hooks/useOpenBuiltIn";
 import { supportedSourceFile, useSourceImport } from "@/hooks/useSourceImport";
@@ -68,6 +70,7 @@ import type { Parameter } from "@shared/types";
 import {
   OPENSCAD_EXPORT_FORMATS,
   otherExportFormats,
+  printingExportGuidance,
 } from "@/lib/openScadExportFormats";
 import {
   loadRecentModels,
@@ -241,7 +244,7 @@ export function ModelGalleryView() {
   });
 
 
-  const thumbnails = useModelThumbnails({
+  const { thumbnails, thumbnailStatus } = useModelThumbnails({
     localModels,
     builtIns,
     builtInGalleryCards,
@@ -286,8 +289,14 @@ export function ModelGalleryView() {
     exportingFormat,
     gradientThreeMf,
     exportFormatAvailable,
+    exportFormatUnavailableReason,
     exportModel,
   } = useModelExport({ activeRecord, gradientEnabled });
+  // Disabled export choices say why, in the menu text and as a title.
+  const exportDisabledReason = (format: ModelExportFormat): string | null =>
+    exportingFormat !== null
+      ? "Export in progress…"
+      : exportFormatUnavailableReason(format);
 
 
   const saveActiveRecord = async () => {
@@ -520,6 +529,22 @@ export function ModelGalleryView() {
     return entrypoint ? parseParameters(entrypoint.content) : [];
   }, [activeRecord]);
 
+  // Original parameter values for changed-marking/reset: the baseline
+  // captured when the model was first opened, or the untouched base
+  // project for built-ins. Undefined means "unknown" — no marking.
+  const parameterBaseline = useMemo(() => {
+    if (!activeRecord) return undefined;
+    if (activeRecord.savedVariants) {
+      return activeRecord.savedVariants.originalParameters;
+    }
+    const baseEntrypoint = activeRecord.baseProject?.files.find(
+      (file) => file.path === activeRecord.project.entrypointPath,
+    );
+    return baseEntrypoint
+      ? captureCustomizerValues(baseEntrypoint.content)
+      : undefined;
+  }, [activeRecord]);
+
   const openChainPreview = async (source: string) => {
     const name = "Brepia chain";
     const project = normalizeOpenScadProject({
@@ -546,29 +571,28 @@ export function ModelGalleryView() {
 
   if (activeRecord) {
     const parametersSection = (
-      <section className="p-4">
-        <h2 className="mb-3 text-xs font-semibold text-adam-text-primary">
-          Model parameters
-        </h2>
-        {parameters.length > 0 ? (
-          <div className="flex flex-col gap-4">
-            {parameters.map((parameter) => (
-              <ParameterInput
-                key={`${activeRecord.id}:${parameter.name}`}
-                param={parameter}
-                handleCommit={(next, value) => {
-                  void changeParameter(next, value);
-                }}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="text-xs leading-relaxed text-adam-neutral-400">
-            This model has no exposed parameters. Open a source file
-            above to edit its OpenSCAD code.
-          </p>
-        )}
-      </section>
+      <ParametersPanel
+        key={`parameters:${activeRecord.id}`}
+        parameters={parameters}
+        baseline={parameterBaseline}
+        onCommit={(next, value) => {
+          void changeParameter(next, value);
+        }}
+        onResetParameter={(parameter, value) => {
+          void changeParameter(parameter, value);
+        }}
+        onResetAll={(changed) => {
+          void (async () => {
+            for (const { parameter, value } of changed) {
+              await changeParameter(parameter, value);
+            }
+            toast({
+              title: "Parameters reset",
+              description: `${changed.length} parameter${changed.length === 1 ? "" : "s"} restored to the original values.`,
+            });
+          })();
+        }}
+      />
     );
     return (
       <main className="flex h-full min-h-0 flex-col bg-[#191a1a] text-adam-text-primary">
@@ -588,10 +612,10 @@ export function ModelGalleryView() {
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold" title={activeRecord.name}>
+              <p className="break-words text-sm font-semibold leading-tight" title={activeRecord.name}>
                 {activeRecord.name}
               </p>
-              <p className="hidden truncate font-mono text-[10px] text-adam-neutral-400" title={activeRecord.project.entrypointPath}>
+              <p className="hidden break-all font-mono text-[10px] text-adam-neutral-400 sm:block" title={activeRecord.project.entrypointPath}>
                 {activeRecord.project.entrypointPath}
               </p>
             </div>
@@ -599,7 +623,7 @@ export function ModelGalleryView() {
           <div className="flex shrink-0 items-center justify-end gap-1">
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
-                className="h-10 w-10 shrink-0 gap-1 px-0"
+                className="h-11 w-11 shrink-0 gap-1 px-0"
                 aria-label="Share model link"
                 title="Copy model link"
                 onClick={() => {
@@ -624,7 +648,7 @@ export function ModelGalleryView() {
                 <span className="hidden">Share</span>
               </Button>
             )}
-            <RepositoryLink compact iconOnly />
+            <span className="hidden sm:contents"><RepositoryLink compact iconOnly /></span>
             <ExperimentalMenu
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
@@ -649,9 +673,11 @@ export function ModelGalleryView() {
                       (format) => format.enabled && exportFormatAvailable(format.id),
                     )
                   }
-                  className="h-11 min-h-11 gap-1.5 px-2.5 text-[11px]"
+                  className="h-11 min-h-11 gap-1.5 px-3 text-xs"
                   aria-label="Export model"
-                  title="Export model"
+                  title={exportingFormat !== null
+                    ? "Export in progress…"
+                    : exportFormatUnavailableReason("stl") ?? "Export model"}
                 >
                   {exportingFormat ? (
                     <ActivityIndicator
@@ -661,77 +687,85 @@ export function ModelGalleryView() {
                   ) : (
                     <Download className="h-4 w-4" />
                   )}
-                  <span className="hidden">Export</span>
+                  <span>Export</span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
+              <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
                 <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
                   For printing
                 </DropdownMenuLabel>
-                {OPENSCAD_EXPORT_FORMATS.filter(
-                  (format) => format.enabled && (format.id === "stl" || format.id === "3mf"),
-                ).map((format) => (
-                  <Fragment key={format.id}>
+                {(["3mf", "stl"] as const).map((formatId) => {
+                  const guidance = printingExportGuidance(formatId, !!gradientThreeMf);
+                  return (
                     <DropdownMenuItem
-                      disabled={!exportFormatAvailable(format.id) || exportingFormat !== null}
-                      onSelect={() => void exportModel(format.id)}
+                      key={formatId}
+                      disabled={!exportFormatAvailable(formatId) || exportingFormat !== null}
+                      title={exportDisabledReason(formatId) ?? undefined}
+                      onSelect={() => void exportModel(formatId)}
+                      className="flex min-h-11 flex-col items-start gap-0.5"
                     >
-                      <span>{format.label}</span>
-                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">
-                        {format.id==="3mf"&&gradientThreeMf?"Physical gradient":format.description}
+                      <span className="flex items-center gap-2 font-medium">
+                        {formatId === "3mf" ? ".3MF" : ".STL"}
+                        {guidance.recommended && (
+                          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                            Recommended
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-xs text-adam-neutral-400">
+                        {exportDisabledReason(formatId) ?? guidance.description}
                       </span>
                     </DropdownMenuItem>
-                    {format.id === "3mf" && (
-                      <>
-                        <DropdownMenuSeparator className="mx-2" />
-                        {!gradientThreeMf&&<>
-                        <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
-                          Orca Color
-                        </DropdownMenuLabel>
-                        {(["orca3mf", "orcaparts3mf"] as const).map((orcaFormat) => (
-                          <DropdownMenuItem
-                            key={orcaFormat}
-                            aria-label={orcaFormat === "orca3mf" ? "Orca Color: Single Object" : "Orca Color: Parts"}
-                            disabled={!exportFormatAvailable(orcaFormat) || exportingFormat !== null}
-                            onSelect={() => void exportModel(orcaFormat)}
-                            className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
-                          >
-                            <span className="font-medium">
-                              {orcaFormat === "orca3mf" ? "Single Object" : "Parts"}
-                            </span>
-                            <span className="text-xs text-adam-neutral-400">
-                              {orcaFormat === "orca3mf"
-                                ? "All colors, one object (.3MF)"
-                                : "Separate parts when possible (.3MF)"}
-                            </span>
-                          </DropdownMenuItem>
-                        ))}
-                        <DropdownMenuSeparator className="mx-2" />
-                        </>}
-                        <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
-                          Snapmaker U1 3MF
-                        </DropdownMenuLabel>
-                        {(["0.2","0.4"] as const).map((nozzle) => (
-                          <Fragment key={nozzle}>
-                            {(gradientThreeMf?["orcaparts3mf"] as const:["orca3mf","orcaparts3mf"] as const).map((variant) => (
-                              <DropdownMenuItem
-                                key={variant}
-                                aria-label={"Snapmaker U1: " + nozzle + " mm: " + (gradientThreeMf?"Gradient":variant === "orca3mf" ? "Single Object" : "Parts")}
-                                disabled={!exportFormatAvailable(variant) || exportingFormat !== null || !!gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)}
-                                onSelect={() => void exportModel(variant,nozzle)}
-                                className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
-                              >
-                                <span className="font-medium">{"U1 " + nozzle + " mm" + (gradientThreeMf?"":(" · "+(variant === "orca3mf" ? "Single Object" : "Parts")))}</span>
-                                <span className="text-xs text-adam-neutral-400">{gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)?"Match gradient nozzle / line width":"Bed-centered 3MF with U1 profile"}</span>
-                              </DropdownMenuItem>
-                            ))}
-                          </Fragment>
-                        ))}
-                        <DropdownMenuSeparator className="mx-2" />
-                      </>
-                    )}
+                  );
+                })}
+                <DropdownMenuSeparator className="mx-2" />
+                {!gradientThreeMf && (
+                  <>
+                    <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
+                      Orca Color
+                    </DropdownMenuLabel>
+                    {(["orca3mf", "orcaparts3mf"] as const).map((orcaFormat) => (
+                      <DropdownMenuItem
+                        key={orcaFormat}
+                        aria-label={orcaFormat === "orca3mf" ? "Orca Color: Single Object" : "Orca Color: Parts"}
+                        disabled={!exportFormatAvailable(orcaFormat) || exportingFormat !== null}
+                        title={exportDisabledReason(orcaFormat) ?? undefined}
+                        onSelect={() => void exportModel(orcaFormat)}
+                        className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
+                      >
+                        <span className="font-medium">
+                          {orcaFormat === "orca3mf" ? "Single Object" : "Parts"}
+                        </span>
+                        <span className="text-xs text-adam-neutral-400">
+                          {exportDisabledReason(orcaFormat) ??
+                            printingExportGuidance(orcaFormat, false).description}
+                        </span>
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator className="mx-2" />
+                  </>
+                )}
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
+                  Snapmaker U1 3MF
+                </DropdownMenuLabel>
+                {(["0.2", "0.4"] as const).map((nozzle) => (
+                  <Fragment key={nozzle}>
+                    {(gradientThreeMf ? ["orcaparts3mf"] as const : ["orca3mf", "orcaparts3mf"] as const).map((variant) => (
+                      <DropdownMenuItem
+                        key={variant}
+                        aria-label={"Snapmaker U1: " + nozzle + " mm: " + (gradientThreeMf ? "Gradient" : variant === "orca3mf" ? "Single Object" : "Parts")}
+                        disabled={!exportFormatAvailable(variant) || exportingFormat !== null || !!gradientThreeMf && !matchesU1GradientProfile(nozzle, gradientThreeMf)}
+                        title={exportDisabledReason(variant) ?? (gradientThreeMf && !matchesU1GradientProfile(nozzle, gradientThreeMf) ? "Match the gradient nozzle and line width to this profile, or use .3MF" : undefined)}
+                        onSelect={() => void exportModel(variant, nozzle)}
+                        className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
+                      >
+                        <span className="font-medium">{"U1 " + nozzle + " mm" + (gradientThreeMf ? "" : (" · " + (variant === "orca3mf" ? "Single Object" : "Parts")))}</span>
+                        <span className="text-xs text-adam-neutral-400">{exportDisabledReason(variant) ?? (gradientThreeMf && !matchesU1GradientProfile(nozzle, gradientThreeMf) ? "Match gradient nozzle / line width" : gradientThreeMf ? "Physical gradient colors with the U1 profile, bed-centered" : "Model colors kept, bed-centered with the U1 profile")}</span>
+                      </DropdownMenuItem>
+                    ))}
                   </Fragment>
                 ))}
+                <DropdownMenuSeparator className="mx-2" />
                 <DropdownMenuItem
                     aria-expanded={otherFormatsOpen}
                     onSelect={(event) => { event.preventDefault(); setOtherFormatsOpen((v) => !v); }}
@@ -742,20 +776,22 @@ export function ModelGalleryView() {
                   {otherFormatsOpen && (<>
                     <DropdownMenuItem className="pl-6"
                       disabled={!exportFormatAvailable("scad") || exportingFormat !== null}
+                      title={exportDisabledReason("scad") ?? undefined}
                       onSelect={() => void exportModel("scad")}
                     >
                       <span>.SCAD</span>
-                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">Source code</span>
+                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">{exportDisabledReason("scad") ?? "Source code — re-open and edit later"}</span>
                     </DropdownMenuItem>
                     {otherExportFormats().map((format) => (
                       <DropdownMenuItem className="pl-6"
                         key={format.id}
                         disabled={!exportFormatAvailable(format.id) || exportingFormat !== null}
+                        title={exportDisabledReason(format.id) ?? undefined}
                         onSelect={() => void exportModel(format.id)}
                       >
                         <span>{format.label}</span>
                         <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">
-                          {format.description}
+                          {exportDisabledReason(format.id) ?? format.description}
                         </span>
                       </DropdownMenuItem>
                     ))}
@@ -766,23 +802,44 @@ export function ModelGalleryView() {
               type="button"
               size="sm"
               onClick={() => void saveActiveRecord()}
-              className="h-11 min-h-11 gap-1.5 px-2.5 text-[11px]"
+              className="h-11 min-h-11 gap-1.5 px-3 text-xs"
               aria-label="Save"
               title="Save"
             >
-              <Check className="h-4 w-4" /> <span className="hidden">Save</span>
+              <Check className="h-4 w-4" /> <span>Save</span>
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Clear local data"
-              title="Clear local data (requires confirmation)"
-              onClick={() => void clearViewerData()}
-              className="h-11 w-11 shrink-0 text-adam-neutral-300"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="More editor actions"
+                  title="More actions"
+                  className="h-11 w-11 shrink-0 text-adam-neutral-300"
+                >
+                  <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-1rem)]">
+                <DropdownMenuItem asChild className="min-h-11 sm:hidden">
+                  <a href="https://github.com/weaf/brepia_viewer" target="_blank" rel="noopener noreferrer">
+                    GitHub repository
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="mx-2 sm:hidden" />
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-red-300">
+                  Danger zone
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  onSelect={() => void clearViewerData()}
+                  title="Clear local data (requires confirmation)"
+                  className="min-h-11 gap-2 text-red-300 focus:bg-red-950/50 focus:text-red-200"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" /> Clear local data
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
@@ -928,7 +985,7 @@ export function ModelGalleryView() {
               </Suspense>
               {savedVariantsVisible && (
                 <SavedVariantsPanel
-                  key={activeRecord.id}
+                  key={`variants:${activeRecord.id}`}
                   saved={activeRecord.savedVariants}
                   onCreate={savedVariantActions.create}
                   onApply={savedVariantActions.select}
@@ -942,7 +999,7 @@ export function ModelGalleryView() {
               )}
               {versionHistoryVisible && (
                 <VersionHistoryPanel
-                  key={activeRecord.id}
+                  key={`history:${activeRecord.id}`}
                   record={activeRecord}
                   onRestored={onVersionRestored}
                 />
@@ -1033,7 +1090,7 @@ export function ModelGalleryView() {
               required; uploaded models are saved locally on this device.
             </p>
             {storageStatus && storageStatus.usageBytes !== null && (
-              <p className="mt-1 truncate text-[11px] text-adam-neutral-400 sm:mt-2 sm:text-xs" data-testid="storage-status">
+              <p className="mt-1 break-words text-[11px] leading-relaxed text-adam-neutral-400 sm:mt-2 sm:text-xs" data-testid="storage-status">
                 Local storage: {formatStorageBytes(storageStatus.usageBytes)}
                 {storageStatus.quotaBytes !== null &&
                   ` of ${formatStorageBytes(storageStatus.quotaBytes)} used`}
@@ -1447,30 +1504,20 @@ export function ModelGalleryView() {
                         className="absolute inset-0 z-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
                         aria-label={`Open ${record.name}`}
                       />
-                      <div className={cn("pointer-events-none relative z-[1] flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50", compactGallery ? "mb-2.5" : "mb-4")}>
-                        {thumbnails[record.id]?.revision ===
-                        record.updatedAt ? (
-                          <img
-                            src={thumbnails[record.id].url}
-                            alt={`Preview of ${record.name}`}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <Box
-                            className="h-8 w-8 text-adam-neutral-600"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </div>
+                      <ModelThumbnail
+                        name={record.name}
+                        url={thumbnails[record.id]?.revision === record.updatedAt ? thumbnails[record.id].url : undefined}
+                        status={thumbnailStatus[record.id]}
+                        className={cn("pointer-events-none relative z-[1]", compactGallery ? "mb-2.5" : "mb-4")}
+                      />
                       <div className="pointer-events-none relative z-[1] flex items-start justify-between gap-3">
                         <div className="flex min-w-0 gap-3">
                           <Box className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" />
                           <div className="min-w-0">
-                            <h3 className="truncate text-sm font-medium">
+                            <h3 className="break-words text-sm font-medium leading-snug">
                               {record.name}
                             </h3>
-                            <p className="mt-1 truncate font-mono text-[10px] text-adam-neutral-400">
+                            <p className="mt-1 break-all font-mono text-[10px] leading-snug text-adam-neutral-400">
                               {record.project.entrypointPath}
                             </p>
                           </div>
@@ -1539,6 +1586,7 @@ export function ModelGalleryView() {
                           card={item}
                           repositoryLabel={getModelRepositories().find((source) => source.id === item.repositoryId)?.label ?? "Built-in models"}
                           thumbnailUrl={thumbnails[previewId]?.revision === item.representative.sha ? thumbnails[previewId]?.url : undefined}
+                          thumbnailStatus={thumbnailStatus[previewId]}
                           disabled={isOpeningModel}
                           compact={compactGallery}
                           onOpen={openBuiltInAndRecord}
@@ -1566,45 +1614,27 @@ export function ModelGalleryView() {
                             compactGallery ? "p-2.5" : "min-h-64 p-4",
                           )}
                       >
-                        <div className={cn("flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50", compactGallery ? "mb-2.5" : "mb-4")}>
-                          {thumbnails[
-                            builtInModelRecordId(entry.path, entry.repositoryId)
-                          ]?.revision === entry.sha ? (
-                            <img
-                              src={
-                                thumbnails[
-                                  builtInModelRecordId(
-                                    entry.path,
-                                    entry.repositoryId,
-                                  )
-                                ].url
-                              }
-                              alt={`Preview of ${entry.name}`}
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <Box
-                              className="h-8 w-8 text-adam-neutral-600"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </div>
+                        <ModelThumbnail
+                          name={entry.name}
+                          url={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.revision === entry.sha ? thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)].url : undefined}
+                          status={thumbnailStatus[builtInModelRecordId(entry.path, entry.repositoryId)]}
+                          className={compactGallery ? "mb-2.5" : "mb-4"}
+                        />
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex min-w-0 gap-3">
                             <Box className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" />
                             <div className="min-w-0">
-                              <h3 className="truncate text-sm font-medium">
+                              <h3 className="break-words text-sm font-medium leading-snug">
                                 {entry.name}
                               </h3>
-                              <p className="mt-1 truncate text-[10px] text-adam-neutral-400">
+                              <p className="mt-1 break-words text-[10px] leading-snug text-adam-neutral-400">
                                 {entry.category}
                               </p>
                             </div>
                           </div>
                         </div>
-                        <div className={cn("flex items-center justify-between text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
-                          <span className="truncate font-mono">
+                        <div className={cn("flex items-start justify-between gap-2 text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
+                          <span className="min-w-0 break-all font-mono leading-snug">
                             {entry.path}
                           </span>
                           <span className="ml-3 shrink-0 group-hover:text-adam-text-primary">

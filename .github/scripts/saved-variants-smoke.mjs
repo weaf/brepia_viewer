@@ -137,8 +137,49 @@ async function checkDevice(device) {
     await select.selectOption("Wide");
     await page.waitForFunction(() => document.querySelector('input[name="width"]')?.value === "35");
     await page.screenshot({ path: path.join(output, device.name + "-saved-variants.png"), fullPage: true });
+    // Diagnostic: record aria-pressed transitions and the hit target at
+    // the toggle centre, so a click that does not hide the panel says
+    // whether it never toggled, toggled twice, or was reopened.
+    await page.evaluate(() => {
+      window.__presetsToggleLog = [];
+      const button = document.querySelector('[aria-label="Hide saved variants"]');
+      if (button) {
+        new MutationObserver(() => {
+          window.__presetsToggleLog.push(
+            button.getAttribute("aria-label") + "=" + button.getAttribute("aria-pressed"),
+          );
+        }).observe(button, { attributes: true });
+        const rect = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        window.__presetsToggleLog.push(
+          "hit=" + (hit ? hit.tagName + "." + hit.className : "none") +
+          " rect=" + [rect.x, rect.y, rect.width, rect.height].join(","),
+        );
+      }
+    });
     await page.getByRole("button", { name: "Hide saved variants" }).click();
-    await panel.waitFor({ state: "detached" });
+    try {
+      await panel.waitFor({ state: "detached", timeout: 5000 });
+    } catch {
+      const log = await page.evaluate(() => {
+        const panels = document.querySelectorAll('[data-testid="saved-variants-panel"]');
+        const chain = [];
+        let node = panels[0];
+        while (node && chain.length < 8) {
+          chain.push(node.tagName + (node.id ? "#" + node.id : "") +
+            (node.getAttribute && node.getAttribute("data-testid")
+              ? "[" + node.getAttribute("data-testid") + "]" : ""));
+          node = node.parentElement;
+        }
+        return {
+          toggleLog: window.__presetsToggleLog,
+          panelCount: panels.length,
+          panelChain: chain,
+          buttonLabel: document.querySelector('[aria-pressed]')?.getAttribute("aria-label"),
+        };
+      });
+      throw new Error("Hide saved variants did not detach panel; toggle log: " + JSON.stringify(log));
+    }
     assert.equal(await page.getByRole("button", { name: "Show saved variants" }).getAttribute("aria-pressed"), "false");
     await page.screenshot({ path: path.join(output, device.name + "-presets-collapsed.png"), fullPage: true });
     await showPresets();
@@ -159,14 +200,34 @@ async function checkDevice(device) {
       Array.from(document.querySelector('[aria-label="Choose saved variant"]')?.options ?? [])
         .some(option => option.value === "Wide renamed"));
 
-    page.once("dialog", dialog => void dialog.accept());
+    // Deleting updates the list immediately (no confirm dialog), a
+    // toast confirms it, and Undo restores the variant.
+    await panel.getByRole("button", { name: "Delete" }).click();
+    await page.waitForFunction(() =>
+      !Array.from(document.querySelector('[aria-label="Choose saved variant"]')?.options ?? [])
+        .some(option => option.value === "Wide renamed"));
+    await page.getByText("Variant deleted", { exact: true }).waitFor({ state: "visible" });
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.waitForFunction(() =>
+      Array.from(document.querySelector('[aria-label="Choose saved variant"]')?.options ?? [])
+        .some(option => option.value === "Wide renamed"));
+    assert.equal(await select.inputValue(), "Wide renamed", "Undo restores the variant as active");
     await panel.getByRole("button", { name: "Delete" }).click();
     await page.waitForFunction(() =>
       !Array.from(document.querySelector('[aria-label="Choose saved variant"]')?.options ?? [])
         .some(option => option.value === "Wide renamed"));
 
+    // A clamped parameter value explains itself instead of silently changing.
+    const widthInput = page.getByRole("textbox", { name: "Width", exact: true });
+    await widthInput.fill("999");
+    await widthInput.press("Tab");
+    await page.waitForFunction(() => document.querySelector('input[name="width"]')?.value === "100");
+    await page.getByTestId("parameter-clamp-notice")
+      .filter({ hasText: "999 is outside the allowed range 1–100, so 100 is used." })
+      .waitFor({ state: "visible" });
+
     assert.deepEqual(errors, [], "Uncaught browser errors");
-    console.log("[" + device.name + "] PASS standard Presets toggle, JSON, one-tap save, switch, reset, reload, rename, delete");
+    console.log("[" + device.name + "] PASS standard Presets toggle, JSON, one-tap save, switch, reset, reload, rename, delete+undo, clamp notice");
   } catch (error) {
     failures.push(device.name + ": " + (error?.stack ?? String(error)));
     await page.screenshot({ path: path.join(output, device.name + "-saved-variants-failed.png"), fullPage: true }).catch(() => {});

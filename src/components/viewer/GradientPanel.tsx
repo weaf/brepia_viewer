@@ -1,4 +1,4 @@
-import {defaultFilaments,initialConfig,validateGradientSettings,matchingGradientParts,type Config,type GradientSettings} from '@/lib/gradient/gradientConfig';
+import {defaultFilaments,initialConfig,validateGradientSettings,matchingGradientParts,nextFilamentColor,anchorsWithFilamentStop,anchorsWithoutFilament,type Config,type GradientSettings} from '@/lib/gradient/gradientConfig';
 import {getModelGradientSettings,saveModelGradientSettings} from '@/services/localModelLibrary';
 import {validateGradientArchive,type GradientThreeMfExport} from "@/lib/gradient/gradientDownload";
 import {mappingKey,type PartCatalog,type PartRequest} from "@/lib/gradient/perPart";
@@ -312,6 +312,42 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   if(anchors.length<=2||selectedStop===0||selectedStop===anchors.length-1)return;
   setAnchors(old=>old.filter((_,i)=>i!==selectedStop));setSelectedStop(i=>Math.max(0,i-1));
  };
+ const [filamentNotice,setFilamentNotice]=useState('');
+ // Adding a filament must change the gradient visibly: give it a color
+ // stop in the current config right away (stops otherwise hide under
+ // Advanced settings) and say where it landed.
+ const addFilament=()=>{
+  const id="f"+nextFilamentId.current++;
+  const label="F"+(filaments.length+1);
+  setFilaments(old=>[...old,{id,color:nextFilamentColor(old.map(f=>f.color))}]);
+  const inserted=anchorsWithFilamentStop(anchors,id);
+  if(inserted){
+   setAnchors(inserted.anchors);setSelectedStop(inserted.index);
+   setFilamentNotice(label+" added as a color stop at "+Math.round(inserted.anchors[inserted.index].position*100)+"%. Change its color above, or move/remove the stop under Advanced settings → Color stops.");
+  }else{
+   setFilamentNotice(label+" added. Give it a color stop under Advanced settings → Color stops to use it in the gradient.");
+  }
+ };
+ // Why a filament cannot be removed, or null when it can. Removing a
+ // filament also removes its interior color stops in the current
+ // config, so adding one by mistake is one click to undo.
+ const filamentRemoveBlocker=(id:string):string|null=>{
+  if(filaments.length<=2)return "At least two filaments are needed";
+  if(Object.entries(configs).some(([key,c])=>key!==configKey&&c.anchors.some(a=>a.filamentId===id)))
+   return "Used by another gradient's color stop — remove that stop first";
+  if(Object.values(unassigned).includes(id))
+   return "Mapped to an original part color — change that mapping first";
+  if(anchorsWithoutFilament(anchors,id)===null)
+   return "Used by an end color stop — change that stop to another filament first (Advanced settings → Color stops)";
+  return null;
+ };
+ const removeFilament=(id:string,index:number)=>{
+  if(filamentRemoveBlocker(id))return;
+  const rest=anchorsWithoutFilament(anchors,id);
+  if(rest&&rest.length!==anchors.length){setAnchors(rest);setSelectedStop(i=>Math.min(i,rest.length-1));}
+  setFilaments(old=>old.filter(f=>f.id!==id));
+  setFilamentNotice("F"+(index+1)+" removed"+(rest&&rest.length!==anchors.length?" with its color stop":"")+".");
+ };
  const move=(i:number,value:number)=>{
   if(i<=0||i>=anchors.length-1)return;
   const a=anchors[i-1].position,b=anchors[i+1].position,gap=Math.min(0.0001,(b-a)/4);
@@ -342,8 +378,9 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  <GradientPatternTiles pattern={pattern} scope={scope} currentPartIndex={currentPart?.index??0} useProgressiveRings={useProgressiveRings} usePreciseRings={usePreciseRings} hasFadeSettings={!!fadeSettings} firstColor={firstColor} lastColor={lastColor} colorAt={colorAt} onSelectPattern={selectPattern}/>
  <div data-testid="gradient-colors" className="space-y-2">
  <div className="flex items-center justify-between gap-2"><span className="font-medium">Colors</span><span className="text-adam-neutral-300">{filaments.length} filaments</span></div>
- <div className="flex flex-wrap gap-2">{filaments.map((f,i)=><div key={f.id} className="flex items-center gap-1 rounded border px-1 py-1"><label>F{i+1} <input aria-label={"Filament "+(i+1)+" color"} type="color" className="h-10 w-12 cursor-pointer" value={f.color} onChange={e=>setFilaments(old=>old.map(x=>x.id===f.id?{...x,color:e.target.value}:x))}/></label><button type="button" aria-label={"Remove filament "+(i+1)} disabled={filaments.length<=2||anchors.some(a=>a.filamentId===f.id)||Object.values(configs).some(c=>c.anchors.some(a=>a.filamentId===f.id))||Object.values(unassigned).includes(f.id)} onClick={()=>setFilaments(old=>old.filter(x=>x.id!==f.id))}>×</button></div>)}</div>
- <button type="button" className="rounded border px-2 py-1" disabled={filaments.length>=30} onClick={()=>{const id="f"+nextFilamentId.current++;setFilaments(old=>[...old,{id,color:"#ffffff"}]);}}>+ Filament</button>
+ <div className="flex flex-wrap gap-2">{filaments.map((f,i)=>{const blocker=filamentRemoveBlocker(f.id);return <div key={f.id} className="flex items-center gap-1 rounded border px-1 py-1"><label>F{i+1} <input aria-label={"Filament "+(i+1)+" color"} type="color" className="h-10 w-12 cursor-pointer" value={f.color} onChange={e=>setFilaments(old=>old.map(x=>x.id===f.id?{...x,color:e.target.value}:x))}/></label><button type="button" aria-label={"Remove filament "+(i+1)} title={blocker??("Remove filament "+(i+1)+(anchors.some(a=>a.filamentId===f.id)?" and its color stop":""))} disabled={blocker!==null} onClick={()=>removeFilament(f.id,i)}>×</button></div>;})}</div>
+ <button type="button" className="rounded border px-2 py-1" disabled={filaments.length>=30} title={filaments.length>=30?"At most 30 filaments":"Add a filament with its own color stop in the gradient"} onClick={addFilament}>+ Filament</button>
+ {filamentNotice&&<p role="status" data-testid="gradient-filament-notice" className="text-adam-neutral-300">{filamentNotice}</p>}
 
  <div aria-hidden="true" className="h-3 rounded-sm border border-white/10" style={{background:colorStrip}}/>
  </div>

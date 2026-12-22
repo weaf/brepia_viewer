@@ -121,43 +121,51 @@ export function calculateParameterStep(param: Parameter): number {
 }
 
 /**
- * Determines if a parameter represents a measurement in millimeters
+ * Determines if a parameter represents a measurement in millimeters.
+ *
+ * Token-based on purpose: substring matching labelled dimensionless
+ * factors as "mm" whenever their name also contained a measurement word
+ * ("size_factor", "branch_length_ratio"). A dimensionless token
+ * (factor, ratio, scale, count, angle, …) always wins; otherwise a
+ * measurement token, an "_mm" suffix, or an explicit mm mention in the
+ * description counts as a measurement.
  */
+const DIMENSIONLESS_TOKENS = new Set([
+  'factor', 'ratio', 'scale', 'scaling', 'percent', 'percentage',
+  'count', 'amount', 'number', 'angle', 'rotation', 'degree', 'degrees',
+  'seed', 'resolution', 'quality', 'strength', 'density', 'opacity',
+  'alpha', 'iteration', 'iterations', 'segment', 'segments', 'side',
+  'sides', 'teeth', 'row', 'rows', 'column', 'columns', 'layer',
+  'layers', 'multiplier', 'exponent', 'fraction', 'proportion',
+  'temperature', 'speed', 'duration', 'weight', 'fn', 'fa', 'fs',
+]);
+const MEASUREMENT_TOKENS = new Set([
+  'width', 'height', 'length', 'depth', 'thickness', 'radius',
+  'diameter', 'distance', 'size', 'offset', 'gap', 'spacing', 'margin',
+  'padding', 'inset', 'extrude', 'dimension', 'dimensions', 'clearance',
+  'chamfer', 'fillet', 'bore', 'wall',
+]);
+
+function nameTokens(text: string): string[] {
+  return text
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+}
+
 export function isMeasurementParameter(param: Parameter): boolean {
-  // Common measurement-related terms
-  const measurementTerms = [
-    'width',
-    'height',
-    'length',
-    'depth',
-    'thickness',
-    'radius',
-    'diameter',
-    'distance',
-    'size',
-    'offset',
-    'gap',
-    'spacing',
-    'margin',
-    'padding',
-    'inset',
-    'extrude',
-    'dimension',
-  ];
-
-  // Check if parameter name or displayName contains measurement terms
-  const nameToCheck = param.name.toLowerCase();
-  const displayNameToCheck = param.displayName.toLowerCase();
-
-  // Only consider number type parameters
   if (param.type !== 'number' && param.type !== undefined) {
     return false;
   }
-
-  // Check if the parameter name or display name contains any measurement terms
-  return measurementTerms.some(
-    (term) => nameToCheck.includes(term) || displayNameToCheck.includes(term),
-  );
+  const tokens = [
+    ...nameTokens(param.name),
+    ...nameTokens(param.displayName),
+  ];
+  if (tokens.some((token) => DIMENSIONLESS_TOKENS.has(token))) return false;
+  if (/(^|_)mm$/i.test(param.name)) return true;
+  if (tokens.some((token) => MEASUREMENT_TOKENS.has(token))) return true;
+  return /\bmm\b|millimet/i.test(param.description ?? '');
 }
 
 /**
@@ -236,6 +244,37 @@ export function validateParameterValue(
   }
 
   return value;
+}
+
+/**
+ * Like validateParameterValue, but also explains the adjustment when
+ * the entered value could not be used as typed. Silently turning 999
+ * into 36 looks like the input was ignored; the notice says why.
+ */
+export function explainParameterValue(
+  param: Parameter,
+  value: Parameter['value'],
+): { value: Parameter['value']; notice: string | null } {
+  const validated = validateParameterValue(param, value);
+  if (param.type !== 'number' && param.type) {
+    return { value: validated, notice: null };
+  }
+  const numeric = typeof value === 'string' && !value.trim()
+    ? NaN : Number(value);
+  if (!Number.isFinite(numeric)) {
+    return {
+      value: validated,
+      notice: `Not a number — reset to ${validated}.`,
+    };
+  }
+  if (numeric !== validated) {
+    const { min, max } = calculateParameterRange(param);
+    return {
+      value: validated,
+      notice: `${numeric} is outside the allowed range ${min}–${max}, so ${validated} is used.`,
+    };
+  }
+  return { value: validated, notice: null };
 }
 
 export function updateParameter(code: string, param: Parameter): string {

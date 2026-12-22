@@ -93,6 +93,33 @@ describe("useModelExport", () => {
     expect(render().exportingFormat).toBeNull();
   });
 
+  it("explains why a format is unavailable", () => {
+    let api = render();
+    expect(api.exportFormatUnavailableReason("stl")).toBe("Preview is not ready yet");
+    api.handlePreviewExportStateChange(previewState({ isCompiling: true }));
+    api = render();
+    expect(api.exportFormatUnavailableReason("stl")).toBe("Compiling preview…");
+    expect(api.exportFormatUnavailableReason("scad")).toBe("Compiling preview…");
+    api.handlePreviewExportStateChange(previewState({ output: undefined }));
+    api = render();
+    expect(api.exportFormatUnavailableReason("stl")).toContain("No compiled model yet");
+    expect(api.exportFormatUnavailableReason("scad")).toBeNull();
+    api.handlePreviewExportStateChange(previewState());
+    api = render();
+    expect(api.exportFormatUnavailableReason("stl")).toBeNull();
+    expect(api.exportFormatUnavailableReason("3mf")).toBeNull();
+  });
+
+  it("explains an unavailable gradient export", () => {
+    const gradientThreeMf = { available: false, nozzle: 0.4, lineWidth: 0.42 };
+    let api = render(true);
+    api.handlePreviewExportStateChange(previewState({ gradientThreeMf }));
+    api = render(true);
+    expect(api.exportFormatAvailable("3mf")).toBe(false);
+    expect(api.exportFormatUnavailableReason("3mf")).toContain("Gradient export is not ready");
+    expect(api.exportFormatUnavailableReason("stl")).toBeNull();
+  });
+
   it("only exposes the gradient archive while gradient is enabled", () => {
     const gradientThreeMf = {
       available: true,

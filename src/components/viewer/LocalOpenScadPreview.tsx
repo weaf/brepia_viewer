@@ -157,6 +157,7 @@ export function LocalOpenScadPreview({
   const [featureEdges, setFeatureEdges] = useState<FeatureEdge[]>([]);
   const [offInspection, setOffInspection] = useState<OffColorInspection | null>(null);
   const [printReadiness, setPrintReadiness] = useState<PrintReadiness | null>(null);
+  const [bedWarningCount, setBedWarningCount] = useState(0);
   const [meshTimings, setMeshTimings] = useState<{
     workerTotalMs: number;
     workerBuffersMs: number;
@@ -556,7 +557,7 @@ export function LocalOpenScadPreview({
   const infoWarningCount =
     previewConsoleLog.entries.filter(
       (entry) => entry.level === "warning" || entry.level === "error",
-    ).length + (printReadiness?.warnings.length ?? 0);
+    ).length + (printReadiness?.warnings.length ?? 0) + bedWarningCount;
   useEffect(() => {
     onInfoWarningCountChange?.(infoWarningCount);
   }, [infoWarningCount, onInfoWarningCountChange]);
@@ -567,7 +568,7 @@ export function LocalOpenScadPreview({
           <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
             <span className="shrink-0">Parts & colors</span>
-            <span className="truncate text-adam-neutral-300">
+            <span className="break-words text-adam-neutral-300">
               {offInspection.triangleCount.toLocaleString()} triangles · {offInspection.palette.length} {offInspection.palette.length===1?"color":"colors"}
               {offInspection.topology === "inspected" ? " · " + offInspection.components.length + " shells" : ""}
             </span>
@@ -601,7 +602,7 @@ export function LocalOpenScadPreview({
         </details>
       )}
       {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
-        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} />
+        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} onBedWarningChange={setBedWarningCount} />
       )}
       {!viewerExpanded && !isCompiling && (
         <OpenScadConsolePanel log={previewConsoleLog} />
@@ -615,7 +616,7 @@ export function LocalOpenScadPreview({
         : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-[16rem]" : "min-h-[22rem]"}`}
       aria-label="3D model preview"
     >
-      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] truncate rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] text-white/75">
+      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-all rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] leading-snug text-white/75">
         {entrypoint.path}
       </div>
       <button type="button"
@@ -639,6 +640,7 @@ export function LocalOpenScadPreview({
             onGradientCancel={()=>setGradientPickPoints(null)}
             onGradientPick={gradientActive && gradientPickPoints!==null && gradientPickPoints.length<2 ? pickGradientPoint : undefined}
             onPartMoveChange={reportPartMove}
+            modelKey={modelId}
             color="#00A6FF"
             isMobile={isMobile}
           />

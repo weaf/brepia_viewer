@@ -61,6 +61,31 @@ export function useModelExport({
     );
   };
 
+  /**
+   * Why a format cannot be exported right now, or null when it can.
+   * Disabled menu items show this instead of leaving the user to guess.
+   */
+  const exportFormatUnavailableReason = (
+    format: ModelExportFormat,
+  ): string | null => {
+    if (!activeRecord || !previewExportState ||
+        previewExportState.project !== activeRecord.project) {
+      return "Preview is not ready yet";
+    }
+    if (previewExportState.isCompiling) {
+      return "Compiling preview…";
+    }
+    if (exportFormatAvailable(format)) return null;
+    if (isThreeMfFormat(format) && gradientThreeMf) {
+      return "Gradient export is not ready — check the Gradient panel";
+    }
+    if (format === "stl" || format === "3mf" ||
+        format === "orca3mf" || format === "orcaparts3mf") {
+      return "No compiled model yet — wait for the preview";
+    }
+    return "Not available for this model";
+  };
+
   const exportModel = async (format: ModelExportFormat, u1Nozzle?: SnapmakerU1Nozzle) => {
     if (
       !activeRecord ||
@@ -156,6 +181,7 @@ export function useModelExport({
     exportingFormat,
     gradientThreeMf,
     exportFormatAvailable,
+    exportFormatUnavailableReason,
     exportModel,
   };
 }

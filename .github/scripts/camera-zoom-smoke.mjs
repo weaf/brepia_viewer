@@ -104,8 +104,17 @@ try {
       await waitForInspector();
       await page.getByRole("button", { name: "Cancel preview" }).waitFor({ state: "hidden", timeout: 90000 });
       assert.equal(await autoFit.getAttribute("data-camera-auto-fit"), "false",
-        "Recompiling a parameter must not re-enable Stage auto-fitting");
+        "Recompiling a parameter must not re-enable camera auto-fitting");
       await canvas.screenshot({ path: path.join(evidence, device.name + "-after-parameter.png") });
+
+      // The visible Fit/Reset button re-frames the model and re-arms auto-fit.
+      await preview.getByRole("button", { name: "Fit model to view" }).click();
+      await page.waitForFunction(
+        () => document.querySelector("[data-camera-auto-fit]")?.getAttribute("data-camera-auto-fit") === "true",
+        null, { timeout: 12000 },
+      );
+      await page.waitForTimeout(350);
+      await canvas.screenshot({ path: path.join(evidence, device.name + "-after-fit.png") });
 
       // A different model starts in its own camera session and may auto-fit.
       await page.getByRole("button", { name: "Back to model gallery" }).click();

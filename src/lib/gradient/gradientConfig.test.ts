@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {initialConfig,defaultFilaments,validateGradientSettings,matchingGradientParts,type GradientSettings} from './gradientConfig';
+import {initialConfig,defaultFilaments,validateGradientSettings,matchingGradientParts,nextFilamentColor,anchorsWithFilamentStop,anchorsWithoutFilament,type GradientSettings} from './gradientConfig';
 import type {PartCatalog} from './perPart';
 const key='a'.repeat(64),id=key+':0';
 const settings=():GradientSettings=>({version:2,modelId:'model-a',sourceKey:key,configs:{whole:structuredClone(initialConfig),[id]:{...structuredClone(initialConfig),count:12}},filaments:structuredClone(defaultFilaments),assigned:[id],unassigned:{[id+'/uncolored']:'f2'},scope:'part',selectedPart:id,previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}});
@@ -40,5 +40,49 @@ describe('versioned model gradient settings',()=>{
   expect(matchingGradientParts(saved,catalog)).toMatchObject({assigned:[id],scope:'part',selectedPart:id,unassigned:{[id+'/uncolored']:'f2'}});
   expect(matchingGradientParts(saved,{sourceKey:'b'.repeat(64),parts:[{id:'b'.repeat(64)+':0',originalColors:['uncolored']}]} as PartCatalog)).toEqual({configs:{whole:saved.configs.whole},assigned:[],unassigned:{},selectedPart:'b'.repeat(64)+':0',scope:'whole'});
   expect(matchingGradientParts(saved,{...catalog,parts:[]})).toMatchObject({assigned:[],unassigned:{},selectedPart:'',scope:'whole',configs:{whole:saved.configs.whole}});
+ });
+});
+
+describe('filament color stops',()=>{
+ it('adding a filament creates a visible middle stop',()=>{
+  const inserted=anchorsWithFilamentStop(initialConfig.anchors,'f3')!;
+  expect(inserted.index).toBe(1);
+  expect(inserted.anchors).toEqual([
+   {position:0,filamentId:'f1'},
+   {position:.5,filamentId:'f3'},
+   {position:1,filamentId:'f2'},
+  ]);
+ });
+ it('inserts into the largest gap and keeps positions strictly increasing',()=>{
+  const anchors=[{position:0,filamentId:'f1'},{position:.25,filamentId:'f3'},{position:1,filamentId:'f2'}];
+  const inserted=anchorsWithFilamentStop(anchors,'f4')!;
+  expect(inserted.anchors[inserted.index]).toEqual({position:.625,filamentId:'f4'});
+  const positions=inserted.anchors.map(a=>a.position);
+  expect(positions).toEqual([...positions].sort((a,b)=>a-b));
+  expect(new Set(positions).size).toBe(positions.length);
+ });
+ it('does not duplicate a stop or exceed the stop limit',()=>{
+  expect(anchorsWithFilamentStop(initialConfig.anchors,'f1')).toBeNull();
+  const full=Array.from({length:30},(_,i)=>({position:i/29,filamentId:'f'+(i+1)}));
+  expect(anchorsWithFilamentStop(full,'f31')).toBeNull();
+ });
+ it('removing a filament removes its interior stops only',()=>{
+  const anchors=[{position:0,filamentId:'f1'},{position:.5,filamentId:'f3'},{position:1,filamentId:'f2'}];
+  expect(anchorsWithoutFilament(anchors,'f3')).toEqual(initialConfig.anchors);
+  expect(anchorsWithoutFilament(anchors,'f1')).toBeNull();
+  expect(anchorsWithoutFilament(anchors,'f2')).toBeNull();
+  expect(anchorsWithoutFilament(initialConfig.anchors,'f9')).toEqual(initialConfig.anchors);
+ });
+ it('new filaments get a distinct starter color',()=>{
+  const color=nextFilamentColor(defaultFilaments.map(f=>f.color));
+  expect(defaultFilaments.map(f=>f.color)).not.toContain(color);
+  expect(nextFilamentColor([color])).not.toBe(color);
+  expect(nextFilamentColor([color.toUpperCase()])).not.toBe(color);
+ });
+ it('settings with an auto-created stop still validate for persistence',()=>{
+  const v=settings();
+  v.filaments=[...defaultFilaments,{id:'f3',color:nextFilamentColor(defaultFilaments.map(f=>f.color))}];
+  v.configs.whole={...v.configs.whole,anchors:anchorsWithFilamentStop(v.configs.whole.anchors,'f3')!.anchors};
+  expect(validateGradientSettings(v,'model-a')).toEqual(v);
  });
 });

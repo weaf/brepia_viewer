@@ -3,6 +3,8 @@ import { Code2, Folder, Link2 } from "lucide-react";
 import type { BuiltInModel } from "@/services/localModelLibrary";
 import { builtInModelRecordId } from "@/services/localModelLibrary";
 import type { BuiltInGalleryCard } from "@/lib/builtInGalleryGroups";
+import { ModelThumbnail } from "@/components/gallery/ModelThumbnail";
+import type { ThumbnailStatus } from "@/lib/galleryThumbnail";
 
 type FolderCard = Extract<BuiltInGalleryCard, { kind: "folder" }>;
 
@@ -10,6 +12,7 @@ export function BuiltInFolderCard({
   card,
   repositoryLabel,
   thumbnailUrl,
+  thumbnailStatus,
   disabled,
   onOpen,
   onOpenChainGenerator,
@@ -18,6 +21,7 @@ export function BuiltInFolderCard({
   card: FolderCard;
   repositoryLabel: string;
   thumbnailUrl?: string;
+  thumbnailStatus?: ThumbnailStatus;
   disabled: boolean;
   /** Denser card for the standard compact gallery grid. */
   compact?: boolean;
@@ -38,18 +42,18 @@ export function BuiltInFolderCard({
         onClick={() => setExpanded((current) => !current)}
         className={`flex w-full flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue ${compact ? "p-2.5" : "min-h-64 p-4"}`}
       >
-        <div className={`${compact ? "mb-2.5" : "mb-4"} flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50`}>
-          {thumbnailUrl ? (
-            <img src={thumbnailUrl} alt={"Preview of " + card.label + " folder"} loading="lazy" className="h-full w-full object-cover" />
-          ) : (
-            <Folder className="h-8 w-8 text-adam-neutral-600" aria-hidden="true" />
-          )}
-        </div>
+        <ModelThumbnail
+          name={card.label}
+          url={thumbnailUrl}
+          status={thumbnailStatus}
+          folder
+          className={compact ? "mb-2.5" : "mb-4"}
+        />
         <div className="flex min-w-0 items-start gap-3">
           <Folder className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" aria-hidden="true" />
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-medium">{card.label}</h3>
-            <p className="mt-1 text-[10px] text-adam-neutral-400">
+            <h3 className="break-words text-sm font-medium leading-snug">{card.label}</h3>
+            <p className="mt-1 break-all text-[10px] leading-snug text-adam-neutral-400">
               {repositoryLabel} / {card.folder}
             </p>
           </div>

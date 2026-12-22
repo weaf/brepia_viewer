@@ -9,6 +9,14 @@ import * as THREE from "three";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ModelPoint } from "@/lib/measureDistance";
 import { scadAxisToViewerDirection, scadToViewerOffset, type VisualMoveOffset } from "@/lib/visualMoveAxes";
+import {
+  clipPlanes,
+  orthographicFitDistance,
+  orthographicFitZoom,
+  perspectiveFitDistance,
+  resizedOrthographicZoom,
+  zoomLimits,
+} from "@/lib/cameraFraming";
 
 // Subcomponents of ThreeScene, split out to keep the scene component
 // focused on state and layout. Behavior is unchanged.
@@ -31,8 +39,163 @@ export function GradientPickOverlay({points, modelRef, offset}: {points: ModelPo
   </group>;
 }
 
-export function ViewerControls({ uprightLocked, enabled, onUserCameraMove }: { uprightLocked: boolean; enabled: boolean; onUserCameraMove: () => void }) {
+type ControlsWithTarget = {
+  target: THREE.Vector3;
+  update: () => void;
+};
+
+function asControls(value: unknown): ControlsWithTarget | null {
+  if (!value || typeof value !== "object") return null;
+  const candidate = value as Partial<ControlsWithTarget>;
+  return candidate.target instanceof THREE.Vector3 &&
+    typeof candidate.update === "function"
+    ? (candidate as ControlsWithTarget)
+    : null;
+}
+
+/**
+ * Owns camera framing: instant, deterministic fits instead of the
+ * animated implicit fitting that used to re-run on mode/resize changes
+ * and could leave the model cropped, tiny, or the camera inside it.
+ *
+ * - On mount, on projection switch, and when the model size changes
+ *   while the user has not framed manually (`autoFit`), the whole model
+ *   is fitted with margin, preserving the current viewing direction.
+ * - On viewport resize with `autoFit`, refit to the new size; with a
+ *   manual framing, scale the ortho zoom so the same world height
+ *   stays visible (expanded view / measure panel / rotation).
+ * - `fitRequest` increments (Fit/Reset button, double-click) reset to
+ *   the default direction, centered, fitted.
+ * - Mode toggles (measure, move, wireframe-style previews) never touch
+ *   the camera by themselves.
+ */
+export function CameraFramingController({
+  radius,
+  autoFit,
+  fitRequest,
+  defaultDirection,
+}: {
+  radius: number;
+  autoFit: boolean;
+  fitRequest: number;
+  defaultDirection: readonly [number, number, number];
+}) {
   const camera = useThree((state) => state.camera);
+  const rawControls = useThree((state) => state.controls);
+  const controls = asControls(rawControls);
+  const size = useThree((state) => state.size);
+  const invalidate = useThree((state) => state.invalidate);
+  const lastDirection = useRef(new THREE.Vector3(...defaultDirection).normalize());
+  const lastSize = useRef<{ width: number; height: number } | null>(null);
+  const fittedCamera = useRef<THREE.Camera | null>(null);
+  const handledFitRequest = useRef(0);
+
+  const applyFit = useCallback(
+    (direction: THREE.Vector3, resetUp: boolean) => {
+      if (size.width < 10 || size.height < 10) return;
+      const dir = direction.lengthSq() > 1e-9
+        ? direction.clone().normalize()
+        : new THREE.Vector3(...defaultDirection).normalize();
+      let distance: number;
+      if (camera instanceof THREE.OrthographicCamera) {
+        camera.zoom = orthographicFitZoom(radius, size);
+        distance = orthographicFitDistance(radius);
+      } else if (camera instanceof THREE.PerspectiveCamera) {
+        camera.zoom = 1;
+        distance = perspectiveFitDistance(radius, size, camera.fov);
+      } else {
+        return;
+      }
+      camera.position.copy(dir).multiplyScalar(distance);
+      if (resetUp) camera.up.set(0, 1, 0);
+      camera.lookAt(0, 0, 0);
+      const { near, far } = clipPlanes(distance, radius);
+      camera.near = near;
+      camera.far = far;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      if (controls) {
+        controls.target.set(0, 0, 0);
+        controls.update();
+      }
+      lastDirection.current.copy(dir);
+      fittedCamera.current = camera;
+      invalidate();
+    },
+    [camera, controls, size, radius, defaultDirection, invalidate],
+  );
+
+  // Explicit Fit/Reset: default direction, centered, fitted, and
+  // auto-fit re-arms (the caller clears the manual flag).
+  useEffect(() => {
+    if (fitRequest === 0 || fitRequest === handledFitRequest.current) return;
+    handledFitRequest.current = fitRequest;
+    applyFit(new THREE.Vector3(...defaultDirection), true);
+  }, [fitRequest, applyFit, defaultDirection]);
+
+  // First fit for this camera instance (mount or ortho/perspective
+  // switch, which remounts the camera at an arbitrary default zoom).
+  // Preserve the direction the user was looking from.
+  useEffect(() => {
+    if (fittedCamera.current === camera) return;
+    applyFit(lastDirection.current, false);
+  }, [camera, applyFit]);
+
+  // Model size changed (new model, parameter render): refit only while
+  // the user has not taken over the framing.
+  const lastRadius = useRef<number | null>(null);
+  useEffect(() => {
+    if (lastRadius.current === radius) return;
+    const first = lastRadius.current === null;
+    lastRadius.current = radius;
+    if (!first && autoFit) applyFit(lastDirection.current, false);
+  }, [radius, autoFit, applyFit]);
+
+  // Viewport resize (expanded view, measure panel, rotation, window).
+  useEffect(() => {
+    const previous = lastSize.current;
+    lastSize.current = { width: size.width, height: size.height };
+    if (!previous || (previous.width === size.width && previous.height === size.height)) {
+      return;
+    }
+    if (autoFit) {
+      applyFit(lastDirection.current, false);
+    } else if (camera instanceof THREE.OrthographicCamera) {
+      const zoom = resizedOrthographicZoom(camera.zoom, previous, size);
+      if (zoom !== null) {
+        camera.zoom = zoom;
+        camera.updateProjectionMatrix();
+        invalidate();
+      }
+    }
+  }, [size, autoFit, applyFit, camera, invalidate]);
+
+  // Track the live viewing direction (for projection switches) and keep
+  // near/far planes bracketing the model at any dolly distance.
+  useFrame(() => {
+    const target = controls?.target ?? new THREE.Vector3();
+    const offset = camera.position.clone().sub(target);
+    const distance = offset.length();
+    if (distance > 1e-6) lastDirection.current.copy(offset).normalize();
+    if (camera instanceof THREE.OrthographicCamera ||
+        camera instanceof THREE.PerspectiveCamera) {
+      const { near, far } = clipPlanes(distance, radius);
+      if (Math.abs(camera.near - near) / near > 0.25 ||
+          Math.abs(camera.far - far) / far > 0.25) {
+        camera.near = near;
+        camera.far = far;
+        camera.updateProjectionMatrix();
+      }
+    }
+  });
+
+  return null;
+}
+
+export function ViewerControls({ uprightLocked, enabled, onUserCameraMove, radius }: { uprightLocked: boolean; enabled: boolean; onUserCameraMove: () => void; radius: number }) {
+  const camera = useThree((state) => state.camera);
+  const rawControls = useThree((state) => state.controls);
+  const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
 
   useEffect(() => {
@@ -43,16 +206,23 @@ export function ViewerControls({ uprightLocked, enabled, onUserCameraMove }: { u
     // world-up before OrbitControls takes over so Top/Bottom and the view gizmo
     // stay deterministic instead of preserving an already-rolled frame.
     camera.up.set(0, 1, 0);
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(asControls(rawControls)?.target ?? new THREE.Vector3());
     camera.updateMatrixWorld();
     invalidate();
-  }, [camera, invalidate, uprightLocked]);
+  }, [camera, rawControls, invalidate, uprightLocked]);
+
+  // Limits relative to the model size: zooming out cannot make the
+  // model vanish and dollying cannot strand the camera far away,
+  // whatever the model's absolute scale is.
+  const { minZoom, maxZoom } = zoomLimits(orthographicFitZoom(radius, size));
+  const minDistance = Math.max(radius * 0.1, 0.01);
+  const maxDistance = Math.max(radius * 40, 10);
 
   if (uprightLocked) {
-    return <OrbitControls makeDefault enabled={enabled} onStart={onUserCameraMove} minZoom={0.01} maxZoom={1000} />;
+    return <OrbitControls makeDefault enabled={enabled} onStart={onUserCameraMove} minZoom={minZoom} maxZoom={maxZoom} minDistance={minDistance} maxDistance={maxDistance} />;
   }
 
-  return <ArcballControls makeDefault enabled={enabled} onStart={onUserCameraMove} minZoom={0.01} maxZoom={1000} />;
+  return <ArcballControls makeDefault enabled={enabled} onStart={onUserCameraMove} minZoom={minZoom} maxZoom={maxZoom} minDistance={minDistance} maxDistance={maxDistance} />;
 }
 
 // Preserve the small visible gizmo ball, but let a finger grab it from a

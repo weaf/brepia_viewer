@@ -4,7 +4,7 @@ import { updateParameter as updateParameterCore } from '@/lib/utilsCore';
 import {
   calculateParameterRange, calculateParameterStep, cssToHex, escapeQuotes,
   escapeRegExp, escapeReplacement, isColorParameter, isMeasurementParameter,
-  updateParameter, validateParameterValue,
+  explainParameterValue, updateParameter, validateParameterValue,
 } from './parameterUtils';
 
 const param = (over: Partial<Parameter>): Parameter => ({
@@ -33,7 +33,24 @@ describe('parameter classification without a DOM', () => {
     expect(isColorParameter(param({ type: 'string', value: '#fff', defaultValue: '#000' }))).toBe(false);
   });
   it('detects measurement parameters by name', () => {
-    expect(typeof isMeasurementParameter(param({}))).toBe('boolean');
+    expect(isMeasurementParameter(param({}))).toBe(true);
+    expect(isMeasurementParameter(param({ name: 'wall_thickness', displayName: 'Wall Thickness' }))).toBe(true);
+    expect(isMeasurementParameter(param({ name: 'branch_length', displayName: 'Branch Length' }))).toBe(true);
+    expect(isMeasurementParameter(param({ name: 'base_radius_mm', displayName: 'Base Radius Mm' }))).toBe(true);
+    expect(isMeasurementParameter(param({ name: 'reach', displayName: 'Reach', description: 'Reach in mm' }))).toBe(true);
+  });
+  it('never labels dimensionless factors as mm', () => {
+    for (const [name, displayName] of [
+      ['size_factor', 'Size Factor'],
+      ['branch_length_ratio', 'Branch Length Ratio'],
+      ['scale', 'Scale'],
+      ['hole_count', 'Hole Count'],
+      ['branch_angle', 'Branch Angle'],
+      ['profile_strength', 'Profile Strength'],
+      ['$fn', 'Resolution'],
+    ] as const) {
+      expect(isMeasurementParameter(param({ name, displayName })), name).toBe(false);
+    }
   });
 });
 
@@ -116,5 +133,29 @@ describe('Customizer numeric values from input to OpenSCAD source', () => {
     expect(updateParameterCore(code, enumParam)).toBe(
       code.replace('body_profile = "uniform"', 'body_profile = "spindle"'),
     );
+  });
+});
+
+describe('explainParameterValue', () => {
+  it('explains clamping instead of silently changing the value', () => {
+    const p = param({ range: { min: 0, max: 36, step: 1 } });
+    expect(explainParameterValue(p, '999')).toEqual({
+      value: 36,
+      notice: '999 is outside the allowed range 0–36, so 36 is used.',
+    });
+    expect(explainParameterValue(p, -5)).toEqual({
+      value: 0,
+      notice: '-5 is outside the allowed range 0–36, so 0 is used.',
+    });
+  });
+  it('explains non-numeric input and stays quiet for valid values', () => {
+    const p = param({ range: { min: 0, max: 36, step: 1 } });
+    expect(explainParameterValue(p, 'abc').notice).toContain('Not a number');
+    expect(explainParameterValue(p, '')).toEqual({
+      value: 10,
+      notice: 'Not a number — reset to 10.',
+    });
+    expect(explainParameterValue(p, '20')).toEqual({ value: 20, notice: null });
+    expect(explainParameterValue(p, 36)).toEqual({ value: 36, notice: null });
   });
 });

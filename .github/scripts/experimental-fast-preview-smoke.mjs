@@ -145,7 +145,7 @@ try {
       await page.getByRole('button', { name: 'Export model' }).click();
       const [plainDownload] = await Promise.all([
         page.waitForEvent('download', { timeout: 30000 }),
-        page.getByRole('menuitem', { name: /\.3MF.*3D Manufacturing Format/ }).click(),
+        page.getByRole('menuitem', { name: /\.3MF.*Recommended/ }).click(),
       ]);
       const plainPath = path.join(evidence, device.name + '-latest-geometry.3mf');
       await plainDownload.saveAs(plainPath);

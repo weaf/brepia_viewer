@@ -55,7 +55,7 @@ export function RecentModelsMenu({
             onSelect={entry.open}
           >
             <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 truncate">{entry.name}</span>
+            <span className="min-w-0 break-words">{entry.name}</span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

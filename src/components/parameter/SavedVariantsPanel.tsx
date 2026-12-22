@@ -141,7 +141,7 @@ export function SavedVariantsPanel({
           disabled={!selected}
           onClick={onUpdate}
           aria-label="Update selected variant"
-          title="Update selected variant with the current parameters"
+          title={selected ? "Update selected variant with the current parameters" : "Choose a saved variant first"}
         >
           <Save className={iconClass} aria-hidden="true" />
           <span className={iconLabelClass}>Update</span>
@@ -152,7 +152,7 @@ export function SavedVariantsPanel({
           className={iconActionClass}
           disabled={!selected}
           aria-label="Rename selected variant"
-          title="Rename selected variant"
+          title={selected ? "Rename selected variant" : "Choose a saved variant first"}
           onClick={() => {
             setName(selected);
             setRenaming(true);
@@ -168,7 +168,7 @@ export function SavedVariantsPanel({
           disabled={!selected}
           onClick={onDelete}
           aria-label="Delete selected variant"
-          title="Delete selected variant"
+          title={selected ? "Delete selected variant (can be undone from the toast)" : "Choose a saved variant first"}
         >
           <Trash2 className={iconClass} aria-hidden="true" />
           <span className={iconLabelClass}>Delete</span>
@@ -202,7 +202,7 @@ export function SavedVariantsPanel({
           disabled={names.length === 0}
           onClick={onExport}
           aria-label="Export preset JSON"
-          title="Export OpenSCAD Customizer JSON"
+          title={names.length === 0 ? "Save or import a variant before exporting" : "Export OpenSCAD Customizer JSON"}
         >
           <Download className={iconClass} aria-hidden="true" />
           <span className={iconLabelClass}>Export JSON</span>
