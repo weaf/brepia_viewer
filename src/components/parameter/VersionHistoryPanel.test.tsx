@@ -115,6 +115,11 @@ describe("VersionHistoryList", () => {
     expect(html).toContain("current version is unchanged");
     expect(html).toContain('aria-label="Restore version from');
     expect(html).toContain('aria-label="Cancel preview"');
+    // Mobile: the text takes the full row instead of a narrow column
+    // beside the buttons, which share the row below it.
+    expect(html).toContain("basis-full");
+    expect(html).toContain("sm:basis-auto");
+    expect(html).toContain("flex-1 sm:flex-none");
   });
 
   it("does not offer restoring the current version onto itself", () => {

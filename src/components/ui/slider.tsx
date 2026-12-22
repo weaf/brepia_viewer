@@ -24,6 +24,8 @@ const Slider = React.forwardRef<
       hideDefaultMarker = false,
       variant = 'default',
       defaultMarkerStyle = 'dot',
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
       ...props
     },
     ref,
@@ -383,7 +385,15 @@ const Slider = React.forwardRef<
               </div>
             ))}
         </SliderPrimitive.Track>
-        <SliderPrimitive.Thumb className="hidden" />
+        {/* The visible handle is drawn by the track fill; the Radix thumb
+            carries role="slider" for assistive tech and keyboard focus, so
+            it must stay in the accessibility tree (sr-only, not hidden)
+            and carry the accessible name passed to the slider. */}
+        <SliderPrimitive.Thumb
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledBy}
+          className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:h-5 focus-visible:w-5 focus-visible:rounded-full focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+        />
       </SliderPrimitive.Root>
     );
   },

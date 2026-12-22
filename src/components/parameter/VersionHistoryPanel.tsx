@@ -19,7 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 
 function formatSnapshotTime(createdAt: string): string {
-  return new Date(createdAt).toLocaleString(undefined, {
+  return new Date(createdAt).toLocaleString("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -58,7 +58,7 @@ export function HistoryPreviewBanner({
       role="status"
       className="mx-3 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-adam-blue/50 bg-adam-blue/10 px-3 py-2 text-xs text-adam-text-primary lg:mx-5"
     >
-      <span className="flex min-w-0 flex-1 items-center gap-2">
+      <span className="flex min-w-0 basis-full items-center gap-2 sm:basis-auto sm:flex-1">
         <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           Previewing version from {time} in the model view — your current
@@ -67,7 +67,7 @@ export function HistoryPreviewBanner({
       </span>
       <Button
         type="button"
-        className="h-11"
+        className="h-11 flex-1 sm:flex-none"
         disabled={restoring}
         aria-label={`Restore version from ${time}`}
         onClick={onRestore}
@@ -78,7 +78,7 @@ export function HistoryPreviewBanner({
       <Button
         type="button"
         variant="outline"
-        className="h-11"
+        className="h-11 flex-1 sm:flex-none"
         disabled={restoring}
         aria-label="Cancel preview"
         onClick={onCancel}

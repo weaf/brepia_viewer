@@ -5,6 +5,8 @@ import {
   filterParameters,
   groupParameters,
   isParameterChanged,
+  parameterSearchMatch,
+  shouldClearClampNotice,
 } from "./parameterPanel";
 
 const param = (over: Partial<Parameter>): Parameter => ({
@@ -41,6 +43,47 @@ describe("filterParameters", () => {
     expect(filterParameters(parameters, "reach").map((p) => p.name)).toEqual(["branch_length"]);
     expect(filterParameters(parameters, "branch radius")).toEqual([]);
     expect(filterParameters(parameters, "  ")).toEqual(parameters);
+  });
+
+  it("puts name matches before description-only matches", () => {
+    const parameters = [
+      param({ name: "wall", displayName: "Wall", group: "Shell", description: "Relative to the diameter" }),
+      param({ name: "outer_diameter", displayName: "Outer Diameter", group: "Shell" }),
+      param({ name: "rim", displayName: "Rim", group: "Top", description: "Diameter of the rim edge" }),
+      param({ name: "inner_diameter", displayName: "Inner Diameter", group: "Shell" }),
+    ];
+    expect(filterParameters(parameters, "diameter").map((p) => p.name)).toEqual([
+      "outer_diameter",
+      "inner_diameter",
+      "wall",
+      "rim",
+    ]);
+    expect(parameterSearchMatch(parameters[0], "diameter")).toBe("description");
+    expect(parameterSearchMatch(parameters[1], "diameter")).toBe("name");
+    expect(parameterSearchMatch(parameters[1], "shell diameter")).toBe("name");
+    expect(parameterSearchMatch(parameters[1], "rim")).toBeNull();
+  });
+});
+
+describe("shouldClearClampNotice", () => {
+  it("keeps the notice for the echo of the clamped commit", () => {
+    // Typed 9999, committed the clamped 300, parent hands 300 back.
+    expect(shouldClearClampNotice(90, 300, 300)).toBe(false);
+  });
+
+  it("clears the notice when reset/variant/history changes the value", () => {
+    // Per-parameter reset back to the original 90.
+    expect(shouldClearClampNotice(300, 90, 300)).toBe(true);
+    // A variant or history version with yet another value.
+    expect(shouldClearClampNotice(300, 120, 300)).toBe(true);
+    // Vector parameters compare by value, not identity.
+    expect(shouldClearClampNotice([300, 10], [90, 10], [300, 10])).toBe(true);
+    expect(shouldClearClampNotice([90, 10], [300, 10], [300, 10])).toBe(false);
+  });
+
+  it("does nothing when the value did not change", () => {
+    expect(shouldClearClampNotice(300, 300, 300)).toBe(false);
+    expect(shouldClearClampNotice(90, 90, undefined)).toBe(false);
   });
 });
 

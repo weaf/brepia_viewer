@@ -25,7 +25,7 @@ function render(selected: string | null) {
 }
 
 describe("SavedVariantsPanel", () => {
-  it("keeps every preset action as a labelled 44px icon button for the mobile row", () => {
+  it("shows a visible text label on every preset action at every width", () => {
     const html = render("Large");
     for (const label of [
       "Restore original parameters",
@@ -38,13 +38,18 @@ describe("SavedVariantsPanel", () => {
     ]) {
       expect(html).toContain(`aria-label="${label}"`);
     }
-    // One non-wrapping action row below desktop, wrapping with text on desktop.
+    // 3x2 grid below desktop so labels fit, wrapping row on desktop.
     expect(html).toContain('data-testid="saved-variants-actions"');
-    expect(html).toContain("flex-nowrap");
+    expect(html).toContain("grid-cols-3");
     expect(html).toContain("lg:flex-wrap");
-    // Icon-only below desktop: 44px targets, labels hidden until lg.
-    expect(html).toContain("h-11 w-11");
-    expect(html).toContain("hidden lg:inline");
+    // Visible short labels (not icon-only, not hidden until lg); only the
+    // longer suffixes ("variant", "JSON") are desktop-only.
+    for (const text of ["Update", "Rename", "Delete", "Save new", "Import", "Export", "Original"]) {
+      expect(html).toContain(`>${text}<`);
+    }
+    expect(html).not.toContain('class="hidden lg:inline">Update');
+    // A selected variant disables nothing, so no hint is shown.
+    expect(html).not.toContain('data-testid="saved-variants-disabled-hint"');
     // No function removed: select, name input and file input remain.
     expect(html).toContain('aria-label="Choose saved variant"');
     expect(html).toContain('aria-label="Name for new variant"');
@@ -59,5 +64,28 @@ describe("SavedVariantsPanel", () => {
     // Saving a new variant and importing stay available.
     expect(html).not.toMatch(/disabled=""[^>]*aria-label="Save new variant"/);
     expect(html).not.toMatch(/disabled=""[^>]*aria-label="Import preset JSON"/);
+    // The reason is visible text, not only a hover tooltip, and the
+    // disabled actions point at it.
+    expect(html).toContain('data-testid="saved-variants-disabled-hint"');
+    expect(html).toContain("Choose a saved variant to update, rename or delete it.");
+    expect(html).toContain('aria-describedby="saved-variants-disabled-hint"');
+  });
+
+  it("explains in text why export is disabled when no variant exists", () => {
+    const html = renderToString(
+      <SavedVariantsPanel
+        saved={{ originalParameters: {}, parameterSets: {}, activeName: null }}
+        onCreate={noop}
+        onApply={noop}
+        onUpdate={noop}
+        onRename={noop}
+        onDelete={noop}
+        onReset={noop}
+        onImport={noop}
+        onExport={noop}
+      />,
+    );
+    expect(html).toMatch(/disabled=""[^>]*aria-label="Export preset JSON"/);
+    expect(html).toContain("Save or import a variant before exporting.");
   });
 });

@@ -10,9 +10,12 @@ import {
 interface ColorPickerProps {
   color: string;
   onChange: (color: string) => void;
+  /** Parameter name the color belongs to, for accessible names. */
+  label?: string;
 }
 
-export function ColorPicker({ color, onChange }: ColorPickerProps) {
+export function ColorPicker({ color, onChange, label }: ColorPickerProps) {
+  const name = label ?? 'Color';
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState(color.replace('#', ''));
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -52,7 +55,7 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <button
-          aria-label="Toggle color picker"
+          aria-label={`Toggle color picker for ${name}, currently ${color}`}
           ref={triggerRef}
           className="relative inline-flex h-6 w-fit items-center gap-2 overflow-hidden rounded-md bg-adam-neutral-800 pl-2 pr-1 text-xs text-adam-neutral-10 transition-colors duration-200 ease-out focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
         >
@@ -65,6 +68,7 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
               <span className="text-adam-neutral-400">#</span>
               <input
                 type="text"
+                aria-label={`${name} hex color`}
                 value={inputValue}
                 onChange={handleHexChange}
                 onBlur={handleHexBlur}

@@ -540,6 +540,16 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   old.onmessage!({data:{blob}});await flush();
  });
 
+ it('shows labelled stop markers and a spaced filament count in the main view',()=>{
+  const markers=tree.find(n=>n.props['data-testid']==='gradient-stop-markers');
+  expect(markers).toBeDefined();
+  expect(markers!.props['aria-label']).toBe('Gradient stops: F1 at 0%, F2 at 100%');
+  const labels=tree.filter(n=>Array.isArray(n.props.children)&&(n.props.children as unknown[])[0]==='F').map(n=>(n.props.children as unknown[]).join(''));
+  expect(labels).toContain('F1');expect(labels).toContain('F2');
+  expect(tree.some(n=>n.props.children==='2 filaments')).toBe(true);
+  expect(tree.some(n=>typeof n.props['aria-label']==='string'&&n.props['aria-label'].startsWith('Select gradient stop 1, filament F1'))).toBe(true);
+  expect(get('Filament 1 color')).toBeDefined();
+ });
  it('presents a simple mode first: intro, pattern, colors, with range/fade under Advanced',()=>{
   const ids=tree.map(n=>n.props['data-testid']).filter(Boolean);
   expect(ids.indexOf('gradient-simple-intro')).toBeGreaterThanOrEqual(0);
