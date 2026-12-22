@@ -677,15 +677,15 @@ export function LocalOpenScadPreview({
           />
         </div>
       )}
-      {/* The strip stays mounted in expanded view too: unmounting it
-          there made expand/exit a two-step canvas resize that could
-          leave the model framed for the wrong height. */}
+      {/* Overlay chip, not in-flow: taking layout height shortened the
+          mobile canvas enough to push the model under the top controls.
+          Pointer-events-none so it never blocks a drag. */}
       {printReadiness && !fastStlOnly && (
         <p
           data-testid="model-dimension-strip"
-          className="z-10 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-white/10 bg-adam-neutral-800 px-3 py-1.5 text-[11px] text-adam-neutral-300"
+          className="pointer-events-none absolute bottom-12 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-white/10 bg-black/60 px-2 py-1 text-[11px] text-white/80"
         >
-          <span className="font-medium text-adam-text-primary">
+          <span className="font-medium text-white">
             {printReadiness.dimensionsMm.map((value) => (value >= 100 ? value.toFixed(1) : value.toFixed(2))).join(" × ")} mm
           </span>
           <span>
@@ -693,7 +693,6 @@ export function LocalOpenScadPreview({
             {offInspection && offInspection.palette.length > 0
               ? ` · ${offInspection.palette.length} ${offInspection.palette.length === 1 ? "color" : "colors"}`
               : " · one filament"}
-            {" "}· scale and placement are set in your slicer
           </span>
         </p>
       )}
