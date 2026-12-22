@@ -466,6 +466,16 @@ try {
          !await singleObject.isVisible() || !await parts.isVisible()) {
         violations.push(device.name+' Orca Color group or its two export options missing');
       }
+      // The recommended choice is first and says what happens to colors;
+      // plain STL must say model colors are lost.
+      const firstItem=page.getByRole('menuitem').first();
+      if(!/\.3MF/.test(await firstItem.innerText()) || !/Recommended/.test(await firstItem.innerText())) {
+        violations.push(device.name+' recommended .3MF is not the first export choice');
+      }
+      const stlItem=page.getByRole('menuitem',{name:/\.STL/}).first();
+      if(!/colors are lost/.test(await stlItem.innerText())) {
+        violations.push(device.name+' STL export does not say model colors are lost');
+      }
       await page.screenshot({path:path.join(evidence,device.name+'-orca-export-menu.png')});
       const [download]=await Promise.all([
         page.waitForEvent('download',{timeout:40000}),

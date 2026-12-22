@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Export menu: the recommended choice now comes first — ".3MF" with a Recommended badge (the physical gradient archive when a gradient is active) — and every printing choice says in one sentence what happens to colors and in the slicer: plain .3MF and .STL are single color (STL explicitly loses model colors), Orca Color keeps all model colors, Parts keeps them through splitting, and the Snapmaker U1 choices say colors are kept with the U1 profile. "Other formats" descriptions now state what each format is for instead of repeating its name. The For printing / Other formats grouping and the single Export-menu 3MF path are unchanged.
+
 - Editor header: Export and Save now show their text labels instead of icon-only buttons, so the main actions are recognisable on mobile. "Clear local data" is no longer a trash icon directly beside Save — it moved into the header's More menu under a red "Danger zone" heading (still with its confirmation dialog), and on mobile the GitHub link moved into the same menu to make room. Header touch targets are at least 44px.
 
 - Silent feedback fixes: deleting a saved variant now updates the list immediately and shows a toast with Undo (no confirm dialog), and a failed save restores the previous list. A parameter value outside its allowed range now explains the clamp (for example "999 is outside the allowed range 1–100, so 100 is used") instead of silently changing. Disabled Export menu choices say why they are unavailable (compiling, no compiled model yet, gradient not ready, export in progress) in the menu text and title.

@@ -261,3 +261,41 @@ test("mobile editor More menu holds Clear local data in a danger zone", async ({
   await expect(page.getByTestId("model-workspace")).toBeVisible();
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
 });
+
+test("mobile export menu leads with the recommended choice and color consequences", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Radix menu tap is covered in Chromium");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  await page
+    .locator('input[type="file"][accept=".scad,.scad.txt"]')
+    .setInputFiles({
+      name: "cube.scad",
+      mimeType: "text/plain",
+      buffer: Buffer.from(cubeScad),
+    });
+  await expect(page.getByTestId("model-workspace")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export model" })).toBeEnabled({
+    timeout: 60_000,
+  });
+  await page.getByRole("button", { name: "Export model" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page.getByText("For printing", { exact: true })).toBeVisible();
+
+  // Recommended .3MF first; STL says colors are lost; Orca keeps them.
+  const items = page.getByRole("menuitem");
+  await expect(items.first()).toContainText(".3MF");
+  await expect(items.first()).toContainText("Recommended");
+  await expect(items.first()).toContainText("single color");
+  await expect(page.getByRole("menuitem", { name: /\.STL/ })).toContainText(
+    "colors are lost",
+  );
+  await expect(
+    page.getByRole("menuitem", { name: "Orca Color: Single Object" }),
+  ).toContainText("Keeps all model colors");
+
+  // Grouping kept: other formats stay collapsed until expanded.
+  await expect(page.getByRole("menuitem", { name: /\.SCAD/ })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: /Other formats/ }).click();
+  await expect(page.getByRole("menuitem", { name: /\.SCAD/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+});

@@ -11,7 +11,7 @@ until the whole plan is reviewed.
 | 3 | Gradient filament ↔ color stops. Adding a third filament changed nothing visibly because only two color stops existed. Adding a filament must create a matching color stop automatically (or ask clearly) so simple mode is reliable. | Done (part A) |
 | 4 | Variant deletion + silent feedback. Deleting a saved variant must update the list immediately and show a toast (with undo if simple). Clamped parameter values (e.g. 999 → 36) must be explained to the user. Disabled export choices must say why (title/text in the menu). | Done (part A) |
 | 2 | Mobile header text + danger zone. In the model view, share/GitHub/Experimental/Export/Save/Clear local data sat as small packed icons, the trash can directly beside Save — easy to mis-tap on mobile. Export and Save get text labels on mobile; Clear local data moves away from Save into a More/overflow menu danger zone with danger colour and its confirmation dialog. Accessible names and 44px touch targets kept; desktop kept or gently improved. | Done (part B) |
-| 6 | To be specified in part B of this plan. | Planned |
+| 6 | Recommended export choice. The Export menu had many choices with no recommendation, descriptions repeated the same thing, and it was not clear that plain STL loses color. Put the recommended choice first ("3MF – Recommended", or the gradient equivalent), one sentence on the color/slicer consequence per alternative. Keep the For printing/Other formats grouping and the single 3MF path. | Done (part B) |
 | 5 | To be specified in part B of this plan. | Planned |
 | 7 | To be specified in part B of this plan. | Planned |
 

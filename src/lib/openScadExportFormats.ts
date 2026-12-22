@@ -1,23 +1,23 @@
 export const OPENSCAD_EXPORT_FORMATS = [
-  { id: 'stl', label: '.STL', description: '3D mesh', mimeType: 'model/stl', exportFormat: 'binstl', enabled: true },
-  { id: 'off', label: '.OFF', description: 'Mesh with color support', mimeType: 'application/octet-stream', exportFormat: 'off', enabled: true },
-  { id: 'wrl', label: '.WRL', description: 'VRML model', mimeType: 'model/vrml', exportFormat: 'wrl', enabled: true },
-  { id: 'amf', label: '.AMF', description: 'Additive manufacturing', mimeType: 'application/x-amf', exportFormat: 'amf', enabled: true },
-  { id: '3mf', label: '.3MF', description: '3D Manufacturing Format', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
-  { id: 'orca3mf', label: 'Orca Color .3MF', description: '3MF with all model colors; Orca painting up to 16 virtual slots (map real filaments in slicer)', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
-  { id: 'orcaparts3mf', label: 'Orca Parts .3MF', description: 'Split-safe multipart for separate closed solids; per-part filaments survive splitting', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
-  { id: 'csg', label: '.CSG', description: 'Constructive solid geometry', mimeType: 'text/plain', exportFormat: 'csg', enabled: true },
-  { id: 'dxf', label: '.DXF', description: '2D projection', mimeType: 'application/dxf', exportFormat: 'dxf', enabled: true },
-  { id: 'svg', label: '.SVG', description: '2D vector drawing', mimeType: 'image/svg+xml', exportFormat: 'svg', enabled: true },
+  { id: 'stl', label: '.STL', description: 'Single color only — model colors are lost; works in every slicer', mimeType: 'model/stl', exportFormat: 'binstl', enabled: true },
+  { id: 'off', label: '.OFF', description: 'Mesh with per-face colors; few slicers read it', mimeType: 'application/octet-stream', exportFormat: 'off', enabled: true },
+  { id: 'wrl', label: '.WRL', description: 'VRML scene for 3D viewers, not for printing', mimeType: 'model/vrml', exportFormat: 'wrl', enabled: true },
+  { id: 'amf', label: '.AMF', description: 'Mesh with color support; rarely used by slicers', mimeType: 'application/x-amf', exportFormat: 'amf', enabled: true },
+  { id: '3mf', label: '.3MF', description: 'Opens in most slicers; single color — use Orca Color below to keep model colors', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
+  { id: 'orca3mf', label: 'Orca Color .3MF', description: 'Keeps all model colors as Orca painting on one object; map filaments in the slicer', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
+  { id: 'orcaparts3mf', label: 'Orca Parts .3MF', description: 'Separate colored parts when possible; colors survive splitting in Orca', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
+  { id: 'csg', label: '.CSG', description: 'OpenSCAD CSG tree, for debugging', mimeType: 'text/plain', exportFormat: 'csg', enabled: true },
+  { id: 'dxf', label: '.DXF', description: '2D projection outline, e.g. for laser cutting', mimeType: 'application/dxf', exportFormat: 'dxf', enabled: true },
+  { id: 'svg', label: '.SVG', description: '2D vector drawing of the projection', mimeType: 'image/svg+xml', exportFormat: 'svg', enabled: true },
   { id: 'pdf', label: '.PDF', description: 'Not enabled in this WASM build', mimeType: 'application/pdf', exportFormat: 'pdf', enabled: false },
   { id: 'png', label: '.PNG', description: 'Not enabled in this WASM build', mimeType: 'image/png', exportFormat: 'png', enabled: false },
-  { id: 'echo', label: '.ECHO', description: 'Echo output', mimeType: 'text/plain', exportFormat: 'echo', enabled: true },
-  { id: 'ast', label: '.AST', description: 'Abstract syntax tree', mimeType: 'text/plain', exportFormat: 'ast', enabled: true },
-  { id: 'term', label: '.TERM', description: 'Term output', mimeType: 'text/plain', exportFormat: 'term', enabled: true },
-  { id: 'nef3', label: '.NEF3', description: 'OpenCSG geometry', mimeType: 'application/octet-stream', exportFormat: 'nef3', enabled: true },
-  { id: 'nefdbg', label: '.NEFDBG', description: 'OpenCSG debug geometry', mimeType: 'application/octet-stream', exportFormat: 'nefdbg', enabled: true },
-  { id: 'param', label: '.PARAM', description: 'Customizer parameters', mimeType: 'application/json', exportFormat: 'param', enabled: true },
-  { id: 'pov', label: '.POV', description: 'POV-Ray scene', mimeType: 'application/x-pov', exportFormat: 'pov', enabled: true },
+  { id: 'echo', label: '.ECHO', description: 'Echo output from the last compile, for debugging', mimeType: 'text/plain', exportFormat: 'echo', enabled: true },
+  { id: 'ast', label: '.AST', description: 'Parsed source tree, for debugging', mimeType: 'text/plain', exportFormat: 'ast', enabled: true },
+  { id: 'term', label: '.TERM', description: 'Simplified CSG terms, for debugging', mimeType: 'text/plain', exportFormat: 'term', enabled: true },
+  { id: 'nef3', label: '.NEF3', description: 'OpenCSG geometry dump, for debugging', mimeType: 'application/octet-stream', exportFormat: 'nef3', enabled: true },
+  { id: 'nefdbg', label: '.NEFDBG', description: 'OpenCSG debug geometry dump', mimeType: 'application/octet-stream', exportFormat: 'nefdbg', enabled: true },
+  { id: 'param', label: '.PARAM', description: 'Parameter values as JSON, to reuse the same settings', mimeType: 'application/json', exportFormat: 'param', enabled: true },
+  { id: 'pov', label: '.POV', description: 'Scene file for POV-Ray rendering, not for printing', mimeType: 'application/x-pov', exportFormat: 'pov', enabled: true },
 ] as const;
 
 export type OpenScadExportFormat = (typeof OPENSCAD_EXPORT_FORMATS)[number]['id'];
@@ -52,4 +52,54 @@ export function getOpenScadExportFormat(value: string) {
     throw new Error(`Unsupported OpenSCAD export format: ${value}`);
   }
   return format;
+}
+
+/** Printing formats that get guidance text in the Export menu. */
+export type PrintingExportFormatId = (typeof PRINTING_EXPORT_FORMAT_IDS)[number];
+
+export interface ExportGuidance {
+  /** The one choice marked "Recommended" at the top of the menu. */
+  recommended: boolean;
+  /** One sentence on the color/slicer consequence of choosing it. */
+  description: string;
+}
+
+/**
+ * Guidance for the "For printing" choices. Plain .3MF and .STL carry no
+ * model colors (the .3MF is the STL mesh in a 3MF container); the Orca
+ * variants keep the colors. With a physical gradient active, .3MF is the
+ * gradient archive itself, so it is the recommended choice in both modes
+ * but for different reasons — the description says which.
+ */
+export function printingExportGuidance(
+  formatId: PrintingExportFormatId,
+  gradientActive: boolean,
+): ExportGuidance {
+  switch (formatId) {
+    case '3mf':
+      return {
+        recommended: true,
+        description: gradientActive
+          ? 'Physical gradient colors as separate filaments; verify material profiles in your slicer'
+          : 'Opens in most slicers; single color — use Orca Color below to keep model colors',
+      };
+    case 'stl':
+      return {
+        recommended: false,
+        description:
+          'Single color only — model colors are lost; works in every slicer',
+      };
+    case 'orca3mf':
+      return {
+        recommended: false,
+        description:
+          'Keeps all model colors as Orca painting on one object; map filaments in the slicer',
+      };
+    case 'orcaparts3mf':
+      return {
+        recommended: false,
+        description:
+          'Separate colored parts when possible; colors survive splitting in Orca',
+      };
+  }
 }

@@ -68,6 +68,7 @@ import type { Parameter } from "@shared/types";
 import {
   OPENSCAD_EXPORT_FORMATS,
   otherExportFormats,
+  printingExportGuidance,
 } from "@/lib/openScadExportFormats";
 import {
   loadRecentModels,
@@ -672,77 +673,82 @@ export function ModelGalleryView() {
                   <span>Export</span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
+              <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
                 <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
                   For printing
                 </DropdownMenuLabel>
-                {OPENSCAD_EXPORT_FORMATS.filter(
-                  (format) => format.enabled && (format.id === "stl" || format.id === "3mf"),
-                ).map((format) => (
-                  <Fragment key={format.id}>
+                {(["3mf", "stl"] as const).map((formatId) => {
+                  const guidance = printingExportGuidance(formatId, !!gradientThreeMf);
+                  return (
                     <DropdownMenuItem
-                      disabled={!exportFormatAvailable(format.id) || exportingFormat !== null}
-                      title={exportDisabledReason(format.id) ?? undefined}
-                      onSelect={() => void exportModel(format.id)}
+                      key={formatId}
+                      disabled={!exportFormatAvailable(formatId) || exportingFormat !== null}
+                      title={exportDisabledReason(formatId) ?? undefined}
+                      onSelect={() => void exportModel(formatId)}
+                      className="flex min-h-11 flex-col items-start gap-0.5"
                     >
-                      <span>{format.label}</span>
-                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">
-                        {exportDisabledReason(format.id) ?? (format.id==="3mf"&&gradientThreeMf?"Physical gradient":format.description)}
+                      <span className="flex items-center gap-2 font-medium">
+                        {formatId === "3mf" ? ".3MF" : ".STL"}
+                        {guidance.recommended && (
+                          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                            Recommended
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-xs text-adam-neutral-400">
+                        {exportDisabledReason(formatId) ?? guidance.description}
                       </span>
                     </DropdownMenuItem>
-                    {format.id === "3mf" && (
-                      <>
-                        <DropdownMenuSeparator className="mx-2" />
-                        {!gradientThreeMf&&<>
-                        <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
-                          Orca Color
-                        </DropdownMenuLabel>
-                        {(["orca3mf", "orcaparts3mf"] as const).map((orcaFormat) => (
-                          <DropdownMenuItem
-                            key={orcaFormat}
-                            aria-label={orcaFormat === "orca3mf" ? "Orca Color: Single Object" : "Orca Color: Parts"}
-                            disabled={!exportFormatAvailable(orcaFormat) || exportingFormat !== null}
-                            title={exportDisabledReason(orcaFormat) ?? undefined}
-                            onSelect={() => void exportModel(orcaFormat)}
-                            className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
-                          >
-                            <span className="font-medium">
-                              {orcaFormat === "orca3mf" ? "Single Object" : "Parts"}
-                            </span>
-                            <span className="text-xs text-adam-neutral-400">
-                              {exportDisabledReason(orcaFormat) ?? (orcaFormat === "orca3mf"
-                                ? "All colors, one object (.3MF)"
-                                : "Separate parts when possible (.3MF)")}
-                            </span>
-                          </DropdownMenuItem>
-                        ))}
-                        <DropdownMenuSeparator className="mx-2" />
-                        </>}
-                        <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
-                          Snapmaker U1 3MF
-                        </DropdownMenuLabel>
-                        {(["0.2","0.4"] as const).map((nozzle) => (
-                          <Fragment key={nozzle}>
-                            {(gradientThreeMf?["orcaparts3mf"] as const:["orca3mf","orcaparts3mf"] as const).map((variant) => (
-                              <DropdownMenuItem
-                                key={variant}
-                                aria-label={"Snapmaker U1: " + nozzle + " mm: " + (gradientThreeMf?"Gradient":variant === "orca3mf" ? "Single Object" : "Parts")}
-                                disabled={!exportFormatAvailable(variant) || exportingFormat !== null || !!gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)}
-                                title={exportDisabledReason(variant) ?? (gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)?"Match the gradient nozzle and line width to this profile, or use .3MF":undefined)}
-                                onSelect={() => void exportModel(variant,nozzle)}
-                                className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
-                              >
-                                <span className="font-medium">{"U1 " + nozzle + " mm" + (gradientThreeMf?"":(" · "+(variant === "orca3mf" ? "Single Object" : "Parts")))}</span>
-                                <span className="text-xs text-adam-neutral-400">{exportDisabledReason(variant) ?? (gradientThreeMf&&!matchesU1GradientProfile(nozzle,gradientThreeMf)?"Match gradient nozzle / line width":"Bed-centered 3MF with U1 profile")}</span>
-                              </DropdownMenuItem>
-                            ))}
-                          </Fragment>
-                        ))}
-                        <DropdownMenuSeparator className="mx-2" />
-                      </>
-                    )}
+                  );
+                })}
+                <DropdownMenuSeparator className="mx-2" />
+                {!gradientThreeMf && (
+                  <>
+                    <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
+                      Orca Color
+                    </DropdownMenuLabel>
+                    {(["orca3mf", "orcaparts3mf"] as const).map((orcaFormat) => (
+                      <DropdownMenuItem
+                        key={orcaFormat}
+                        aria-label={orcaFormat === "orca3mf" ? "Orca Color: Single Object" : "Orca Color: Parts"}
+                        disabled={!exportFormatAvailable(orcaFormat) || exportingFormat !== null}
+                        title={exportDisabledReason(orcaFormat) ?? undefined}
+                        onSelect={() => void exportModel(orcaFormat)}
+                        className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
+                      >
+                        <span className="font-medium">
+                          {orcaFormat === "orca3mf" ? "Single Object" : "Parts"}
+                        </span>
+                        <span className="text-xs text-adam-neutral-400">
+                          {exportDisabledReason(orcaFormat) ??
+                            printingExportGuidance(orcaFormat, false).description}
+                        </span>
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator className="mx-2" />
+                  </>
+                )}
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
+                  Snapmaker U1 3MF
+                </DropdownMenuLabel>
+                {(["0.2", "0.4"] as const).map((nozzle) => (
+                  <Fragment key={nozzle}>
+                    {(gradientThreeMf ? ["orcaparts3mf"] as const : ["orca3mf", "orcaparts3mf"] as const).map((variant) => (
+                      <DropdownMenuItem
+                        key={variant}
+                        aria-label={"Snapmaker U1: " + nozzle + " mm: " + (gradientThreeMf ? "Gradient" : variant === "orca3mf" ? "Single Object" : "Parts")}
+                        disabled={!exportFormatAvailable(variant) || exportingFormat !== null || !!gradientThreeMf && !matchesU1GradientProfile(nozzle, gradientThreeMf)}
+                        title={exportDisabledReason(variant) ?? (gradientThreeMf && !matchesU1GradientProfile(nozzle, gradientThreeMf) ? "Match the gradient nozzle and line width to this profile, or use .3MF" : undefined)}
+                        onSelect={() => void exportModel(variant, nozzle)}
+                        className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
+                      >
+                        <span className="font-medium">{"U1 " + nozzle + " mm" + (gradientThreeMf ? "" : (" · " + (variant === "orca3mf" ? "Single Object" : "Parts")))}</span>
+                        <span className="text-xs text-adam-neutral-400">{exportDisabledReason(variant) ?? (gradientThreeMf && !matchesU1GradientProfile(nozzle, gradientThreeMf) ? "Match gradient nozzle / line width" : gradientThreeMf ? "Physical gradient colors with the U1 profile, bed-centered" : "Model colors kept, bed-centered with the U1 profile")}</span>
+                      </DropdownMenuItem>
+                    ))}
                   </Fragment>
                 ))}
+                <DropdownMenuSeparator className="mx-2" />
                 <DropdownMenuItem
                     aria-expanded={otherFormatsOpen}
                     onSelect={(event) => { event.preventDefault(); setOtherFormatsOpen((v) => !v); }}
@@ -757,7 +763,7 @@ export function ModelGalleryView() {
                       onSelect={() => void exportModel("scad")}
                     >
                       <span>.SCAD</span>
-                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">{exportDisabledReason("scad") ?? "Source code"}</span>
+                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">{exportDisabledReason("scad") ?? "Source code — re-open and edit later"}</span>
                     </DropdownMenuItem>
                     {otherExportFormats().map((format) => (
                       <DropdownMenuItem className="pl-6"
