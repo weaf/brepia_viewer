@@ -138,6 +138,11 @@ export function ThreeScene({
       window.localStorage.setItem(VIEWER_GESTURE_HINT_KEY, "1");
     }
   }, []);
+  useEffect(() => {
+    if (gestureHintDismissed) return;
+    const timer = window.setTimeout(dismissGestureHint, 8000);
+    return () => window.clearTimeout(timer);
+  }, [gestureHintDismissed, dismissGestureHint]);
   const previousModelKey = useRef(modelKey);
   useEffect(() => {
     if (previousModelKey.current === modelKey) return;
@@ -853,7 +858,7 @@ export function ThreeScene({
         <Sun className="h-3 w-3 shrink-0 text-adam-text-primary/70 sm:h-3.5 sm:w-3.5" />
       </div>
 
-      <div className="pointer-events-none absolute left-2 top-14 z-10 flex flex-col items-start gap-1.5">
+      <div className="pointer-events-none absolute right-2 top-14 z-10 flex flex-col items-end gap-1.5">
         <div
           role="group"
           aria-label="Model view"
