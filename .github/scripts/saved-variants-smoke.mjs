@@ -161,7 +161,23 @@ async function checkDevice(device) {
     try {
       await panel.waitFor({ state: "detached", timeout: 5000 });
     } catch {
-      const log = await page.evaluate(() => window.__presetsToggleLog);
+      const log = await page.evaluate(() => {
+        const panels = document.querySelectorAll('[data-testid="saved-variants-panel"]');
+        const chain = [];
+        let node = panels[0];
+        while (node && chain.length < 8) {
+          chain.push(node.tagName + (node.id ? "#" + node.id : "") +
+            (node.getAttribute && node.getAttribute("data-testid")
+              ? "[" + node.getAttribute("data-testid") + "]" : ""));
+          node = node.parentElement;
+        }
+        return {
+          toggleLog: window.__presetsToggleLog,
+          panelCount: panels.length,
+          panelChain: chain,
+          buttonLabel: document.querySelector('[aria-pressed]')?.getAttribute("aria-label"),
+        };
+      });
       throw new Error("Hide saved variants did not detach panel; toggle log: " + JSON.stringify(log));
     }
     assert.equal(await page.getByRole("button", { name: "Show saved variants" }).getAttribute("aria-pressed"), "false");
