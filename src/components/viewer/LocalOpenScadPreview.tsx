@@ -157,6 +157,7 @@ export function LocalOpenScadPreview({
   const [featureEdges, setFeatureEdges] = useState<FeatureEdge[]>([]);
   const [offInspection, setOffInspection] = useState<OffColorInspection | null>(null);
   const [printReadiness, setPrintReadiness] = useState<PrintReadiness | null>(null);
+  const [bedWarningCount, setBedWarningCount] = useState(0);
   const [meshTimings, setMeshTimings] = useState<{
     workerTotalMs: number;
     workerBuffersMs: number;
@@ -556,7 +557,7 @@ export function LocalOpenScadPreview({
   const infoWarningCount =
     previewConsoleLog.entries.filter(
       (entry) => entry.level === "warning" || entry.level === "error",
-    ).length + (printReadiness?.warnings.length ?? 0);
+    ).length + (printReadiness?.warnings.length ?? 0) + bedWarningCount;
   useEffect(() => {
     onInfoWarningCountChange?.(infoWarningCount);
   }, [infoWarningCount, onInfoWarningCountChange]);
@@ -601,7 +602,7 @@ export function LocalOpenScadPreview({
         </details>
       )}
       {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
-        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} />
+        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} onBedWarningChange={setBedWarningCount} />
       )}
       {!viewerExpanded && !isCompiling && (
         <OpenScadConsolePanel log={previewConsoleLog} />

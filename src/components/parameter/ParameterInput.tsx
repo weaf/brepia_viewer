@@ -100,7 +100,7 @@ export function ParameterInput({
       <div>
       <div className="grid w-full grid-cols-[80px_1fr] items-center gap-3">
         <Label
-          className="overflow-hidden text-ellipsis text-xs font-normal text-adam-neutral-300"
+          className="min-w-0 break-words text-xs font-normal leading-snug text-adam-neutral-300"
           htmlFor={paramState.name}
         >
           {paramState.displayName}
@@ -154,7 +154,7 @@ export function ParameterInput({
     return (
       <div className="grid w-full grid-cols-[80px_1fr] items-center gap-3">
         <Label
-          className="overflow-hidden text-ellipsis text-xs font-normal text-adam-neutral-300"
+          className="min-w-0 break-words text-xs font-normal leading-snug text-adam-neutral-300"
           htmlFor={paramState.name}
         >
           {paramState.displayName}
@@ -182,7 +182,7 @@ export function ParameterInput({
       return (
         <div className="grid w-full grid-cols-[80px_1fr] items-center gap-3">
           <Label
-            className="overflow-hidden text-ellipsis text-xs font-normal text-adam-neutral-300"
+            className="min-w-0 break-words text-xs font-normal leading-snug text-adam-neutral-300"
             htmlFor={paramState.name}
             title={paramState.displayName}
           >
@@ -198,7 +198,7 @@ export function ParameterInput({
     return (
       <div className="grid w-full grid-cols-[80px_1fr] items-center gap-3">
         <Label
-          className="overflow-hidden text-ellipsis text-xs font-normal text-adam-neutral-300"
+          className="min-w-0 break-words text-xs font-normal leading-snug text-adam-neutral-300"
           htmlFor={paramState.name}
         >
           {paramState.displayName}
@@ -222,7 +222,7 @@ export function ParameterInput({
       return (
         <div className="grid w-full grid-cols-[80px_1fr] items-start gap-3">
           <Label
-            className="overflow-hidden text-ellipsis pt-2 text-xs font-normal text-adam-neutral-300"
+            className="min-w-0 break-words pt-2 text-xs font-normal leading-snug text-adam-neutral-300"
             htmlFor={paramState.name}
           >
             {paramState.displayName}
@@ -266,7 +266,7 @@ export function ParameterInput({
       return (
         <div className="grid w-full grid-cols-[80px_1fr] items-start gap-3">
           <Label
-            className="overflow-hidden text-ellipsis pt-2 text-xs font-normal text-adam-neutral-300"
+            className="min-w-0 break-words pt-2 text-xs font-normal leading-snug text-adam-neutral-300"
             htmlFor={paramState.name}
           >
             {paramState.displayName}
@@ -362,7 +362,7 @@ export function ParameterInput({
       return (
         <div className="grid w-full grid-cols-[80px_1fr] items-start gap-3">
           <Label
-            className="overflow-hidden text-ellipsis pt-2 text-xs font-normal text-adam-neutral-300"
+            className="min-w-0 break-words pt-2 text-xs font-normal leading-snug text-adam-neutral-300"
             htmlFor={paramState.name}
           >
             {paramState.displayName}

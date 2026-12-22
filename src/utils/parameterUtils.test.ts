@@ -33,7 +33,24 @@ describe('parameter classification without a DOM', () => {
     expect(isColorParameter(param({ type: 'string', value: '#fff', defaultValue: '#000' }))).toBe(false);
   });
   it('detects measurement parameters by name', () => {
-    expect(typeof isMeasurementParameter(param({}))).toBe('boolean');
+    expect(isMeasurementParameter(param({}))).toBe(true);
+    expect(isMeasurementParameter(param({ name: 'wall_thickness', displayName: 'Wall Thickness' }))).toBe(true);
+    expect(isMeasurementParameter(param({ name: 'branch_length', displayName: 'Branch Length' }))).toBe(true);
+    expect(isMeasurementParameter(param({ name: 'base_radius_mm', displayName: 'Base Radius Mm' }))).toBe(true);
+    expect(isMeasurementParameter(param({ name: 'reach', displayName: 'Reach', description: 'Reach in mm' }))).toBe(true);
+  });
+  it('never labels dimensionless factors as mm', () => {
+    for (const [name, displayName] of [
+      ['size_factor', 'Size Factor'],
+      ['branch_length_ratio', 'Branch Length Ratio'],
+      ['scale', 'Scale'],
+      ['hole_count', 'Hole Count'],
+      ['branch_angle', 'Branch Angle'],
+      ['profile_strength', 'Profile Strength'],
+      ['$fn', 'Resolution'],
+    ] as const) {
+      expect(isMeasurementParameter(param({ name, displayName })), name).toBe(false);
+    }
   });
 });
 

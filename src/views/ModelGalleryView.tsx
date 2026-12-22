@@ -15,7 +15,8 @@ import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "
 import { createChain } from "@/lib/chainGenerator/chainGenerator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ParameterInput } from "@/components/parameter/ParameterInput";
+import { ParametersPanel } from "@/components/parameter/ParametersPanel";
+import { captureCustomizerValues } from "@/lib/openScadPresets";
 import { ModelInfoTab } from "@/components/viewer/ModelInfoTab";
 import { SavedVariantsPanel } from "@/components/parameter/SavedVariantsPanel";
 import { VersionHistoryPanel } from "@/components/parameter/VersionHistoryPanel";
@@ -528,6 +529,22 @@ export function ModelGalleryView() {
     return entrypoint ? parseParameters(entrypoint.content) : [];
   }, [activeRecord]);
 
+  // Original parameter values for changed-marking/reset: the baseline
+  // captured when the model was first opened, or the untouched base
+  // project for built-ins. Undefined means "unknown" — no marking.
+  const parameterBaseline = useMemo(() => {
+    if (!activeRecord) return undefined;
+    if (activeRecord.savedVariants) {
+      return activeRecord.savedVariants.originalParameters;
+    }
+    const baseEntrypoint = activeRecord.baseProject?.files.find(
+      (file) => file.path === activeRecord.project.entrypointPath,
+    );
+    return baseEntrypoint
+      ? captureCustomizerValues(baseEntrypoint.content)
+      : undefined;
+  }, [activeRecord]);
+
   const openChainPreview = async (source: string) => {
     const name = "Brepia chain";
     const project = normalizeOpenScadProject({
@@ -554,29 +571,28 @@ export function ModelGalleryView() {
 
   if (activeRecord) {
     const parametersSection = (
-      <section className="p-4">
-        <h2 className="mb-3 text-xs font-semibold text-adam-text-primary">
-          Model parameters
-        </h2>
-        {parameters.length > 0 ? (
-          <div className="flex flex-col gap-4">
-            {parameters.map((parameter) => (
-              <ParameterInput
-                key={`${activeRecord.id}:${parameter.name}`}
-                param={parameter}
-                handleCommit={(next, value) => {
-                  void changeParameter(next, value);
-                }}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="text-xs leading-relaxed text-adam-neutral-400">
-            This model has no exposed parameters. Open a source file
-            above to edit its OpenSCAD code.
-          </p>
-        )}
-      </section>
+      <ParametersPanel
+        key={activeRecord.id}
+        parameters={parameters}
+        baseline={parameterBaseline}
+        onCommit={(next, value) => {
+          void changeParameter(next, value);
+        }}
+        onResetParameter={(parameter, value) => {
+          void changeParameter(parameter, value);
+        }}
+        onResetAll={(changed) => {
+          void (async () => {
+            for (const { parameter, value } of changed) {
+              await changeParameter(parameter, value);
+            }
+            toast({
+              title: "Parameters reset",
+              description: `${changed.length} parameter${changed.length === 1 ? "" : "s"} restored to the original values.`,
+            });
+          })();
+        }}
+      />
     );
     return (
       <main className="flex h-full min-h-0 flex-col bg-[#191a1a] text-adam-text-primary">
