@@ -76,7 +76,7 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   expect(headerBox).not.toBeNull();
   expect(headerBox!.height).toBeLessThan(70);
   const exportButton = page.getByRole("button", { name: "Export model" });
-  const saveButton = page.getByRole("button", { name: "Save", exact: true });
+  const saveButton = page.getByRole("button", { name: "Save locally", exact: true });
   await expect(exportButton).toBeVisible();
   await expect(exportButton.locator("span")).toBeVisible();
   const modelName = page.getByTestId("model-editor-name");
@@ -99,7 +99,7 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
     ellipsised: true,
   });
   await expect(saveButton).toBeVisible();
-  await expect(saveButton).toContainText("Save");
+  await expect(saveButton).toContainText("Save locally");
   // Clear local data is not a header icon next to Save any more; it lives
   // in the More menu's danger zone.
   await expect(header.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
@@ -332,7 +332,7 @@ test("mobile editor More menu holds Clear local data in a danger zone", async ({
   page.once("dialog", (dialog) => void dialog.dismiss());
   await clearItem.click();
   await expect(page.getByTestId("model-workspace")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save locally", exact: true })).toBeVisible();
 });
 
 test("mobile export menu leads with the recommended choice and color consequences", async ({ page, browserName }) => {

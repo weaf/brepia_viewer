@@ -15,5 +15,8 @@ describe("ShareLinkPanel", () => {
     expect(html).toContain('aria-label="Close share link panel"');
     expect(html).toContain("current parameter values");
     expect(html).toContain("Gradient settings are not included in the link.");
+    // Opening the panel must not claim the link was already copied.
+    expect(html).toContain("Copy this link to share the model.");
+    expect(html).not.toContain("Link copied");
   });
 });

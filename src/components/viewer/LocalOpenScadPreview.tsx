@@ -596,7 +596,11 @@ export function LocalOpenScadPreview({
                 : ""}
             </p>
             {offInspection.topology === "skipped-for-complexity" ? (
-              <p role="status" className="text-adam-neutral-400">The model is too detailed to list its pieces here; the colors below are still complete.</p>
+              <p role="status" className="text-adam-neutral-400">
+                {printReadiness && printReadiness.bodyCount > 0
+                  ? `The model is ${printReadiness.bodyCount} separate ${printReadiness.bodyCount === 1 ? "piece" : "pieces"}, but it has too many triangles to list each piece here. The colors below are still complete, and the pieces export together — check in the slicer that each sits as intended.`
+                  : "The model has too many triangles to list its pieces here; the colors below are still complete, and the pieces export together."}
+              </p>
             ) : offInspection.components.length > 1 ? (
               <ul className="grid gap-1 sm:grid-cols-2" aria-label="Model pieces">
                 {offInspection.components.slice(0, 40).map((part) => (
@@ -609,13 +613,14 @@ export function LocalOpenScadPreview({
               </ul>
             ) : null}
             <div className="flex flex-wrap gap-1.5" aria-label="Model colors">
-              {offInspection.palette.slice(0, 96).map((color) => (
+              {offInspection.palette.slice(0, 96).map((color, colorIndex) => (
                 <span key={color.hex} className="inline-flex items-center gap-1 rounded border border-white/15 px-1.5 py-1">
                   <span className="h-3 w-3 shrink-0 rounded-sm border border-white/25" style={{ backgroundColor: color.hex }} aria-hidden="true" />
-                  {color.hex}
+                  <span className="font-medium text-adam-text-primary">Color {colorIndex + 1}</span>
+                  <span className="font-mono text-adam-neutral-400">{color.hex}</span>
                   {offInspection.triangleCount > 0 && (
                     <span className="text-adam-neutral-400">
-                      ~{Math.max(1, Math.round((color.triangleCount / offInspection.triangleCount) * 100))}% of triangles
+                      ~{Math.max(1, Math.round((color.triangleCount / offInspection.triangleCount) * 100))}% of the surface
                     </span>
                   )}
                 </span>
@@ -671,6 +676,23 @@ export function LocalOpenScadPreview({
             isMobile={isMobile}
           />
         </div>
+      )}
+      {!viewerExpanded && printReadiness && !fastStlOnly && (
+        <p
+          data-testid="model-dimension-strip"
+          className="z-10 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-white/10 bg-adam-neutral-800 px-3 py-1.5 text-[11px] text-adam-neutral-300"
+        >
+          <span className="font-medium text-adam-text-primary">
+            {printReadiness.dimensionsMm.map((value) => (value >= 100 ? value.toFixed(1) : value.toFixed(2))).join(" × ")} mm
+          </span>
+          <span>
+            {printReadiness.bodyCount} {printReadiness.bodyCount === 1 ? "piece" : "pieces"}
+            {offInspection && offInspection.palette.length > 0
+              ? ` · ${offInspection.palette.length} ${offInspection.palette.length === 1 ? "color" : "colors"}`
+              : " · one filament"}
+            {" "}· scale and placement are set in your slicer
+          </span>
+        </p>
       )}
       {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} physicalStl={output??null} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} onThreeMfExportChange={setGradientThreeMf} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
       {!viewerExpanded && sourceMoveEnabled && !fastStlOnly && onApplySourceMove && (
@@ -730,16 +752,32 @@ export function LocalOpenScadPreview({
         </div>
       )}
       {isCompiling && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/45 p-4 backdrop-blur-sm">
-          <ActivityIndicator label="Compiling model" size="lg" />
-          <button
-            type="button"
-            aria-label="Cancel preview"
-            className="min-h-11 rounded-md border border-white/30 bg-adam-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-adam-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
-            onClick={cancelPreview}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20">
+          <div
+            role="progressbar"
+            aria-label="Compiling model"
+            className="h-1 overflow-hidden bg-white/10"
           >
-            Cancel preview
-          </button>
+            <div className="h-full w-1/3 animate-[compiling-slide_1.2s_ease-in-out_infinite] bg-adam-blue" />
+          </div>
+          <div className="mx-3 mt-3 flex items-center gap-3 rounded-md border border-white/15 bg-black/70 px-3 py-2 text-xs text-white">
+            <ActivityIndicator label="Compiling model" size="sm" />
+            <p role="status" className="min-w-0 flex-1">
+              <span className="font-semibold">Compiling…</span>{" "}
+              {(geometry || coloredGroup)
+                ? "The previous model stays visible until the new one is ready. Export waits for the new model."
+                : "Building the first preview of this model."}
+            </p>
+            <button
+              type="button"
+              aria-label="Cancel preview"
+              className="pointer-events-auto min-h-11 shrink-0 rounded-md border border-white/30 bg-adam-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-adam-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              onClick={cancelPreview}
+            >
+              Cancel
+            </button>
+          </div>
+          <style>{`@keyframes compiling-slide { 0% { transform: translateX(-100%);} 100% { transform: translateX(300%);} }`}</style>
         </div>
       )}
       {!isCompiling && !geometry && !coloredGroup && (

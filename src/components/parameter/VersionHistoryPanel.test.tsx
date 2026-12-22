@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import { HistoryPreviewBanner, VersionHistoryList } from "./VersionHistoryPanel";
+import { historyDiffSummary } from "@/lib/historyDiff";
 import {
   createProjectSnapshot,
   type ProjectSnapshot,
@@ -141,5 +142,20 @@ describe("VersionHistoryList", () => {
     expect(html).toContain("Restoring…");
     expect(html).toContain("disabled");
     expect(html).toMatch(/disabled="" aria-label="Delete version from/);
+  });
+});
+
+describe("historyDiffSummary", () => {
+  it("summarises differences from current values in the list", () => {
+    const older = snapshot(10, "2026-01-01T10:00:00.000Z");
+    expect(historyDiffSummary(older, { width: "20" })).toBe(
+      "1 parameter differs from now: width",
+    );
+    expect(historyDiffSummary(older, { width: "10" })).toBe(
+      "Same parameter values as now",
+    );
+    const { html } = renderList();
+    expect(html.replace(/<!-- -->/g, "")).toContain("differs from now: width");
+    expect(html).toContain("Same parameter values as now");
   });
 });

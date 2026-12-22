@@ -9,7 +9,7 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Frame, Lock, Moon, Move3D, Ruler, Sun, Undo2, Unlock, X } from "lucide-react";
+import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Lock, Moon, Move3D, Ruler, Sun, Undo2, Unlock, X } from "lucide-react";
 import { ViewGizmo } from "@/components/viewer/ViewGizmo";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -26,6 +26,18 @@ import { snapNoticeLabel } from "@/lib/snapNotice";
 
 const DEFAULT_VIEWER_BACKGROUND_COLOR = "#3B3B3B";
 const VIEWER_BACKGROUND_STORAGE_KEY = "brepia.viewer.backgroundLightness";
+const VIEWER_GESTURE_HINT_KEY = "brepia.viewer.gestureHintDismissed";
+/**
+ * Named views in viewer coordinates (OpenSCAD Z is viewer Y, OpenSCAD
+ * Y is viewer -Z): Front looks at the model's front face, Top down on
+ * it, Side from its right. Text buttons, not icons — the old Fit icon
+ * read as a grid.
+ */
+const VIEW_PRESETS = [
+  { label: "Front", direction: [0, 0, 1], up: [0, 1, 0] },
+  { label: "Top", direction: [0, 1, 0], up: [0, 0, -1] },
+  { label: "Side", direction: [1, 0, 0], up: [0, 1, 0] },
+] as const;
 
 interface ThreeSceneProps {
   geometry: THREE.BufferGeometry | null;
@@ -99,6 +111,32 @@ export function ThreeScene({
   const resetView = useCallback(() => {
     setCameraManuallyAdjusted(false);
     setFitRequest((request) => request + 1);
+  }, []);
+  const [viewPreset, setViewPreset] = useState<{
+    direction: readonly [number, number, number];
+    up: readonly [number, number, number];
+    nonce: number;
+  } | null>(null);
+  const applyViewPreset = useCallback(
+    (preset: (typeof VIEW_PRESETS)[number]) => {
+      setCameraManuallyAdjusted(false);
+      setViewPreset((current) => ({
+        direction: preset.direction,
+        up: preset.up,
+        nonce: (current?.nonce ?? 0) + 1,
+      }));
+    },
+    [],
+  );
+  const [gestureHintDismissed, setGestureHintDismissed] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem(VIEWER_GESTURE_HINT_KEY) === "1";
+  });
+  const dismissGestureHint = useCallback(() => {
+    setGestureHintDismissed(true);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(VIEWER_GESTURE_HINT_KEY, "1");
+    }
   }, []);
   const previousModelKey = useRef(modelKey);
   useEffect(() => {
@@ -684,6 +722,7 @@ export function ThreeScene({
               radius={framingRadius}
               autoFit={!cameraManuallyAdjusted}
               fitRequest={fitRequest}
+              viewPreset={viewPreset}
               defaultDirection={defaultCameraDirection}
               fitPadding={VIEWER_FIT_PADDING}
             />
@@ -814,6 +853,52 @@ export function ThreeScene({
         <Sun className="h-3 w-3 shrink-0 text-adam-text-primary/70 sm:h-3.5 sm:w-3.5" />
       </div>
 
+      <div className="absolute bottom-2 left-2 z-10 flex flex-col items-start gap-1.5">
+        {!gestureHintDismissed && (
+          <p className="flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
+            <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
+            <button
+              type="button"
+              aria-label="Dismiss viewer gesture hint"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              onClick={dismissGestureHint}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </p>
+        )}
+        <div
+          role="group"
+          aria-label="Model view"
+          className="flex items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 p-0.5 backdrop-blur-sm"
+        >
+          {VIEW_PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              aria-label={`${preset.label} view`}
+              title={`${preset.label} view, fitted`}
+              disabled={framingRadius === null}
+              onClick={() => applyViewPreset(preset)}
+              className="h-9 rounded-full px-2.5 text-[11px] font-medium text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue sm:px-3"
+            >
+              {preset.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-label="Fit model to view"
+            title="Fit / reset view (double-click the model)"
+            data-testid="viewer-fit-toolbar-button"
+            disabled={framingRadius === null}
+            onClick={resetView}
+            className="h-9 rounded-full px-2.5 text-[11px] font-semibold text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue sm:px-3"
+          >
+            Fit
+          </button>
+        </div>
+      </div>
+
       <div
         className={cn(
           "absolute z-10 flex max-w-[calc(100%-6.5rem)] flex-col items-end",
@@ -823,19 +908,6 @@ export function ThreeScene({
         {/* Wrap instead of sliding under the background-brightness
             control on narrow viewports. */}
         <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm"
-            aria-label="Fit model to view"
-            title="Fit / reset view (double-click the model)"
-            data-testid="viewer-fit-toolbar-button"
-            disabled={framingRadius === null}
-            onClick={resetView}
-          >
-            <Frame className="h-4 w-4" />
-          </Button>
           {visualEditAllowed && (
             <Button type="button" size="icon"
               variant={visualMoving ? "secondary" : "ghost"}

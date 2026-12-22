@@ -368,12 +368,15 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(get('Stop filament').props.value).toBe('f3');
   expect(get('Stop position percent').props.value).toBe(50);
   const notice=tree.find(n=>n.props['data-testid']==='gradient-filament-notice');
-  expect(String(notice?.props.children)).toContain('F3 added as a color stop at 50%');
+  // Labels follow gradient order: the new mid-gradient filament is F2,
+  // not F3 (the bar used to read F1, F3, F2).
+  expect(String(notice?.props.children)).toContain('F2 added as a color stop at 50%');
   // End-stop filaments explain why they cannot be removed.
   expect(get('Remove filament 1').props.disabled).toBe(true);
   expect(String(get('Remove filament 1').props.title)).toContain('end color stop');
-  expect(get('Remove filament 3').props.disabled).toBe(false);
-  get('Remove filament 3').props.onClick();render();
+  expect(get('Remove filament 3').props.disabled).toBe(true);
+  expect(get('Remove filament 2').props.disabled).toBe(false);
+  get('Remove filament 2').props.onClick();render();
   expect(tree.some(n=>n.props['aria-label']==='Filament 3 color')).toBe(false);
   expect(tree.some(n=>Array.isArray(n.props.children)&&n.props.children.join('')==='Color stops · 2')).toBe(true);
  });
@@ -384,9 +387,14 @@ describe('GradientPanel Radial recovery and picker ownership',()=>{
   expect(tree.some(n=>Array.isArray(n.props.children)&&n.props.children.join('')==='Color stops · 4')).toBe(true);
   change('Selected gradient stop','0');change('Stop filament','f3');
   change('Selected gradient stop','3');change('Stop filament','f4');
+  // Labels are gradient-ordered (f1, f4, f3, f2): after reassigning the
+  // end stops, f1 is filament 1 and f2 is filament 4, then 3.
   expect(get('Remove filament 1').props.disabled).toBe(false);get('Remove filament 1').props.onClick();render();
-  expect(get('Remove filament 1').props.disabled).toBe(false);get('Remove filament 1').props.onClick();render();
-  change('Gradient scope','part');expect(get('Stop filament').props.value).toBe('f3');change('Selected gradient stop','1');expect(get('Stop filament').props.value).toBe('f4');
+  expect(get('Remove filament 3').props.disabled).toBe(false);get('Remove filament 3').props.onClick();render();
+  change('Gradient scope','part');
+  // Remaining palette is gradient-ordered [f4, f3], so new part defaults
+  // reference f4 first, then f3 — the current shared palette either way.
+  expect(get('Stop filament').props.value).toBe('f4');change('Selected gradient stop','1');expect(get('Stop filament').props.value).toBe('f3');
   button('Assign selected gradient').props.onClick();render();
  });
 
