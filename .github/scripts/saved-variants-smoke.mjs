@@ -137,8 +137,33 @@ async function checkDevice(device) {
     await select.selectOption("Wide");
     await page.waitForFunction(() => document.querySelector('input[name="width"]')?.value === "35");
     await page.screenshot({ path: path.join(output, device.name + "-saved-variants.png"), fullPage: true });
+    // Diagnostic: record aria-pressed transitions and the hit target at
+    // the toggle centre, so a click that does not hide the panel says
+    // whether it never toggled, toggled twice, or was reopened.
+    await page.evaluate(() => {
+      window.__presetsToggleLog = [];
+      const button = document.querySelector('[aria-label="Hide saved variants"]');
+      if (button) {
+        new MutationObserver(() => {
+          window.__presetsToggleLog.push(
+            button.getAttribute("aria-label") + "=" + button.getAttribute("aria-pressed"),
+          );
+        }).observe(button, { attributes: true });
+        const rect = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        window.__presetsToggleLog.push(
+          "hit=" + (hit ? hit.tagName + "." + hit.className : "none") +
+          " rect=" + [rect.x, rect.y, rect.width, rect.height].join(","),
+        );
+      }
+    });
     await page.getByRole("button", { name: "Hide saved variants" }).click();
-    await panel.waitFor({ state: "detached" });
+    try {
+      await panel.waitFor({ state: "detached", timeout: 5000 });
+    } catch (error) {
+      const log = await page.evaluate(() => window.__presetsToggleLog);
+      throw new Error("Hide saved variants did not detach panel; toggle log: " + JSON.stringify(log));
+    }
     assert.equal(await page.getByRole("button", { name: "Show saved variants" }).getAttribute("aria-pressed"), "false");
     await page.screenshot({ path: path.join(output, device.name + "-presets-collapsed.png"), fullPage: true });
     await showPresets();
