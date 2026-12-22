@@ -82,7 +82,9 @@ try {
           ctx.drawImage(bitmap,0,0);
           const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
           let sx=0,sy=0,count=0;
-          for(let y=Math.floor(probe.height*0.56);y<Math.floor(probe.height*0.88);y++){
+          // Framing now centers the model in the area above the viewer toolbar,
+          // so the gizmo sits higher than the old lower-half region.
+          for(let y=Math.floor(probe.height*0.3);y<Math.floor(probe.height*0.88);y++){
             for(let x=12;x<Math.floor(probe.width*0.52);x++){
               const o=(y*probe.width+x)*4;
               const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
