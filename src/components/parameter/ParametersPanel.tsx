@@ -24,12 +24,15 @@ const SEARCH_THRESHOLD = 8;
 export function ParametersPanel({
   parameters,
   baseline,
+  readOnly = false,
   onCommit,
   onResetParameter,
   onResetAll,
 }: {
   parameters: Parameter[];
   baseline?: ParameterBaseline;
+  /** History preview: values are shown but cannot be edited or saved. */
+  readOnly?: boolean;
   onCommit: (parameter: Parameter, value: Parameter["value"]) => void;
   onResetParameter: (parameter: Parameter, value: Parameter["value"]) => void;
   onResetAll: (changed: { parameter: Parameter; value: Parameter["value"] }[]) => void;
@@ -106,7 +109,8 @@ export function ParametersPanel({
   };
 
   return (
-    <section className="p-4">
+    <section className="p-4" aria-label={readOnly ? "Model parameters (preview, read-only)" : undefined}>
+      <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-semibold text-adam-text-primary">
           Model parameters
@@ -218,6 +222,7 @@ export function ParametersPanel({
           )}
         </>
       )}
+      </fieldset>
     </section>
   );
 }

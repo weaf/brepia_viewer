@@ -36,9 +36,64 @@ function parameterSummary(snapshot: ProjectSnapshot): string {
 }
 
 /**
+ * Banner shown over the workspace while a history version is previewed in
+ * the model view. Previewing never changes the current model: Restore
+ * applies the version, Cancel returns to the current values.
+ */
+export function HistoryPreviewBanner({
+  snapshot,
+  restoring,
+  onRestore,
+  onCancel,
+}: {
+  snapshot: ProjectSnapshot;
+  restoring: boolean;
+  onRestore: () => void;
+  onCancel: () => void;
+}) {
+  const time = formatSnapshotTime(snapshot.createdAt);
+  return (
+    <div
+      data-testid="history-preview-banner"
+      role="status"
+      className="mx-3 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-adam-blue/50 bg-adam-blue/10 px-3 py-2 text-xs text-adam-text-primary lg:mx-5"
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>
+          Previewing version from {time} in the model view — your current
+          version is unchanged.
+        </span>
+      </span>
+      <Button
+        type="button"
+        className="h-11"
+        disabled={restoring}
+        aria-label={`Restore version from ${time}`}
+        onClick={onRestore}
+      >
+        <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        {restoring ? "Restoring…" : "Restore"}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11"
+        disabled={restoring}
+        aria-label="Cancel preview"
+        onClick={onCancel}
+      >
+        <X className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        Cancel
+      </Button>
+    </div>
+  );
+}
+
+/**
  * Preview of one version's parameter values, shown before any restore.
- * Previewing never changes the current model: Restore applies the version,
- * Cancel closes the preview and keeps the current values.
+ * The version is rendered in the model view and the parameter fields show
+ * its values; previewing never changes the current model.
  */
 export function VersionPreview({
   snapshot,
@@ -71,9 +126,10 @@ export function VersionPreview({
         Preview of the version from {time}
       </p>
       <p className="mt-0.5 text-[11px] leading-relaxed text-adam-neutral-400">
-        Preview only — your current parameters are unchanged. Restoring first
-        saves your current version to the history, so it can be restored
-        again afterwards.
+        Shown in the model view and the parameter fields — preview only,
+        your current parameters are unchanged. Restoring first saves your
+        current version to the history, so it can be restored again
+        afterwards.
       </p>
       {names.length ? (
         <dl className="mt-2 flex flex-col gap-1">
@@ -189,7 +245,7 @@ export function VersionHistoryList({
               className="min-h-11 min-w-0 flex-1 basis-48 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
               aria-expanded={isPreviewing}
               aria-label={`Preview version from ${time}`}
-              title="Preview this version's parameters before restoring"
+              title="Preview this version in the model view before restoring"
               onClick={() => (isPreviewing ? onCancelPreview() : onPreview(snapshot))}
             >
               <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-adam-text-primary">
@@ -220,7 +276,7 @@ export function VersionHistoryList({
               disabled={busy}
               aria-expanded={isPreviewing}
               aria-label={`Preview version from ${time}`}
-              title="Preview parameters before restoring"
+              title="Preview this version in the model view"
               onClick={() => (isPreviewing ? onCancelPreview() : onPreview(snapshot))}
             >
               <Eye className="h-4 w-4 lg:mr-1.5" aria-hidden="true" />
@@ -257,9 +313,14 @@ export function VersionHistoryList({
 
 export function VersionHistoryPanel({
   record,
+  previewSnapshotId,
+  onPreviewChange,
   onRestored,
 }: {
   record: LocalModelRecord;
+  /** Controlled by the workspace, which renders the previewed version. */
+  previewSnapshotId: string | null;
+  onPreviewChange: (snapshot: ProjectSnapshot | null) => void;
   onRestored: (record: LocalModelRecord) => void;
 }) {
   const { toast } = useToast();
@@ -267,7 +328,6 @@ export function VersionHistoryPanel({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [previewSnapshotId, setPreviewSnapshotId] = useState<string | null>(null);
   const loadSequenceRef = useRef(0);
 
   const reload = useCallback(async () => {
@@ -337,7 +397,7 @@ export function VersionHistoryPanel({
     setErrorMessage(null);
     try {
       const restored = await restoreProjectSnapshot(record.id, snapshot.id);
-      setPreviewSnapshotId(null);
+      onPreviewChange(null);
       onRestored(restored);
       toast({
         title: "Version restored",
@@ -375,7 +435,7 @@ export function VersionHistoryPanel({
     setErrorMessage(null);
     try {
       const deleted = await deleteProjectSnapshot(record.id, snapshot.id);
-      if (previewSnapshotId === snapshot.id) setPreviewSnapshotId(null);
+      if (previewSnapshotId === snapshot.id) onPreviewChange(null);
       toast({
         title: deleted ? "Version deleted" : "Version already gone",
         description: deleted
@@ -419,7 +479,7 @@ export function VersionHistoryPanel({
       </div>
       <p className="mt-1 text-xs leading-relaxed text-adam-neutral-400">
         The latest {MAX_PROJECT_SNAPSHOTS} saved versions of this project are
-        kept in this browser. Tap a version to preview its parameters before
+        kept in this browser. Tap the eye to preview a version in the model view before
         restoring; restoring first saves your current version, so nothing is
         lost.
       </p>
@@ -443,8 +503,8 @@ export function VersionHistoryPanel({
           previewSnapshotId={previewSnapshotId}
           restoringId={restoringId}
           deletingId={deletingId}
-          onPreview={(snapshot) => setPreviewSnapshotId(snapshot.id)}
-          onCancelPreview={() => setPreviewSnapshotId(null)}
+          onPreview={(snapshot) => onPreviewChange(snapshot)}
+          onCancelPreview={() => onPreviewChange(null)}
           onRestore={(snapshot) => void restore(snapshot)}
           onDelete={(snapshot) => void remove(snapshot)}
         />

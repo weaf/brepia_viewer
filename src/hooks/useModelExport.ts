@@ -27,9 +27,12 @@ export type ModelExportFormat = "scad" | EnabledOpenScadExportFormat;
 export function useModelExport({
   activeRecord,
   gradientEnabled,
+  historyPreviewing = false,
 }: {
   activeRecord: LocalModelRecord | null;
   gradientEnabled: boolean;
+  /** A history version is previewed; export stays with the current model. */
+  historyPreviewing?: boolean;
 }) {
   const { toast } = useToast();
   const [previewExportState, setPreviewExportState] =
@@ -43,6 +46,7 @@ export function useModelExport({
   );
 
   const gradientThreeMf=gradientEnabled&&previewExportState?.project===activeRecord?.project?previewExportState?.gradientThreeMf??null:null;
+  const modelColorCount=previewExportState?.project===activeRecord?.project?previewExportState?.modelColorCount??0:0;
   const exportFormatAvailable = (format: ModelExportFormat): boolean => {
     if (
       !activeRecord ||
@@ -68,6 +72,9 @@ export function useModelExport({
   const exportFormatUnavailableReason = (
     format: ModelExportFormat,
   ): string | null => {
+    if (historyPreviewing) {
+      return "Cancel the history preview to export the current model";
+    }
     if (!activeRecord || !previewExportState ||
         previewExportState.project !== activeRecord.project) {
       return "Preview is not ready yet";
@@ -180,6 +187,7 @@ export function useModelExport({
     handlePreviewExportStateChange,
     exportingFormat,
     gradientThreeMf,
+    modelColorCount,
     exportFormatAvailable,
     exportFormatUnavailableReason,
     exportModel,

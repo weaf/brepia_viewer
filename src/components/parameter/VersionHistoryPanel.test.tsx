@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
-import { VersionHistoryList } from "./VersionHistoryPanel";
+import { HistoryPreviewBanner, VersionHistoryList } from "./VersionHistoryPanel";
 import {
   createProjectSnapshot,
   type ProjectSnapshot,
@@ -88,7 +88,7 @@ describe("VersionHistoryList", () => {
     const older = snapshot(10, "2026-01-01T10:00:00.000Z");
     const { html } = renderList({ previewSnapshotId: older.id });
     expect(html).toContain('data-testid="version-history-preview"');
-    expect(html).toContain("Preview only");
+    expect(html).toContain("Shown in the model view");
     expect(html).toContain("current parameters are unchanged");
     // The previewed value and the current value are both visible.
     expect(html).toContain("= 10");
@@ -98,6 +98,23 @@ describe("VersionHistoryList", () => {
     expect(html).toContain('aria-label="Restore version from');
     expect(html).toContain('aria-label="Cancel preview"');
     expect(html).toContain(">Cancel</button>");
+  });
+
+  it("banner names the previewed version with Restore and Cancel", () => {
+    const older = snapshot(10, "2026-01-01T10:00:00.000Z");
+    const html = renderToString(
+      <HistoryPreviewBanner
+        snapshot={older}
+        restoring={false}
+        onRestore={noop}
+        onCancel={noop}
+      />,
+    );
+    expect(html).toContain('data-testid="history-preview-banner"');
+    expect(html).toContain("Previewing version from");
+    expect(html).toContain("current version is unchanged");
+    expect(html).toContain('aria-label="Restore version from');
+    expect(html).toContain('aria-label="Cancel preview"');
   });
 
   it("does not offer restoring the current version onto itself", () => {

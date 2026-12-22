@@ -19,7 +19,8 @@ import { ParametersPanel } from "@/components/parameter/ParametersPanel";
 import { captureCustomizerValues } from "@/lib/openScadPresets";
 import { ModelInfoTab } from "@/components/viewer/ModelInfoTab";
 import { SavedVariantsPanel } from "@/components/parameter/SavedVariantsPanel";
-import { VersionHistoryPanel } from "@/components/parameter/VersionHistoryPanel";
+import { HistoryPreviewBanner, VersionHistoryPanel } from "@/components/parameter/VersionHistoryPanel";
+import type { ProjectSnapshot } from "@/lib/projectHistory";
 import { createSavedVariantActions } from "@/lib/savedVariantActions";
 import {
   DropdownMenu,
@@ -57,6 +58,7 @@ import {
   createUploadedModel,
   setLastOpenedLocalModel,
   removeUploadedModel,
+  restoreProjectSnapshot,
   saveLocalModel,
   type LocalModelRecord,
 } from "@/services/localModelLibrary";
@@ -158,6 +160,16 @@ export function ModelGalleryView() {
   const [gradientControlsHost, setGradientControlsHost] = useState<HTMLDivElement | null>(null);
   const [infoControlsHost, setInfoControlsHost] = useState<HTMLDivElement | null>(null);
   const [infoWarningCount, setInfoWarningCount] = useState(0);
+  // History preview renders a snapshot in the model view without touching
+  // the current record; it is cleared on navigation, restore and cancel.
+  const [historyPreview, setHistoryPreview] = useState<{
+    modelId: string;
+    snapshot: ProjectSnapshot;
+  } | null>(null);
+  const [restoringHistoryPreview, setRestoringHistoryPreview] = useState(false);
+  useEffect(() => {
+    setHistoryPreview(null);
+  }, [activeRecord?.id]);
   useEffect(() => {
     setModelControls(null);
     setVersionHistoryVisible(false);
@@ -165,6 +177,8 @@ export function ModelGalleryView() {
   }, [activeRecord?.id]);
   const selectControlTab = (tab: 'source' | 'gradient' | 'info') => {
     if (!activeRecord) return;
+    // Gradient works on the current model, never on a history preview.
+    if (tab === 'gradient') setHistoryPreview(null);
     setModelControls(previous => ({
       modelId: activeRecord.id, tab,
       gradientOpened: tab === 'gradient' || (previous?.modelId === activeRecord.id && previous.gradientOpened),
@@ -288,10 +302,11 @@ export function ModelGalleryView() {
     handlePreviewExportStateChange,
     exportingFormat,
     gradientThreeMf,
+    modelColorCount,
     exportFormatAvailable,
     exportFormatUnavailableReason,
     exportModel,
-  } = useModelExport({ activeRecord, gradientEnabled });
+  } = useModelExport({ activeRecord, gradientEnabled, historyPreviewing: !!historyPreview });
   // Disabled export choices say why, in the menu text and as a title.
   const exportDisabledReason = (format: ModelExportFormat): string | null =>
     exportingFormat !== null
@@ -300,7 +315,7 @@ export function ModelGalleryView() {
 
 
   const saveActiveRecord = async () => {
-    if (!activeRecord) return;
+    if (!activeRecord || historyPreview) return;
     try {
       const saved = { ...activeRecord, updatedAt: new Date().toISOString() };
       await saveLocalModel(saved);
@@ -324,6 +339,7 @@ export function ModelGalleryView() {
   };
 
   const saveProjectFile = async (path: string, content: string) => {
+    if (historyPreview) throw new Error("Cancel the history preview before editing.");
     if (!activeRecord) throw new Error("No model is selected.");
     const project = replaceOpenScadProjectFileContent(
       activeRecord.project,
@@ -337,6 +353,7 @@ export function ModelGalleryView() {
     parameter: Parameter,
     value: Parameter["value"],
   ) => {
+    if (historyPreview) return;
     const record = activeRecordRef.current ?? activeRecord;
     if (!record) return;
     const entrypoint = record.project.files.find(
@@ -378,6 +395,29 @@ export function ModelGalleryView() {
     setActiveRecord(restored);
     setRestoreCount((count) => count + 1);
     if (restored.origin === "upload") void refreshLocalModels();
+  };
+
+  const restoreHistoryPreview = async () => {
+    if (!activeRecord || !historyPreview || restoringHistoryPreview) return;
+    setRestoringHistoryPreview(true);
+    try {
+      const restored = await restoreProjectSnapshot(
+        activeRecord.id,
+        historyPreview.snapshot.id,
+      );
+      setHistoryPreview(null);
+      onVersionRestored(restored);
+      toast({
+        title: "Version restored",
+        description: `${restored.name} now matches the previewed version.`,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not restore this version.";
+      setErrorMessage(message);
+      toast({ title: "Could not restore version", description: message, variant: "destructive" });
+    } finally {
+      setRestoringHistoryPreview(false);
+    }
   };
 
   const savedVariantActions = createSavedVariantActions({
@@ -516,18 +556,25 @@ export function ModelGalleryView() {
   };
 
   const backToGallery = () => {
+    setHistoryPreview(null);
     setSavedVariantsVisible(false);
     setActiveRecord(null);
     setErrorMessage(null);
   };
 
+  const historyPreviewSnapshot =
+    historyPreview && historyPreview.modelId === activeRecord?.id
+      ? historyPreview.snapshot
+      : null;
+  const displayProject = historyPreviewSnapshot?.project ?? activeRecord?.project;
+
   const parameters = useMemo(() => {
-    if (!activeRecord) return [];
-    const entrypoint = activeRecord.project.files.find(
-      (file) => file.path === activeRecord.project.entrypointPath,
+    if (!displayProject) return [];
+    const entrypoint = displayProject.files.find(
+      (file) => file.path === displayProject.entrypointPath,
     );
     return entrypoint ? parseParameters(entrypoint.content) : [];
-  }, [activeRecord]);
+  }, [displayProject]);
 
   // Original parameter values for changed-marking/reset: the baseline
   // captured when the model was first opened, or the untouched base
@@ -572,9 +619,10 @@ export function ModelGalleryView() {
   if (activeRecord) {
     const parametersSection = (
       <ParametersPanel
-        key={`parameters:${activeRecord.id}`}
+        key={`parameters:${activeRecord.id}:${historyPreviewSnapshot?.id ?? "current"}`}
         parameters={parameters}
         baseline={parameterBaseline}
+        readOnly={!!historyPreviewSnapshot}
         onCommit={(next, value) => {
           void changeParameter(next, value);
         }}
@@ -624,6 +672,7 @@ export function ModelGalleryView() {
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
                 className="h-11 w-11 shrink-0 gap-1 px-0"
+                disabled={!!historyPreviewSnapshot}
                 aria-label="Share model link"
                 title="Copy model link"
                 onClick={() => {
@@ -695,7 +744,7 @@ export function ModelGalleryView() {
                   For printing
                 </DropdownMenuLabel>
                 {(["3mf", "stl"] as const).map((formatId) => {
-                  const guidance = printingExportGuidance(formatId, !!gradientThreeMf);
+                  const guidance = printingExportGuidance(formatId, !!gradientThreeMf, modelColorCount > 0);
                   return (
                     <DropdownMenuItem
                       key={formatId}
@@ -724,7 +773,9 @@ export function ModelGalleryView() {
                     <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
                       Orca Color
                     </DropdownMenuLabel>
-                    {(["orca3mf", "orcaparts3mf"] as const).map((orcaFormat) => (
+                    {(["orca3mf", "orcaparts3mf"] as const).map((orcaFormat) => {
+                      const guidance = printingExportGuidance(orcaFormat, false, modelColorCount > 0);
+                      return (
                       <DropdownMenuItem
                         key={orcaFormat}
                         aria-label={orcaFormat === "orca3mf" ? "Orca Color: Single Object" : "Orca Color: Parts"}
@@ -733,15 +784,20 @@ export function ModelGalleryView() {
                         onSelect={() => void exportModel(orcaFormat)}
                         className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
                       >
-                        <span className="font-medium">
+                        <span className="flex items-center gap-2 font-medium">
                           {orcaFormat === "orca3mf" ? "Single Object" : "Parts"}
+                          {guidance.recommended && (
+                            <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                              Recommended
+                            </span>
+                          )}
                         </span>
                         <span className="text-xs text-adam-neutral-400">
-                          {exportDisabledReason(orcaFormat) ??
-                            printingExportGuidance(orcaFormat, false).description}
+                          {exportDisabledReason(orcaFormat) ?? guidance.description}
                         </span>
                       </DropdownMenuItem>
-                    ))}
+                      );
+                    })}
                     <DropdownMenuSeparator className="mx-2" />
                   </>
                 )}
@@ -802,6 +858,7 @@ export function ModelGalleryView() {
               type="button"
               size="sm"
               onClick={() => void saveActiveRecord()}
+              disabled={!!historyPreviewSnapshot}
               className="h-11 min-h-11 gap-1.5 px-3 text-xs"
               aria-label="Save"
               title="Save"
@@ -853,6 +910,15 @@ export function ModelGalleryView() {
           </div>
         )}
 
+        {historyPreviewSnapshot && (
+          <HistoryPreviewBanner
+            snapshot={historyPreviewSnapshot}
+            restoring={restoringHistoryPreview}
+            onRestore={() => void restoreHistoryPreview()}
+            onCancel={() => setHistoryPreview(null)}
+          />
+        )}
+
         <div
           data-testid="model-workspace"
           data-layout-locked={layoutLocked}
@@ -868,7 +934,7 @@ export function ModelGalleryView() {
             constrained={layoutLocked}
             key={activeRecord.id}
             modelId={activeRecord.id}
-            project={activeRecord.project}
+            project={displayProject ?? activeRecord.project}
             assets={activeRecord.assetBlobs}
             experimentalEnabled={true}
             experimentalFastPreview={fastPreviewEnabled}
@@ -983,7 +1049,7 @@ export function ModelGalleryView() {
                 onEditorOpen={dismissUploadConfirmation}
               />
               </Suspense>
-              {savedVariantsVisible && (
+              {savedVariantsVisible && !historyPreviewSnapshot && (
                 <SavedVariantsPanel
                   key={`variants:${activeRecord.id}`}
                   saved={activeRecord.savedVariants}
@@ -1001,6 +1067,12 @@ export function ModelGalleryView() {
                 <VersionHistoryPanel
                   key={`history:${activeRecord.id}`}
                   record={activeRecord}
+                  previewSnapshotId={historyPreviewSnapshot?.id ?? null}
+                  onPreviewChange={(snapshot) =>
+                    setHistoryPreview(
+                      snapshot ? { modelId: activeRecord.id, snapshot } : null,
+                    )
+                  }
                   onRestored={onVersionRestored}
                 />
               )}

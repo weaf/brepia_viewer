@@ -3,9 +3,9 @@ export const OPENSCAD_EXPORT_FORMATS = [
   { id: 'off', label: '.OFF', description: 'Mesh with per-face colors; few slicers read it', mimeType: 'application/octet-stream', exportFormat: 'off', enabled: true },
   { id: 'wrl', label: '.WRL', description: 'VRML scene for 3D viewers, not for printing', mimeType: 'model/vrml', exportFormat: 'wrl', enabled: true },
   { id: 'amf', label: '.AMF', description: 'Mesh with color support; rarely used by slicers', mimeType: 'application/x-amf', exportFormat: 'amf', enabled: true },
-  { id: '3mf', label: '.3MF', description: 'Opens in most slicers; single color — use Orca Color below to keep model colors', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
-  { id: 'orca3mf', label: 'Orca Color .3MF', description: 'Keeps all model colors as Orca painting on one object; map filaments in the slicer', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
-  { id: 'orcaparts3mf', label: 'Orca Parts .3MF', description: 'Separate colored parts when possible; colors survive splitting in Orca', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
+  { id: '3mf', label: '.3MF', description: 'Generic 3MF with standard color data; opens in most slicers, filament assignment depends on the slicer', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
+  { id: 'orca3mf', label: 'Orca Color .3MF', description: 'For Orca Slicer: model colors as filament painting on one object; map filaments in the slicer', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
+  { id: 'orcaparts3mf', label: 'Orca Parts .3MF', description: 'For Orca Slicer: separate colored parts when possible; colors survive splitting', mimeType: 'model/3mf', exportFormat: '3mf', enabled: true },
   { id: 'csg', label: '.CSG', description: 'OpenSCAD CSG tree, for debugging', mimeType: 'text/plain', exportFormat: 'csg', enabled: true },
   { id: 'dxf', label: '.DXF', description: '2D projection outline, e.g. for laser cutting', mimeType: 'application/dxf', exportFormat: 'dxf', enabled: true },
   { id: 'svg', label: '.SVG', description: '2D vector drawing of the projection', mimeType: 'image/svg+xml', exportFormat: 'svg', enabled: true },
@@ -65,23 +65,27 @@ export interface ExportGuidance {
 }
 
 /**
- * Guidance for the "For printing" choices. Plain .3MF and .STL carry no
- * model colors (the .3MF is the STL mesh in a 3MF container); the Orca
- * variants keep the colors. With a physical gradient active, .3MF is the
- * gradient archive itself, so it is the recommended choice in both modes
- * but for different reasons — the description says which.
+ * Guidance for the "For printing" choices. Every 3MF variant carries the
+ * model colors: plain .3MF as standard 3MF color data (generic; whether a
+ * slicer turns that into filament assignments is up to the slicer), the
+ * Orca variants additionally as Orca filament painting / part extruders,
+ * and Snapmaker U1 as the Orca variant plus U1 printer/process metadata.
+ * Only .STL drops colors. The recommendation preserves filament
+ * assignment: the gradient archive with a gradient active, Orca Color
+ * for a colored model, generic .3MF otherwise.
  */
 export function printingExportGuidance(
   formatId: PrintingExportFormatId,
   gradientActive: boolean,
+  hasModelColors = false,
 ): ExportGuidance {
   switch (formatId) {
     case '3mf':
       return {
-        recommended: true,
+        recommended: gradientActive || !hasModelColors,
         description: gradientActive
           ? 'Physical gradient colors as separate filaments; verify material profiles in your slicer'
-          : 'Opens in most slicers; single color — use Orca Color below to keep model colors',
+          : 'Generic 3MF with standard color data; opens in most slicers, filament assignment depends on the slicer',
       };
     case 'stl':
       return {
@@ -91,15 +95,15 @@ export function printingExportGuidance(
       };
     case 'orca3mf':
       return {
-        recommended: false,
+        recommended: !gradientActive && hasModelColors,
         description:
-          'Keeps all model colors as Orca painting on one object; map filaments in the slicer',
+          'For Orca Slicer: model colors as filament painting on one object; map filaments in the slicer',
       };
     case 'orcaparts3mf':
       return {
         recommended: false,
         description:
-          'Separate colored parts when possible; colors survive splitting in Orca',
+          'For Orca Slicer: separate colored parts when possible; colors survive splitting',
       };
   }
 }

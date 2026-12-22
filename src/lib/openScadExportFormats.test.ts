@@ -27,21 +27,27 @@ describe("export format grouping", () => {
 });
 
 describe("export menu guidance", () => {
-  it("recommends exactly one printing choice: .3MF, in both modes", () => {
-    for (const gradientActive of [false, true]) {
+  it("recommends exactly one printing choice, preserving filament assignment", () => {
+    const cases = [
+      { gradientActive: false, hasModelColors: false, expected: ["3mf"] },
+      { gradientActive: false, hasModelColors: true, expected: ["orca3mf"] },
+      { gradientActive: true, hasModelColors: false, expected: ["3mf"] },
+      { gradientActive: true, hasModelColors: true, expected: ["3mf"] },
+    ] as const;
+    for (const { gradientActive, hasModelColors, expected } of cases) {
       const recommended = PRINTING_EXPORT_FORMAT_IDS.filter(
-        (id) => printingExportGuidance(id, gradientActive).recommended,
+        (id) => printingExportGuidance(id, gradientActive, hasModelColors).recommended,
       );
-      expect(recommended).toEqual(["3mf"]);
+      expect(recommended).toEqual(expected);
     }
   });
 
-  it("says plain .3MF and .STL lose model colors, Orca variants keep them", () => {
-    expect(printingExportGuidance("3mf", false).description).toMatch(/single color/);
-    expect(printingExportGuidance("3mf", false).description).toMatch(/Orca Color/);
+  it("says every 3MF carries colors and only .STL loses them", () => {
+    expect(printingExportGuidance("3mf", false, true).description).toMatch(/standard color data/);
+    expect(printingExportGuidance("3mf", false, true).description).not.toMatch(/single color/);
     expect(printingExportGuidance("stl", false).description).toMatch(/colors are lost/);
-    expect(printingExportGuidance("orca3mf", false).description).toMatch(/Keeps all model colors/);
-    expect(printingExportGuidance("orcaparts3mf", false).description).toMatch(/colored parts/);
+    expect(printingExportGuidance("orca3mf", false, true).description).toMatch(/filament painting/);
+    expect(printingExportGuidance("orcaparts3mf", false, true).description).toMatch(/colored parts/);
   });
 
   it("describes the gradient .3MF as physical gradient colors", () => {
