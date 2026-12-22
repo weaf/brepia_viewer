@@ -465,6 +465,7 @@ export function VisualPartPointerPicker({
     const pointer = new THREE.Vector2();
     const raycaster = new THREE.Raycaster();
     const onPointerDown = (event: PointerEvent) => {
+      canvas.dataset.partPick = `down:${event.pointerType}:${event.isPrimary}:${event.button}`;
       if (!event.isPrimary || event.button !== 0) return;
       const bounds = canvas.getBoundingClientRect();
       if (bounds.width <= 0 || bounds.height <= 0 ||
