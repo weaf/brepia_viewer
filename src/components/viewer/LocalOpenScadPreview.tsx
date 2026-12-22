@@ -677,7 +677,10 @@ export function LocalOpenScadPreview({
           />
         </div>
       )}
-      {!viewerExpanded && printReadiness && !fastStlOnly && (
+      {/* The strip stays mounted in expanded view too: unmounting it
+          there made expand/exit a two-step canvas resize that could
+          leave the model framed for the wrong height. */}
+      {printReadiness && !fastStlOnly && (
         <p
           data-testid="model-dimension-strip"
           className="z-10 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-white/10 bg-adam-neutral-800 px-3 py-1.5 text-[11px] text-adam-neutral-300"
