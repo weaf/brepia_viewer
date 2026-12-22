@@ -35,6 +35,11 @@ describe("ParametersPanel", () => {
     expect(html).toContain("1 changed");
     expect(html).toContain("Reset 1 changed");
     expect(html).toContain('aria-label="Reset Branch Length to its original value"');
+    // Reset appears only on the changed row, not as inactive noise.
+    expect(html).not.toContain('aria-label="Reset Branch Width to its original value"');
+    expect(html).toContain(">Changed</span>");
+    // Only the first group starts open; the rest start collapsed.
+    expect(html.match(/<details[^>]* open/g)).toHaveLength(1);
     expect(html.replace(/<!-- -->/g, "")).toContain("Branch Length changed from its original value");
   });
 
@@ -51,6 +56,7 @@ describe("ParametersPanel", () => {
       />,
     );
     expect(html).toContain('aria-label="Search parameters"');
+    expect(html).not.toContain("Changed only");
     // No baseline: no changed marking or reset is invented.
     expect(html).not.toContain("Reset all");
     expect(html).not.toContain("changed from its original");
@@ -115,5 +121,58 @@ describe("ParametersPanel", () => {
     expect(html).toContain('aria-label="Rounded"');
     expect(html).toContain('aria-label="Size 1 slider"');
     expect(html).toContain('aria-label="Size 2"');
+  });
+
+  it("shows unit, range, original, steppers and humanised choices", () => {
+    const html = renderToString(
+      <ParametersPanel
+        parameters={[
+          param({ name: "diameter", displayName: "Diameter", value: 90, defaultValue: 90, range: { min: 10, max: 200, step: 1 } }),
+          param({ name: "branch_angle", displayName: "Branch Angle", value: 45, defaultValue: 45 }),
+          param({
+            name: "layout",
+            displayName: "Layout",
+            type: "string",
+            value: "print_layout",
+            defaultValue: "print_layout",
+            options: [
+              { value: "assembled" },
+              { value: "print_layout" },
+            ],
+          }),
+        ]}
+        baseline={{ diameter: "90", branch_angle: "45", layout: "assembled" }}
+        onCommit={noop}
+        onResetParameter={noop}
+        onResetAll={noop}
+      />,
+    );
+    expect(html).toContain("Range 10–200 mm · Original 90 mm");
+    expect(html).toContain("Original 45°");
+    expect(html).toContain('aria-label="Decrease Diameter"');
+    expect(html).toContain('aria-label="Increase Diameter"');
+    expect(html).toContain('aria-valuetext="90 mm"');
+    expect(html).toContain(">Print layout</option>");
+    expect(html).toContain(">Assembled</option>");
+    expect(html).toContain("Parts laid out flat, ready to print.");
+    expect(html).toContain("Original Assembled");
+    expect(html).not.toContain("print_layout</option>");
+  });
+
+  it("offers a Changed only filter on long lists with a baseline", () => {
+    const parameters = Array.from({ length: 12 }, (_, index) =>
+      param({ name: `p${index}`, displayName: `Param ${index}`, group: "All" }),
+    );
+    const html = renderToString(
+      <ParametersPanel
+        parameters={parameters}
+        baseline={Object.fromEntries(parameters.map((entry) => [entry.name, "10"]))}
+        onCommit={noop}
+        onResetParameter={noop}
+        onResetAll={noop}
+      />,
+    );
+    expect(html).toContain("Changed only");
+    expect(html).toContain('aria-pressed="false"');
   });
 });

@@ -26,6 +26,7 @@ const Slider = React.forwardRef<
       defaultMarkerStyle = 'dot',
       'aria-label': ariaLabel,
       'aria-labelledby': ariaLabelledBy,
+      'aria-valuetext': ariaValueText,
       ...props
     },
     ref,
@@ -392,6 +393,7 @@ const Slider = React.forwardRef<
         <SliderPrimitive.Thumb
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
+          aria-valuetext={ariaValueText}
           className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:h-5 focus-visible:w-5 focus-visible:rounded-full focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
         />
       </SliderPrimitive.Root>
