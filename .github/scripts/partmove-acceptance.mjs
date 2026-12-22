@@ -161,6 +161,7 @@ try {
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
           await pause(150);
+          console.log('PICK_TAP',device.name,fx,fy,'selector',await selector.count()?await selector.inputValue():'gone');
           if((await selector.count())===0)break;
           if((await selector.inputValue())==='1'){directlyPicked=true;selectedScreenPoint={x,y};break;}
       }
