@@ -82,10 +82,14 @@ try {
           ctx.drawImage(bitmap,0,0);
           const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
           let sx=0,sy=0,count=0;
-          // Framing now centers the model in the area above the viewer toolbar,
-          // so the gizmo sits higher than the old lower-half region.
-          for(let y=Math.floor(probe.height*0.3);y<Math.floor(probe.height*0.88);y++){
-            for(let x=12;x<Math.floor(probe.width*0.52);x++){
+          // Framing centers the model in the area above the viewer toolbar,
+          // and the dimension strip under the view shortened the mobile
+          // canvas, so the gizmo ball sits further right than the old
+          // left-half region. The move-axis buttons (top-right, red X)
+          // are excluded so their pixels cannot skew the centroid.
+          for(let y=Math.floor(probe.height*0.25);y<Math.floor(probe.height*0.88);y++){
+            for(let x=12;x<Math.floor(probe.width*0.68);x++){
+              if(y<112 && x>probe.width-140)continue;
               const o=(y*probe.width+x)*4;
               const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
               if(red>195 && green>45 && green<155 && blue>45 &&
