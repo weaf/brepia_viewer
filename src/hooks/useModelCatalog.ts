@@ -56,6 +56,7 @@ export function useModelCatalog({
     null,
   );
   const [isBuiltInCache, setIsBuiltInCache] = useState(false);
+  const [isBuiltInSnapshot, setIsBuiltInSnapshot] = useState(false);
   const [localModels, setLocalModels] = useState<LocalModelRecord[]>([]);
   const [isLoadingGallery, setIsLoadingGallery] = useState(true);
   const [isReloading, setIsReloading] = useState(false);
@@ -75,6 +76,7 @@ export function useModelCatalog({
         setBuiltIns(result.models);
         setBuiltInsUpdatedAt(result.updatedAt);
         setIsBuiltInCache(result.fromCache);
+        setIsBuiltInSnapshot(result.fromSnapshot);
       } catch (error) {
         const message =
           error instanceof Error
@@ -129,6 +131,8 @@ export function useModelCatalog({
     setLocalModels([]);
     setBuiltIns([]);
     setBuiltInsUpdatedAt(null);
+    setIsBuiltInCache(false);
+    setIsBuiltInSnapshot(false);
   }, []);
 
   const removeLocalModel = useCallback((id: string) => {
@@ -139,6 +143,7 @@ export function useModelCatalog({
     builtIns,
     builtInsUpdatedAt,
     isBuiltInCache,
+    isBuiltInSnapshot,
     localModels,
     isLoadingGallery,
     isReloading,

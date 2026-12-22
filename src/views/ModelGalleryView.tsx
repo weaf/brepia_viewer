@@ -226,6 +226,7 @@ export function ModelGalleryView() {
     builtIns,
     builtInsUpdatedAt,
     isBuiltInCache,
+    isBuiltInSnapshot,
     localModels,
     isLoadingGallery,
     isReloading,
@@ -1514,12 +1515,16 @@ export function ModelGalleryView() {
             {builtInsUpdatedAt !== null && (
               <span
                 className="hidden items-center gap-1.5 sm:inline-flex"
-                title={isBuiltInCache ? "Showing cached catalog" : undefined}
+                title={isBuiltInSnapshot
+                  ? "Showing the catalog snapshot built into the app"
+                  : isBuiltInCache ? "Showing cached catalog" : undefined}
               >
                 <Clock3 className="h-3.5 w-3.5" />
-                {isBuiltInCache
-                  ? "Catalog last updated"
-                  : "Models fetched"}: {refreshTime(builtInsUpdatedAt)}
+                {isBuiltInSnapshot
+                  ? "Catalog snapshot"
+                  : isBuiltInCache
+                    ? "Catalog last updated"
+                    : "Models fetched"}: {refreshTime(builtInsUpdatedAt)}
               </span>
             )}
             <Button
@@ -1538,6 +1543,24 @@ export function ModelGalleryView() {
             <GalleryDensityToggle density={galleryDensity} onChange={changeGalleryDensity} />
           </div>
         </div>
+
+        {isBuiltInSnapshot && !isLoadingGallery && (
+          <p
+            role="status"
+            className="mt-3 flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-xs text-amber-200"
+          >
+            <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              GitHub could not be reached for the model list, so this is the
+              catalog snapshot built into the app
+              {builtInsUpdatedAt !== null
+                ? ` from ${new Date(builtInsUpdatedAt).toLocaleDateString()}`
+                : ""}
+              . Models still open normally, but newer ones may be missing
+              until the catalog can be fetched again.
+            </span>
+          </p>
+        )}
 
         {isLoadingGallery ? (
           <div className="flex min-h-64 items-center justify-center">

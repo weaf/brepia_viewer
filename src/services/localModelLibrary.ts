@@ -21,7 +21,11 @@ import { OPENSCAD_MAX_SOURCE_BYTES } from "@/lib/openScadLimits";
 import { createUuid } from "@/lib/uuid";
 import { requestPersistentStorage } from "@/lib/storageStatus";
 import { captureCustomizerValues, parseOpenScadPresetJson, type SavedVariants } from "@/lib/openScadPresets";
-import { chooseSiblingCustomizerJson } from "@/lib/githubCustomizerJson";
+import {
+  buildBuiltInModels,
+  getCatalogSnapshot,
+  type BuiltInModel,
+} from "@/lib/builtInCatalog";
 import {
   createProjectSnapshot,
   parseStoredProjectSnapshot,
@@ -39,7 +43,6 @@ import {
   modelRepositoryApiTreeUrl,
   modelRepositoryCacheKey,
   modelRepositoryRawUrl,
-  modelRepositoryTreeUrl,
   type ModelRepositoryConfig,
 } from "@/lib/modelRepositories";
 
@@ -61,18 +64,7 @@ const CACHE_STORE = "cache";
 const LAST_OPENED_MODEL_KEY = "last-opened-local-model";
 const BUNDLED_LIBRARY_ROOTS = new Set(["BOSL", "BOSL2", "MCAD"]);
 
-export type BuiltInModel = {
-  repositoryId: string;
-  path: string;
-  name: string;
-  category: string;
-  size: number;
-  sha: string;
-  url: string;
-  presetPath?: string;
-  presetSha?: string;
-  presetSize?: number;
-};
+export type { BuiltInModel } from "@/lib/builtInCatalog";
 
 export type LocalModelRecord = {
   id: string;
@@ -524,9 +516,29 @@ export async function removeUploadedModel(id: string): Promise<void> {
   }
 }
 
+export type BuiltInCatalogResult = {
+  models: BuiltInModel[];
+  updatedAt: number;
+  /** Every repository came from the local 24-hour cache. */
+  fromCache: boolean;
+  /** At least one repository fell back to the bundled catalog snapshot. */
+  fromSnapshot: boolean;
+};
+
+/**
+ * Built-in catalog with three sources, in order: a fresh local cache
+ * (under 24 hours) is served as-is, otherwise the GitHub API is asked and
+ * a successful answer always wins and refreshes the cache. When the API
+ * cannot be used — rate limit, network failure, incomplete or empty
+ * answer — the newest of the local cache and the catalog snapshot baked
+ * into the bundle is served instead, flagged so the gallery can say the
+ * list may not be current. A first-time visitor on a rate-limited IP
+ * therefore still gets the full gallery; the model files themselves are
+ * fetched from raw.githubusercontent.com when opened either way.
+ */
 export async function getBuiltInCatalog(
   forceRefresh = false,
-): Promise<{ models: BuiltInModel[]; updatedAt: number; fromCache: boolean }> {
+): Promise<BuiltInCatalogResult> {
   const repositories = getModelRepositories();
   if (repositories.length === 0) {
     throw new Error("No GitHub model repositories are configured.");
@@ -548,13 +560,14 @@ export async function getBuiltInCatalog(
     models: successful.flatMap((result) => result.models),
     updatedAt: Math.max(...successful.map((result) => result.updatedAt)),
     fromCache: successful.every((result) => result.fromCache),
+    fromSnapshot: successful.some((result) => result.fromSnapshot),
   };
 }
 
 async function getRepositoryCatalog(
   source: ModelRepositoryConfig,
   forceRefresh: boolean,
-): Promise<{ models: BuiltInModel[]; updatedAt: number; fromCache: boolean }> {
+): Promise<BuiltInCatalogResult> {
   const cacheKey =
     source.id === DEFAULT_REPOSITORY_ID
       ? DEFAULT_CATALOG_KEY
@@ -562,20 +575,22 @@ async function getRepositoryCatalog(
   const cached = (await withStore(CACHE_STORE, "readonly", (store) =>
     store.get(cacheKey),
   )) as CatalogCache | undefined;
+  const cachedResult = (): BuiltInCatalogResult => ({
+    models: (cached?.models ?? []).map((model) => ({
+      ...model,
+      repositoryId: model.repositoryId ?? source.id,
+    })),
+    updatedAt: cached?.updatedAt ?? 0,
+    fromCache: true,
+    fromSnapshot: false,
+  });
 
   if (
     !forceRefresh &&
     cached &&
     Date.now() - cached.updatedAt < BUILT_IN_MODELS_REFRESH_INTERVAL_MS
   ) {
-    return {
-      models: cached.models.map((model) => ({
-        ...model,
-        repositoryId: model.repositoryId ?? source.id,
-      })),
-      updatedAt: cached.updatedAt,
-      fromCache: true,
-    };
+    return cachedResult();
   }
 
   try {
@@ -604,79 +619,40 @@ async function getRepositoryCatalog(
       );
     }
 
-    const prefix = source.path ? `${source.path}/` : "";
-    const jsonFiles = payload.tree.flatMap(item =>
-      item.type === "blob" && typeof item.path === "string" &&
-      item.path.toLowerCase().endsWith(".json") &&
-      typeof item.size === "number" && Number.isSafeInteger(item.size) &&
-      typeof item.sha === "string" && /^[a-f0-9]{40}$/i.test(item.sha)
-        ? [{ path: item.path, sha: item.sha, size: item.size }]
-        : []);
-    const githubScadPaths = payload.tree.flatMap(item =>
-      item.type === "blob" && typeof item.path === "string" &&
-      /\.scad$/i.test(item.path) ? [item.path] : []);
-    const models = payload.tree
-      .flatMap((entry) => {
-        if (
-          entry.type !== "blob" ||
-          typeof entry.path !== "string" ||
-          !/\.scad$/i.test(entry.path)
-        ) {
-          return [];
-        }
-        const repositoryPath = entry.path.replace(/\\/g, "/");
-        if (prefix && !repositoryPath.startsWith(prefix)) return [];
-        const path = prefix
-          ? repositoryPath.slice(prefix.length)
-          : repositoryPath;
-        if (!path || path.split("/").some((segment) => segment === ".."))
-          return [];
-        const parts = path.split("/");
-        const filename = parts.at(-1) ?? path;
-        const title = filename
-          .replace(/\.scad$/i, "")
-          .replace(/[_-]+/g, " ")
-          .trim();
-        const folder = parts.length > 1 ? parts.slice(0, -1).join(" / ") : "";
-        const preset = chooseSiblingCustomizerJson(jsonFiles, repositoryPath, githubScadPaths);
-        return [
-          {
-            repositoryId: source.id,
-            path,
-            name: title || filename,
-            category: [source.label, folder].filter(Boolean).join(" / "),
-            size: typeof entry.size === "number" ? entry.size : 0,
-            sha: typeof entry.sha === "string" ? entry.sha : "",
-            url: modelRepositoryTreeUrl(source, path),
-            // Store paths relative to the configured library root, just like SCAD.
-            presetPath: preset ? (prefix ? preset.path.slice(prefix.length) : preset.path) : undefined,
-            presetSha: preset?.sha,
-            presetSize: preset?.size,
-          },
-        ];
-      })
-      .sort(
-        (left, right) =>
-          left.category.localeCompare(right.category) ||
-          left.name.localeCompare(right.name),
+    const models = buildBuiltInModels(source, payload.tree);
+    if (models.length === 0) {
+      // An empty answer must not replace a working gallery (or the cache)
+      // with nothing; treat it like any other unusable API response.
+      throw new Error(
+        `GitHub returned an empty model list for ${source.label}.`,
       );
+    }
 
     const updatedAt = Date.now();
     await withStore(CACHE_STORE, "readwrite", (store) =>
       store.put({ key: cacheKey, updatedAt, models } satisfies CatalogCache),
     );
-    return { models, updatedAt, fromCache: false };
+    return { models, updatedAt, fromCache: false, fromSnapshot: false };
   } catch (error) {
-    if (cached && !forceRefresh) {
+    // The API could not be used. Serve the newest fallback we have: the
+    // local cache when it is at least as new as the bundled snapshot,
+    // otherwise the snapshot. This also covers a forced reload while
+    // rate-limited — the gallery keeps its models and the snapshot flag
+    // lets the UI say the list may not be current.
+    const snapshot = getCatalogSnapshot(source);
+    if (cached && cached.models.length > 0 &&
+      (!snapshot || cached.updatedAt >= snapshot.generatedAt)) {
+      return cachedResult();
+    }
+    if (snapshot) {
       return {
-        models: cached.models.map((model) => ({
-          ...model,
-          repositoryId: model.repositoryId ?? source.id,
-        })),
-        updatedAt: cached.updatedAt,
-        fromCache: true,
+        models: snapshot.models,
+        updatedAt: snapshot.generatedAt,
+        fromCache: false,
+        fromSnapshot: true,
       };
     }
+    if (cached && cached.models.length > 0) return cachedResult();
     throw error;
   }
 }

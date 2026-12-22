@@ -18,7 +18,8 @@
     "check:dead": "knip --no-progress",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "test:e2e": "playwright test",
-    "test:coverage": "vitest run --coverage --testTimeout=180000 --hookTimeout=180000"
+    "test:coverage": "vitest run --coverage --testTimeout=180000 --hookTimeout=180000",
+    "snapshot:catalog": "node scripts/generate-catalog-snapshot.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.0.0",

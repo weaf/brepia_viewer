@@ -80,6 +80,8 @@ The registry is a JSON **array**; add the object alongside existing entries. `id
 
 Use the **Library** filter above the model gallery to display a specific source without hiding other sources permanently.
 
+The gallery lists each library through the GitHub API and caches the result locally for 24 hours. So that a first-time visitor still sees the models when the API cannot be reached (for example when GitHub's unauthenticated rate limit is already exhausted on their IP), a snapshot of the catalog is baked into the app bundle at `src/lib/catalogSnapshot.json` and used as a fallback, with a notice in the gallery when it is shown. The fresh API catalog always wins over the snapshot. Maintainers can refresh the snapshot with `npm run snapshot:catalog` after models are added or renamed in a library.
+
 ## Run locally
 
 Requires [Node.js](https://nodejs.org/) 20.19+ or 22.12+ and npm 10+.
