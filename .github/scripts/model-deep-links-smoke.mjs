@@ -121,7 +121,7 @@ try {
           await page.getByTestId('model-info-tab').waitFor({ timeout: 120000 });
           await page.getByTestId('model-info-tab').click();
         }
-        await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
+        await page.getByTestId('print-readiness').getByText(/Nothing to fix|to check before printing/).waitFor({ timeout: 120000 });
         if (device.mobile || device.name === 'mobile') await page.getByRole('tab', { name: 'Customize' }).click();
         // Successful OpenSCAD compilation does not imply Three.js has mounted or painted.
         const canvas = page.locator('section[aria-label="3D model preview"] canvas').first();

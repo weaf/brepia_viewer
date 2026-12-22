@@ -104,7 +104,7 @@ try {
         await page.getByTestId('model-info-tab').waitFor({ timeout: 120000 });
         await page.getByTestId('model-info-tab').click();
       }
-      await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
+      await page.getByTestId('print-readiness').getByText(/Nothing to fix|to check before printing/).waitFor({ timeout: 120000 });
       if (device.mobile || device.name === 'mobile') await page.getByRole('tab', { name: 'Customize' }).click();
       await page.getByRole('button', { name: /Edit enum-dropdown.scad/ }).click();
       const dialog = page.getByRole('dialog');
