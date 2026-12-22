@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildBuiltInModels,
+  getCatalogSnapshot,
+  parseCatalogSnapshot,
+} from "./builtInCatalog";
+import {
+  getModelRepository,
+  modelRepositoryRawUrl,
+  type ModelRepositoryConfig,
+} from "./modelRepositories";
+
+const source: ModelRepositoryConfig = {
+  id: "test-library",
+  label: "Test designs",
+  owner: "someone",
+  repository: "designs",
+  branch: "main",
+  path: "",
+};
+const sha = "a".repeat(40);
+
+describe("buildBuiltInModels", () => {
+  it("builds models with categories and sibling preset pairing", () => {
+    const models = buildBuiltInModels(source, [
+      { path: "Box/lada_v4.scad", type: "blob", size: 10, sha },
+      { path: "Box/lada_v4.json", type: "blob", size: 5, sha: "b".repeat(40) },
+      { path: "README.md", type: "blob", size: 1, sha },
+      { path: "Box", type: "tree", sha },
+    ]);
+    expect(models).toHaveLength(1);
+    expect(models[0]).toMatchObject({
+      repositoryId: "test-library",
+      path: "Box/lada_v4.scad",
+      name: "lada v4",
+      category: "Test designs / Box",
+      presetPath: "Box/lada_v4.json",
+      presetSize: 5,
+    });
+  });
+
+  it("honours the configured library folder and rejects parent paths", () => {
+    const models = buildBuiltInModels({ ...source, path: "models" }, [
+      { path: "models/inside.scad", type: "blob", size: 1, sha },
+      { path: "outside.scad", type: "blob", size: 1, sha },
+      { path: "models/../escape.scad", type: "blob", size: 1, sha },
+    ]);
+    expect(models.map((model) => model.path)).toEqual(["inside.scad"]);
+  });
+});
+
+describe("parseCatalogSnapshot", () => {
+  const valid = {
+    generatedAt: "2026-12-22T08:25:20.611Z",
+    repositories: {
+      "test-library": {
+        treeSha: sha,
+        entries: [
+          ["Box/box.scad", 10, sha],
+          ["Box/box.json", 5, "b".repeat(40)],
+        ],
+      },
+    },
+  };
+
+  it("builds models from a valid snapshot", () => {
+    const snapshot = parseCatalogSnapshot(valid, source);
+    expect(snapshot?.generatedAt).toBe(Date.parse(valid.generatedAt));
+    expect(snapshot?.models).toHaveLength(1);
+    expect(snapshot?.models[0].presetPath).toBe("Box/box.json");
+  });
+
+  it("rejects malformed snapshots instead of serving an empty gallery", () => {
+    expect(parseCatalogSnapshot(null, source)).toBeNull();
+    expect(parseCatalogSnapshot({}, source)).toBeNull();
+    expect(parseCatalogSnapshot({ ...valid, generatedAt: "soon" }, source)).toBeNull();
+    expect(parseCatalogSnapshot(valid, { ...source, id: "other" })).toBeNull();
+    const badEntry = structuredClone(valid);
+    badEntry.repositories["test-library"].entries = [["../escape.scad", 1, sha]];
+    expect(parseCatalogSnapshot(badEntry, source)).toBeNull();
+    const noModels = structuredClone(valid);
+    noModels.repositories["test-library"].entries = [["Box/box.json", 5, sha]];
+    expect(parseCatalogSnapshot(noModels, source)).toBeNull();
+  });
+});
+
+describe("bundled catalog snapshot", () => {
+  it("covers the curated library with openable model paths", () => {
+    const parametric = getModelRepository("parametric-designs");
+    const snapshot = getCatalogSnapshot(parametric);
+    expect(snapshot).not.toBeNull();
+    expect(snapshot!.models.length).toBeGreaterThan(20);
+    for (const model of snapshot!.models) {
+      expect(model.path).toMatch(/\.scad$/i);
+      expect(model.sha).toMatch(/^[a-f0-9]{40}$/);
+      // Models open through raw.githubusercontent.com, independent of the
+      // API quota that made the snapshot necessary.
+      expect(modelRepositoryRawUrl(parametric, model.path)).toMatch(
+        /^https:\/\/raw\.githubusercontent\.com\/Noty-design\/Parametric-designs\/main\//,
+      );
+    }
+    expect(
+      snapshot!.models.some((model) => model.path === "snowflake/snowflake.scad"),
+    ).toBe(true);
+  });
+});

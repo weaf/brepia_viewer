@@ -1,0 +1,160 @@
+import { chooseSiblingCustomizerJson } from "@/lib/githubCustomizerJson";
+import {
+  modelRepositoryTreeUrl,
+  type ModelRepositoryConfig,
+} from "@/lib/modelRepositories";
+import catalogSnapshot from "./catalogSnapshot.json";
+
+export type BuiltInModel = {
+  repositoryId: string;
+  path: string;
+  name: string;
+  category: string;
+  size: number;
+  sha: string;
+  url: string;
+  presetPath?: string;
+  presetSha?: string;
+  presetSize?: number;
+};
+
+/** One blob entry of a GitHub git-tree response (or of the snapshot). */
+export type CatalogTreeEntry = {
+  path?: unknown;
+  type?: unknown;
+  size?: unknown;
+  sha?: unknown;
+};
+
+/**
+ * Build the gallery models for one curated repository from its git tree.
+ * The same builder serves the live GitHub API response and the snapshot
+ * baked into the bundle, so both paths produce identical models (preset
+ * JSON pairing included) for the same tree.
+ */
+export function buildBuiltInModels(
+  source: ModelRepositoryConfig,
+  tree: readonly CatalogTreeEntry[],
+): BuiltInModel[] {
+  const prefix = source.path ? `${source.path}/` : "";
+  const jsonFiles = tree.flatMap((item) =>
+    item.type === "blob" && typeof item.path === "string" &&
+    item.path.toLowerCase().endsWith(".json") &&
+    typeof item.size === "number" && Number.isSafeInteger(item.size) &&
+    typeof item.sha === "string" && /^[a-f0-9]{40}$/i.test(item.sha)
+      ? [{ path: item.path, sha: item.sha, size: item.size }]
+      : []);
+  const githubScadPaths = tree.flatMap((item) =>
+    item.type === "blob" && typeof item.path === "string" &&
+    /\.scad$/i.test(item.path) ? [item.path] : []);
+  return tree
+    .flatMap((entry) => {
+      if (
+        entry.type !== "blob" ||
+        typeof entry.path !== "string" ||
+        !/\.scad$/i.test(entry.path)
+      ) {
+        return [];
+      }
+      const repositoryPath = entry.path.replace(/\\/g, "/");
+      if (prefix && !repositoryPath.startsWith(prefix)) return [];
+      const path = prefix
+        ? repositoryPath.slice(prefix.length)
+        : repositoryPath;
+      if (!path || path.split("/").some((segment) => segment === ".."))
+        return [];
+      const parts = path.split("/");
+      const filename = parts.at(-1) ?? path;
+      const title = filename
+        .replace(/\.scad$/i, "")
+        .replace(/[_-]+/g, " ")
+        .trim();
+      const folder = parts.length > 1 ? parts.slice(0, -1).join(" / ") : "";
+      const preset = chooseSiblingCustomizerJson(jsonFiles, repositoryPath, githubScadPaths);
+      return [
+        {
+          repositoryId: source.id,
+          path,
+          name: title || filename,
+          category: [source.label, folder].filter(Boolean).join(" / "),
+          size: typeof entry.size === "number" ? entry.size : 0,
+          sha: typeof entry.sha === "string" ? entry.sha : "",
+          url: modelRepositoryTreeUrl(source, path),
+          // Store paths relative to the configured library root, just like SCAD.
+          presetPath: preset ? (prefix ? preset.path.slice(prefix.length) : preset.path) : undefined,
+          presetSha: preset?.sha,
+          presetSize: preset?.size,
+        },
+      ];
+    })
+    .sort(
+      (left, right) =>
+        left.category.localeCompare(right.category) ||
+        left.name.localeCompare(right.name),
+    );
+}
+
+export type CatalogSnapshot = {
+  /** When the snapshot was generated, as epoch milliseconds. */
+  generatedAt: number;
+  models: BuiltInModel[];
+};
+
+const MAX_SNAPSHOT_ENTRIES = 5000;
+
+/**
+ * Validate the bundled snapshot (src/lib/catalogSnapshot.json, regenerated
+ * with `npm run snapshot:catalog`) and build one repository's models from
+ * it. Returns null when the snapshot is missing, malformed or has no
+ * models for the repository, so callers can surface the original error
+ * instead of an empty gallery pretending to be a fallback.
+ */
+export function parseCatalogSnapshot(
+  raw: unknown,
+  source: ModelRepositoryConfig,
+): CatalogSnapshot | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const snapshot = raw as Record<string, unknown>;
+  const generatedAt =
+    typeof snapshot.generatedAt === "string"
+      ? Date.parse(snapshot.generatedAt)
+      : Number.NaN;
+  if (!Number.isFinite(generatedAt)) return null;
+  const repositories = snapshot.repositories;
+  if (!repositories || typeof repositories !== "object" || Array.isArray(repositories)) {
+    return null;
+  }
+  const repository = (repositories as Record<string, unknown>)[source.id];
+  if (!repository || typeof repository !== "object" || Array.isArray(repository)) {
+    return null;
+  }
+  const entries = (repository as Record<string, unknown>).entries;
+  if (!Array.isArray(entries) || entries.length === 0 ||
+    entries.length > MAX_SNAPSHOT_ENTRIES) {
+    return null;
+  }
+  const tree: CatalogTreeEntry[] = [];
+  for (const entry of entries) {
+    if (!Array.isArray(entry) || entry.length !== 3) return null;
+    const [path, size, sha] = entry as unknown[];
+    if (
+      typeof path !== "string" || !path || path.startsWith("/") ||
+      path.split("/").some((segment) => segment === ".." || segment === "") ||
+      typeof size !== "number" || !Number.isSafeInteger(size) || size < 0 ||
+      typeof sha !== "string" || !/^[a-f0-9]{40}$/i.test(sha)
+    ) {
+      return null;
+    }
+    tree.push({ path, type: "blob", size, sha });
+  }
+  const models = buildBuiltInModels(source, tree);
+  if (models.length === 0) return null;
+  return { generatedAt, models };
+}
+
+/** The bundled snapshot for one repository, if it is usable. */
+export function getCatalogSnapshot(
+  source: ModelRepositoryConfig,
+): CatalogSnapshot | null {
+  return parseCatalogSnapshot(catalogSnapshot, source);
+}
