@@ -306,7 +306,7 @@ test("mobile export menu leads with the recommended choice and color consequence
   );
   await expect(
     page.getByRole("menuitem", { name: "Orca Color: Single Object" }),
-  ).toContainText("Keeps all model colors");
+  ).toContainText("model colors as filament painting");
 
   // Grouping kept: other formats stay collapsed until expanded.
   await expect(page.getByRole("menuitem", { name: /\.SCAD/ })).toHaveCount(0);
