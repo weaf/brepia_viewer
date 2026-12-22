@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
  * Visible, copyable share link. The link carries the model and its current
  * parameter values only — gradient settings live in the preview/export
  * state and are not part of the link format, which the panel states
- * plainly instead of implying everything is shared. Copying is attempted
- * on open, but the link stays on screen as the fallback when the
- * clipboard is unavailable.
+ * plainly instead of implying everything is shared. Opening the panel
+ * never touches the clipboard — copying happens only when the user
+ * presses Copy link — and the link stays on screen as the fallback
+ * when the clipboard is unavailable.
  */
 export function ShareLinkPanel({
   url,
@@ -35,11 +36,10 @@ export function ShareLinkPanel({
   };
 
   useEffect(() => {
+    // Focus/select for keyboard users, but do not copy: silently
+    // replacing the clipboard just because a panel opened is a surprise.
     inputRef.current?.focus();
     inputRef.current?.select();
-    void copyLink();
-    // Copy once when the panel opens for this link.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
 
   return (

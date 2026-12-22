@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {initialConfig,defaultFilaments,validateGradientSettings,matchingGradientParts,nextFilamentColor,anchorsWithFilamentStop,anchorsWithoutFilament,type GradientSettings} from './gradientConfig';
+import {initialConfig,defaultFilaments,validateGradientSettings,matchingGradientParts,nextFilamentColor,anchorsWithFilamentStop,anchorsWithoutFilament,filamentsInGradientOrder,type GradientSettings} from './gradientConfig';
 import type {PartCatalog} from './perPart';
 const key='a'.repeat(64),id=key+':0';
 const settings=():GradientSettings=>({version:2,modelId:'model-a',sourceKey:key,configs:{whole:structuredClone(initialConfig),[id]:{...structuredClone(initialConfig),count:12}},filaments:structuredClone(defaultFilaments),assigned:[id],unassigned:{[id+'/uncolored']:'f2'},scope:'part',selectedPart:id,previewMode:'ideal',enabled:false,profile:{nozzle:.4,lineWidth:.42,layerHeight:.2}});
@@ -85,4 +85,25 @@ describe('filament color stops',()=>{
   v.configs.whole={...v.configs.whole,anchors:anchorsWithFilamentStop(v.configs.whole.anchors,'f3')!.anchors};
   expect(validateGradientSettings(v,'model-a')).toEqual(v);
  });
+});
+
+describe("filamentsInGradientOrder", () => {
+  it("labels read in gradient order after a mid-gradient insert", () => {
+    const anchors = anchorsWithFilamentStop(initialConfig.anchors, "f3")!.anchors;
+    const ordered = filamentsInGradientOrder(
+      [...defaultFilaments, { id: "f3", color: "#00c853" }],
+      anchors,
+    );
+    expect(ordered.map((f) => f.id)).toEqual(["f1", "f3", "f2"]);
+    // Labels are list positions, so the bar now reads F1, F2, F3.
+    expect(anchors.map((a) => ordered.findIndex((f) => f.id === a.filamentId) + 1))
+      .toEqual([1, 2, 3]);
+  });
+  it("keeps unstopped filaments last in their relative order", () => {
+    const ordered = filamentsInGradientOrder(
+      [{ id: "f9", color: "#000000" }, ...defaultFilaments, { id: "f8", color: "#111111" }],
+      initialConfig.anchors,
+    );
+    expect(ordered.map((f) => f.id)).toEqual(["f1", "f2", "f9", "f8"]);
+  });
 });

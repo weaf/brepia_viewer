@@ -72,7 +72,6 @@ import parseParameters from "@shared/parseParameters";
 import { validateParameterValue } from "@/utils/parameterUtils";
 import type { Parameter } from "@shared/types";
 import {
-  OPENSCAD_EXPORT_FORMATS,
   otherExportFormats,
   printingExportGuidance,
 } from "@/lib/openScadExportFormats";
@@ -102,6 +101,7 @@ import {
   Trash2,
   TriangleAlert,
   MoreHorizontal,
+  X,
 } from "lucide-react";
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -761,15 +761,7 @@ export function ModelGalleryView() {
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={
-                    exportingFormat !== null ||
-                    !(
-                      ["stl", "scad", "dxf"] as const
-                    ).some(exportFormatAvailable) &&
-                    !OPENSCAD_EXPORT_FORMATS.some(
-                      (format) => format.enabled && exportFormatAvailable(format.id),
-                    )
-                  }
+                  disabled={exportingFormat !== null}
                   className="h-11 min-h-11 shrink-0 gap-1.5 px-2.5 text-xs sm:px-3"
                   aria-label="Export model"
                   title={exportingFormat !== null
@@ -788,6 +780,12 @@ export function ModelGalleryView() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-normal normal-case tracking-normal text-adam-neutral-300">
+                  {exportDisabledReason("3mf") ??
+                    (modelColorCount > 0
+                      ? `${modelColorCount} model ${modelColorCount === 1 ? "color" : "colors"} — .3MF keeps them, .STL drops them.`
+                      : "One filament color — any format prints the same.")}
+                </DropdownMenuLabel>
                 <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
                   For printing
                 </DropdownMenuLabel>
@@ -908,10 +906,10 @@ export function ModelGalleryView() {
               onClick={() => void saveActiveRecord()}
               disabled={!!historyPreviewSnapshot}
               className="h-11 min-h-11 shrink-0 gap-1.5 px-2 text-xs sm:px-3"
-              aria-label="Save"
-              title="Save"
+              aria-label="Save locally"
+              title="Save this model in this browser"
             >
-              <Check className="hidden h-4 w-4 sm:block" /> <span>Save</span>
+              <Check className="hidden h-4 w-4 sm:block" /> <span className="whitespace-nowrap">Save locally</span>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -1560,16 +1558,37 @@ export function ModelGalleryView() {
         )}
 
         <div className="mt-3 flex flex-col gap-2 border-b border-adam-neutral-700 pb-3 sm:mt-6 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pb-4">
-          <label className="relative block w-full sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-adam-neutral-400" />
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search models or categories"
-              className="h-10 border-adam-neutral-700 bg-adam-background-1 pl-9 text-sm"
-              aria-label="Search models"
-            />
-          </label>
+          <div className="w-full sm:max-w-sm">
+            <label className="relative block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-adam-neutral-400" />
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search models or categories"
+                className="h-11 border-adam-neutral-700 bg-adam-background-1 pl-9 pr-11 text-sm"
+                aria-label="Search models"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear model search"
+                  onClick={() => setSearch("")}
+                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-adam-neutral-300 hover:text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </label>
+            {search.trim() && (
+              <p role="status" className="mt-1.5 text-[11px] text-adam-neutral-400">
+                {filteredBuiltIns.length + filteredUploads.length}{" "}
+                {filteredBuiltIns.length + filteredUploads.length === 1
+                  ? "model matches"
+                  : "models match"}{" "}
+                “{search.trim()}”
+              </p>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-adam-neutral-400">
             <label className="flex items-center gap-2">
               <span className="sr-only sm:not-sr-only">Library</span>
@@ -1708,6 +1727,14 @@ export function ModelGalleryView() {
                           {record.project.assets?.length
                             ? ` · ${record.project.assets.length} assets`
                             : ""}
+                          {record.savedVariants &&
+                          Object.keys(record.savedVariants.originalParameters).length > 0
+                            ? ` · ${Object.keys(record.savedVariants.originalParameters).length} parameters`
+                            : ""}
+                          {record.savedVariants &&
+                          Object.keys(record.savedVariants.parameterSets).length > 0
+                            ? ` · ${Object.keys(record.savedVariants.parameterSets).length} saved ${Object.keys(record.savedVariants.parameterSets).length === 1 ? "variant" : "variants"}`
+                            : ""}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <Code2 className="h-3 w-3" /> Open editor
@@ -1798,6 +1825,18 @@ export function ModelGalleryView() {
                               </h3>
                               <p className="mt-1 break-words text-[10px] leading-snug text-adam-neutral-400">
                                 {entry.category}
+                              </p>
+                              <p className="mt-1.5 flex flex-wrap gap-1">
+                                {entry.presetPath && (
+                                  <span className="rounded-full bg-adam-blue/20 px-2 py-0.5 text-[10px] font-medium text-adam-text-primary">
+                                    Presets included
+                                  </span>
+                                )}
+                                <span className="rounded-full bg-adam-neutral-800 px-2 py-0.5 text-[10px] text-adam-neutral-300">
+                                  {entry.size >= 1024
+                                    ? `${Math.round(entry.size / 1024)} KB source`
+                                    : `${entry.size} B source`}
+                                </span>
                               </p>
                             </div>
                           </div>

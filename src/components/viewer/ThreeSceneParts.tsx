@@ -86,16 +86,26 @@ function asControls(value: unknown): ControlsWithTarget | null {
  *   canvas cannot swallow it.
  * - Mode toggles (measure, move) never touch the camera by themselves.
  */
+export type ViewPresetRequest = {
+  /** Camera offset direction in viewer coordinates. */
+  direction: readonly [number, number, number];
+  /** Camera up in viewer coordinates (Top view needs a non-Y up). */
+  up: readonly [number, number, number];
+  nonce: number;
+};
+
 export function CameraFramingController({
   radius,
   autoFit,
   fitRequest,
+  viewPreset = null,
   defaultDirection,
   fitPadding = VIEWER_FIT_PADDING,
 }: {
   radius: number;
   autoFit: boolean;
   fitRequest: number;
+  viewPreset?: ViewPresetRequest | null;
   defaultDirection: readonly [number, number, number];
   fitPadding?: FitPadding;
 }) {
@@ -108,6 +118,7 @@ export function CameraFramingController({
   const lastSize = useRef<{ width: number; height: number } | null>(null);
   const fittedCamera = useRef<THREE.Camera | null>(null);
   const handledFitRequest = useRef(0);
+  const handledViewPreset = useRef(0);
   const lastRadius = useRef<number | null>(null);
   // Radius as of the last fit. Comparing the live camera against the
   // fit for this radius distinguishes "only rotated" from a
@@ -137,7 +148,12 @@ export function CameraFramingController({
   }, [controls, invalidate]);
 
   const applyFit = useCallback(
-    (direction: THREE.Vector3, resetUp: boolean, ratio = 1): boolean => {
+    (
+      direction: THREE.Vector3,
+      resetUp: boolean,
+      ratio = 1,
+      up?: readonly [number, number, number],
+    ): boolean => {
       if (size.width < 10 || size.height < 10) return false;
       const dir = direction.lengthSq() > 1e-9
         ? direction.clone().normalize()
@@ -156,7 +172,8 @@ export function CameraFramingController({
         return false;
       }
       camera.position.copy(dir).multiplyScalar(distance);
-      if (resetUp) camera.up.set(0, 1, 0);
+      if (up) camera.up.set(up[0], up[1], up[2]);
+      else if (resetUp) camera.up.set(0, 1, 0);
       camera.lookAt(0, 0, 0);
       const { near, far } = clipPlanes(distance, radius);
       camera.near = near;
@@ -253,6 +270,23 @@ export function CameraFramingController({
       lastSize.current = { width: size.width, height: size.height };
     }
   }, [fitRequest, applyFit, defaultDirection, radius, size]);
+
+  // Explicit view preset (Front/Top/Side text buttons): fitted, from
+  // that direction, with the preset's up. Same handled-once-applied
+  // rule as Fit, so a zero-size canvas cannot swallow the request.
+  useEffect(() => {
+    if (!viewPreset || viewPreset.nonce === handledViewPreset.current) return;
+    if (
+      applyFit(
+        new THREE.Vector3(...viewPreset.direction),
+        true,
+        1,
+        viewPreset.up,
+      )
+    ) {
+      handledViewPreset.current = viewPreset.nonce;
+    }
+  }, [viewPreset, applyFit]);
 
   // First fit for this camera instance (mount or ortho/perspective
   // switch, which remounts the camera at an arbitrary default zoom).

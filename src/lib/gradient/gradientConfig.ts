@@ -99,6 +99,39 @@ export function anchorsWithFilamentStop(
   };
 }
 
+
+/**
+ * Filaments ordered by where their first color stop sits in the
+ * gradient, so the F1/F2/F3 labels read in gradient order instead of
+ * creation order (adding a filament mid-gradient used to produce
+ * F1, F3, F2 along the bar). Filaments without a stop keep their
+ * relative order after the stopped ones. Ids and colors are untouched;
+ * only the list order — and therefore the labels — changes.
+ */
+export function filamentsInGradientOrder<T extends { id: string }>(
+  filaments: readonly T[],
+  anchors: readonly FilamentStop[],
+): T[] {
+  const firstPosition = new Map<string, number>();
+  for (const anchor of anchors) {
+    const current = firstPosition.get(anchor.filamentId);
+    if (current === undefined || anchor.position < current) {
+      firstPosition.set(anchor.filamentId, anchor.position);
+    }
+  }
+  return filaments
+    .map((filament, index) => ({ filament, index }))
+    .sort((a, b) => {
+      const aPos = firstPosition.get(a.filament.id);
+      const bPos = firstPosition.get(b.filament.id);
+      if (aPos === undefined && bPos === undefined) return a.index - b.index;
+      if (aPos === undefined) return 1;
+      if (bPos === undefined) return -1;
+      return aPos - bPos || a.index - b.index;
+    })
+    .map(({ filament }) => filament);
+}
+
 /**
  * Anchors without a filament's stops, for removing the filament itself.
  * Returns null when removal would break the gradient: the filament

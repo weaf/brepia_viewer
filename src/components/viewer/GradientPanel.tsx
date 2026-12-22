@@ -1,4 +1,4 @@
-import {defaultFilaments,initialConfig,validateGradientSettings,matchingGradientParts,nextFilamentColor,anchorsWithFilamentStop,anchorsWithoutFilament,type Config,type GradientSettings} from '@/lib/gradient/gradientConfig';
+import {defaultFilaments,initialConfig,validateGradientSettings,matchingGradientParts,nextFilamentColor,anchorsWithFilamentStop,anchorsWithoutFilament,filamentsInGradientOrder,type Config,type GradientSettings} from '@/lib/gradient/gradientConfig';
 import {getModelGradientSettings,saveModelGradientSettings} from '@/services/localModelLibrary';
 import {validateGradientArchive,type GradientThreeMfExport} from "@/lib/gradient/gradientDownload";
 import {mappingKey,type PartCatalog,type PartRequest} from "@/lib/gradient/perPart";
@@ -318,9 +318,15 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  // Advanced settings) and say where it landed.
  const addFilament=()=>{
   const id="f"+nextFilamentId.current++;
-  const label="F"+(filaments.length+1);
-  setFilaments(old=>[...old,{id,color:nextFilamentColor(old.map(f=>f.color))}]);
   const inserted=anchorsWithFilamentStop(anchors,id);
+  // Renumber by gradient position: the new filament takes the label of
+  // where its stop landed, so labels read F1, F2, F3 along the bar.
+  const ordered=filamentsInGradientOrder(
+    [...filaments,{id,color:nextFilamentColor(filaments.map(f=>f.color))}],
+    inserted?inserted.anchors:anchors,
+  );
+  const label="F"+(ordered.findIndex(f=>f.id===id)+1);
+  setFilaments(ordered);
   if(inserted){
    setAnchors(inserted.anchors);setSelectedStop(inserted.index);
    setFilamentNotice(label+" added as a color stop at "+Math.round(inserted.anchors[inserted.index].position*100)+"%. Change its color above, or move/remove the stop under Advanced settings → Color stops.");

@@ -152,6 +152,13 @@ try {
             throw new Error(device.name + ' Share action clipped outside the viewport: ' + JSON.stringify(buttonBounds));
           }
           await share.click();
+          // Opening the share panel must not copy by itself; copying
+          // happens only when Copy link is pressed.
+          await page.getByRole('button', { name: 'Copy link' }).waitFor({ state: 'visible', timeout: 10000 });
+          if (await page.evaluate(() => window.__copiedViewerModelLink)) {
+            throw new Error('Share panel copied the link before Copy was pressed.');
+          }
+          await page.getByRole('button', { name: 'Copy link' }).click();
           await page.waitForFunction(() =>
             window.__copiedViewerModelLink?.includes('?library=parametric-designs&file=Box%2FBox.scad'),
             null, { timeout: 10000 });

@@ -17,6 +17,7 @@ import {
   type LocalModelRecord,
 } from "@/services/localModelLibrary";
 import { cn } from "@/lib/utils";
+import { historyDiffSummary } from "@/lib/historyDiff";
 
 function formatSnapshotTime(createdAt: string): string {
   return new Date(createdAt).toLocaleString("en-US", {
@@ -263,10 +264,10 @@ export function VersionHistoryList({
                 {formatStorageBytes(snapshot.byteSize)}
               </span>
               <span
-                className="block truncate font-mono text-[11px] text-adam-neutral-400"
+                className="block truncate text-[11px] text-adam-neutral-300"
                 title={parameterSummary(snapshot)}
               >
-                {parameterSummary(snapshot)}
+                {historyDiffSummary(snapshot, currentParameters)}
               </span>
             </button>
             <Button
