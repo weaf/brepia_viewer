@@ -296,11 +296,11 @@ test("mobile export menu leads with the recommended choice and color consequence
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(page.getByText("For printing", { exact: true })).toBeVisible();
 
-  // Recommended .3MF first; STL says colors are lost; Orca keeps them.
+  // Recommended generic .3MF first with standard color data; STL loses colors.
   const items = page.getByRole("menuitem");
   await expect(items.first()).toContainText(".3MF");
   await expect(items.first()).toContainText("Recommended");
-  await expect(items.first()).toContainText("single color");
+  await expect(items.first()).toContainText("standard color data");
   await expect(page.getByRole("menuitem", { name: /\.STL/ })).toContainText(
     "colors are lost",
   );
