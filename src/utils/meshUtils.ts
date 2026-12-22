@@ -99,9 +99,9 @@ function renderView({
 // Render any prebuilt THREE.Scene to a 1000×1000 PNG data URL using the same
 // camera framing (top-right-front isometric), HDR environment, and lighting
 // that both `generatePreview` and `generateColoredPreview` rely on.
-function renderSceneToDataUrl(scene: THREE.Scene): string {
+function renderSceneToDataUrl(scene: THREE.Scene, size = 1000): string {
   const { center, diagonal, halfExtent } = frameScene(scene);
-  const renderer = createPreviewRenderer(1000);
+  const renderer = createPreviewRenderer(size);
   const camera = createPreviewCamera(halfExtent, diagonal);
   const { renderScene, pmremGenerator } = createPreviewScene(renderer, scene);
 
@@ -126,6 +126,7 @@ function renderSceneToDataUrl(scene: THREE.Scene): string {
 export const generatePreview = async (
   mesh: Blob,
   fileType: Mesh['fileType'] = 'glb',
+  size = 1000,
 ) => {
   const arrayBuffer = await mesh.arrayBuffer();
 
@@ -174,7 +175,7 @@ export const generatePreview = async (
     scene.add(gltf.scene);
   }
 
-  return renderSceneToDataUrl(scene);
+  return renderSceneToDataUrl(scene, size);
 };
 
 // Render an OpenSCAD OFF file (which carries per-face color() data) to a PNG
@@ -185,6 +186,7 @@ export const generatePreview = async (
 export const generateColoredPreview = async (
   off: Blob,
   fallbackColor: number = 0x00a6ff,
+  size = 1000,
 ): Promise<string | null> => {
   const text = await off.text();
   const group = buildColoredGroupFromOff(text, fallbackColor);
@@ -207,6 +209,6 @@ export const generateColoredPreview = async (
   const scene = new THREE.Scene();
   scene.add(rotated);
 
-  return renderSceneToDataUrl(scene);
+  return renderSceneToDataUrl(scene, size);
 };
 

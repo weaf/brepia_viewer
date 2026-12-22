@@ -26,10 +26,10 @@ export function PrintReadinessPanel({
       onToggle={(event) => setOpen(event.currentTarget.open)}
       className="group z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-xs text-adam-text-primary"
     >
-      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 font-medium [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 font-medium [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
         <span className="shrink-0">Print readiness</span>
-        <span className="truncate font-normal text-adam-neutral-300">
+        <span className="break-words font-normal text-adam-neutral-300">
           {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm · {readiness.triangleCount.toLocaleString()} triangles
         </span>
         {readiness.warnings.length > 0 && (

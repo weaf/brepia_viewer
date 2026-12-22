@@ -925,7 +925,7 @@ export function ThreeScene({
             )}
             <div className="flex h-10 items-center gap-2">
               <span className="shrink-0 rounded border border-white/20 px-2 py-1 font-semibold">{["X", "Y", "Z"][visualMoveAxis]}</span>
-             <span className="min-w-0 flex-1 truncate font-mono" data-testid="visual-move-offsets">
+             <span className="min-w-0 flex-1 break-words font-mono leading-snug" data-testid="visual-move-offsets">
                Scene X {(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[0].toFixed(1)} / Y {(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[1].toFixed(1)} / Z {(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[2].toFixed(1)}
              </span>
              <button type="button"
@@ -972,11 +972,11 @@ export function ThreeScene({
              aria-label="Show measurement controls"
              aria-expanded={false}
              onClick={() => setMobileMeasurePanelExpanded(true)}
-             className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-amber-300/30 bg-black/65 px-3 text-left text-sm text-white"
+             className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-amber-300/30 bg-black/65 px-3 py-1.5 text-left text-sm text-white"
            >
              <Ruler className="h-4 w-4 shrink-0 text-amber-300" />
              <span className="shrink-0 font-semibold">{measurementMode === "distance" ? "Distance" : "Angle"}</span>
-             <span className="min-w-0 flex-1 truncate text-amber-200">
+             <span className="min-w-0 flex-1 break-words leading-snug text-amber-200">
                {measurementMode === "distance" ? distanceLabel ?? "Place a dimension" : angleLabel ? angleLabel + " to horizontal" : "Place an angle"}
              </span>
              <ChevronUp className="h-4 w-4 shrink-0" />
@@ -1095,8 +1095,8 @@ export function ThreeScene({
           </div>
         )}
         {measuring && (
-          <div className="flex h-7 min-w-0 items-center gap-1.5 overflow-hidden">
-            <p role="status" className="min-w-0 flex-1 truncate rounded-md bg-black/80 px-2 py-1 text-xs text-white">
+          <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-1.5">
+            <p role="status" className="min-w-0 flex-1 break-words rounded-md bg-black/80 px-2 py-1 text-xs leading-snug text-white">
               {measurementMode === "distance"
                 ? measurementPoints.length === 0
                   ? "Tap the first point on the model"

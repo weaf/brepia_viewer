@@ -1,6 +1,7 @@
 import { ActivityIndicator } from "@/components/brand";
 import { RepositoryLink } from "@/components/RepositoryLink";
 import { BuiltInFolderCard } from "@/components/gallery/BuiltInFolderCard";
+import { ModelThumbnail } from "@/components/gallery/ModelThumbnail";
 import { GalleryDensityToggle } from "@/components/gallery/GalleryDensityToggle";
 import { RecentModelsMenu } from "@/components/gallery/RecentModelsMenu";
 import { OnboardingCard } from "@/components/gallery/OnboardingCard";
@@ -242,7 +243,7 @@ export function ModelGalleryView() {
   });
 
 
-  const thumbnails = useModelThumbnails({
+  const { thumbnails, thumbnailStatus } = useModelThumbnails({
     localModels,
     builtIns,
     builtInGalleryCards,
@@ -595,10 +596,10 @@ export function ModelGalleryView() {
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold" title={activeRecord.name}>
+              <p className="break-words text-sm font-semibold leading-tight" title={activeRecord.name}>
                 {activeRecord.name}
               </p>
-              <p className="hidden truncate font-mono text-[10px] text-adam-neutral-400" title={activeRecord.project.entrypointPath}>
+              <p className="hidden break-all font-mono text-[10px] text-adam-neutral-400 sm:block" title={activeRecord.project.entrypointPath}>
                 {activeRecord.project.entrypointPath}
               </p>
             </div>
@@ -1073,7 +1074,7 @@ export function ModelGalleryView() {
               required; uploaded models are saved locally on this device.
             </p>
             {storageStatus && storageStatus.usageBytes !== null && (
-              <p className="mt-1 truncate text-[11px] text-adam-neutral-400 sm:mt-2 sm:text-xs" data-testid="storage-status">
+              <p className="mt-1 break-words text-[11px] leading-relaxed text-adam-neutral-400 sm:mt-2 sm:text-xs" data-testid="storage-status">
                 Local storage: {formatStorageBytes(storageStatus.usageBytes)}
                 {storageStatus.quotaBytes !== null &&
                   ` of ${formatStorageBytes(storageStatus.quotaBytes)} used`}
@@ -1487,30 +1488,20 @@ export function ModelGalleryView() {
                         className="absolute inset-0 z-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
                         aria-label={`Open ${record.name}`}
                       />
-                      <div className={cn("pointer-events-none relative z-[1] flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50", compactGallery ? "mb-2.5" : "mb-4")}>
-                        {thumbnails[record.id]?.revision ===
-                        record.updatedAt ? (
-                          <img
-                            src={thumbnails[record.id].url}
-                            alt={`Preview of ${record.name}`}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <Box
-                            className="h-8 w-8 text-adam-neutral-600"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </div>
+                      <ModelThumbnail
+                        name={record.name}
+                        url={thumbnails[record.id]?.revision === record.updatedAt ? thumbnails[record.id].url : undefined}
+                        status={thumbnailStatus[record.id]}
+                        className={cn("pointer-events-none relative z-[1]", compactGallery ? "mb-2.5" : "mb-4")}
+                      />
                       <div className="pointer-events-none relative z-[1] flex items-start justify-between gap-3">
                         <div className="flex min-w-0 gap-3">
                           <Box className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" />
                           <div className="min-w-0">
-                            <h3 className="truncate text-sm font-medium">
+                            <h3 className="break-words text-sm font-medium leading-snug">
                               {record.name}
                             </h3>
-                            <p className="mt-1 truncate font-mono text-[10px] text-adam-neutral-400">
+                            <p className="mt-1 break-all font-mono text-[10px] leading-snug text-adam-neutral-400">
                               {record.project.entrypointPath}
                             </p>
                           </div>
@@ -1579,6 +1570,7 @@ export function ModelGalleryView() {
                           card={item}
                           repositoryLabel={getModelRepositories().find((source) => source.id === item.repositoryId)?.label ?? "Built-in models"}
                           thumbnailUrl={thumbnails[previewId]?.revision === item.representative.sha ? thumbnails[previewId]?.url : undefined}
+                          thumbnailStatus={thumbnailStatus[previewId]}
                           disabled={isOpeningModel}
                           compact={compactGallery}
                           onOpen={openBuiltInAndRecord}
@@ -1606,45 +1598,27 @@ export function ModelGalleryView() {
                             compactGallery ? "p-2.5" : "min-h-64 p-4",
                           )}
                       >
-                        <div className={cn("flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 bg-adam-neutral-900/50", compactGallery ? "mb-2.5" : "mb-4")}>
-                          {thumbnails[
-                            builtInModelRecordId(entry.path, entry.repositoryId)
-                          ]?.revision === entry.sha ? (
-                            <img
-                              src={
-                                thumbnails[
-                                  builtInModelRecordId(
-                                    entry.path,
-                                    entry.repositoryId,
-                                  )
-                                ].url
-                              }
-                              alt={`Preview of ${entry.name}`}
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <Box
-                              className="h-8 w-8 text-adam-neutral-600"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </div>
+                        <ModelThumbnail
+                          name={entry.name}
+                          url={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.revision === entry.sha ? thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)].url : undefined}
+                          status={thumbnailStatus[builtInModelRecordId(entry.path, entry.repositoryId)]}
+                          className={compactGallery ? "mb-2.5" : "mb-4"}
+                        />
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex min-w-0 gap-3">
                             <Box className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" />
                             <div className="min-w-0">
-                              <h3 className="truncate text-sm font-medium">
+                              <h3 className="break-words text-sm font-medium leading-snug">
                                 {entry.name}
                               </h3>
-                              <p className="mt-1 truncate text-[10px] text-adam-neutral-400">
+                              <p className="mt-1 break-words text-[10px] leading-snug text-adam-neutral-400">
                                 {entry.category}
                               </p>
                             </div>
                           </div>
                         </div>
-                        <div className={cn("flex items-center justify-between text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
-                          <span className="truncate font-mono">
+                        <div className={cn("flex items-start justify-between gap-2 text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
+                          <span className="min-w-0 break-all font-mono leading-snug">
                             {entry.path}
                           </span>
                           <span className="ml-3 shrink-0 group-hover:text-adam-text-primary">

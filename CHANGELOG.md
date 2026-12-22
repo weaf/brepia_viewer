@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Gallery thumbnails and text wrapping: model previews are rendered once and cached locally as before, but a failed colored render now retries as a plain STL preview (heavy models get a real preview instead of none), previews render at thumbnail size, and cards whose preview is still rendering or could not be rendered show a consistent labelled placeholder instead of a bare generic cube that looked broken next to real previews. Model and folder names, categories, full file paths, the local-storage warning, the editor header name, recent-model names and measure/move values now wrap to the next line instead of being cut off with an ellipsis.
+
 - Export menu: the recommended choice now comes first — ".3MF" with a Recommended badge (the physical gradient archive when a gradient is active) — and every printing choice says in one sentence what happens to colors and in the slicer: plain .3MF and .STL are single color (STL explicitly loses model colors), Orca Color keeps all model colors, Parts keeps them through splitting, and the Snapmaker U1 choices say colors are kept with the U1 profile. "Other formats" descriptions now state what each format is for instead of repeating its name. The For printing / Other formats grouping and the single Export-menu 3MF path are unchanged.
 
 - Editor header: Export and Save now show their text labels instead of icon-only buttons, so the main actions are recognisable on mobile. "Clear local data" is no longer a trash icon directly beside Save — it moved into the header's More menu under a red "Danger zone" heading (still with its confirmation dialog), and on mobile the GitHub link moved into the same menu to make room. Header touch targets are at least 44px.

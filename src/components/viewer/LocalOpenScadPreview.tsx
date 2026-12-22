@@ -567,7 +567,7 @@ export function LocalOpenScadPreview({
           <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
             <span className="shrink-0">Parts & colors</span>
-            <span className="truncate text-adam-neutral-300">
+            <span className="break-words text-adam-neutral-300">
               {offInspection.triangleCount.toLocaleString()} triangles · {offInspection.palette.length} {offInspection.palette.length===1?"color":"colors"}
               {offInspection.topology === "inspected" ? " · " + offInspection.components.length + " shells" : ""}
             </span>
@@ -615,7 +615,7 @@ export function LocalOpenScadPreview({
         : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-[16rem]" : "min-h-[22rem]"}`}
       aria-label="3D model preview"
     >
-      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] truncate rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] text-white/75">
+      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-all rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] leading-snug text-white/75">
         {entrypoint.path}
       </div>
       <button type="button"

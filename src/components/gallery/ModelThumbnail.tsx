@@ -1,0 +1,76 @@
+import { Box, Folder } from "lucide-react";
+import {
+  thumbnailHue,
+  thumbnailInitials,
+  thumbnailStatusLabel,
+  type ThumbnailStatus,
+} from "@/lib/galleryThumbnail";
+
+/**
+ * One gallery card preview area. Shows the real rendered thumbnail when
+ * there is one; otherwise a consistent, labelled placeholder (gradient +
+ * initials + state text) so pending/failed previews never look like a
+ * broken generic cube next to real previews.
+ */
+export function ModelThumbnail({
+  name,
+  url,
+  status,
+  folder = false,
+  className = "",
+}: {
+  name: string;
+  url?: string;
+  status?: ThumbnailStatus;
+  folder?: boolean;
+  className?: string;
+}) {
+  const frame =
+    "flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 " +
+    className;
+  if (url) {
+    return (
+      <div className={frame + " bg-adam-neutral-900/50"}>
+        <img
+          src={url}
+          alt={`Preview of ${name}`}
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
+  const hue = thumbnailHue(name);
+  const Icon = folder ? Folder : Box;
+  return (
+    <div
+      className={frame}
+      role="img"
+      aria-label={`${name}: ${thumbnailStatusLabel(status)}`}
+      data-thumbnail-status={status ?? "pending"}
+      style={{
+        background: `linear-gradient(135deg, hsl(${hue} 45% 22%), hsl(${(hue + 40) % 360} 55% 12%))`,
+      }}
+    >
+      <div className="flex flex-col items-center gap-1 px-2 text-center">
+        <span className="relative flex items-center justify-center">
+          <Icon className="h-9 w-9 text-white/35" aria-hidden="true" />
+          <span
+            className="absolute text-[11px] font-bold tracking-wide text-white/85"
+            aria-hidden="true"
+          >
+            {thumbnailInitials(name)}
+          </span>
+        </span>
+        <span
+          className={
+            "text-[10px] leading-tight text-white/70" +
+            (status === "loading" ? " animate-pulse" : "")
+          }
+        >
+          {thumbnailStatusLabel(status)}
+        </span>
+      </div>
+    </div>
+  );
+}

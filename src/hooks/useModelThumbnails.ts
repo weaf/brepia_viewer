@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { buildBuiltInGalleryCards } from "@/lib/builtInGalleryGroups";
+import type { ThumbnailStatus } from "@/lib/galleryThumbnail";
 import type { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import {
   builtInModelRecordId,
@@ -43,6 +44,11 @@ export function useModelThumbnails({
 }) {
   const [thumbnails, setThumbnails] = useState<
     Record<string, { revision: string; url: string }>
+  >({});
+  // Cards without a rendered preview say whether one is on its way or
+  // could not be rendered, instead of showing a bare generic cube.
+  const [thumbnailStatus, setThumbnailStatus] = useState<
+    Record<string, ThumbnailStatus>
   >({});
   const thumbnailUrlsRef = useRef(new Map<string, string>());
   const thumbnailInFlightRef = useRef(new Set<string>());
@@ -95,14 +101,12 @@ export function useModelThumbnails({
       try {
         render = await previewProjectColored(record.project);
       } catch (error) {
-        if (
-          !(error instanceof Error) ||
-          !error.message.includes("OpenSCAD output exceeds")
-        ) {
-          throw error;
-        }
+        // Heavy models can fail the colored compile (output limit,
+        // timeout) while a plain STL compile still succeeds; a real
+        // single-color preview beats no preview. Only if the STL retry
+        // also fails is the thumbnail honestly unavailable.
         console.warn(
-          `[Model gallery] Color data exceeded the output limit for ${record.name}; retrying as STL:`,
+          `[Model gallery] Colored preview failed for ${record.name}; retrying as STL:`,
           error,
         );
         render = await previewProjectColored(record.project, {
@@ -113,7 +117,7 @@ export function useModelThumbnails({
       const { generatePreview, generateColoredPreview } = await import("@/utils/meshUtils");
       if (off) {
         try {
-          const colorData = await generateColoredPreview(off);
+          const colorData = await generateColoredPreview(off, 0x00a6ff, 512);
           if (colorData) return dataUrlToBlob(colorData);
         } catch (error) {
           console.warn(
@@ -122,7 +126,7 @@ export function useModelThumbnails({
           );
         }
       }
-      return dataUrlToBlob(await generatePreview(stl, "stl"));
+      return dataUrlToBlob(await generatePreview(stl, "stl", 512));
     },
     [previewProjectColored, writeFile],
   );
@@ -136,6 +140,7 @@ export function useModelThumbnails({
       const cacheKey = `${record.id}:${revision}`;
       if (thumbnailInFlightRef.current.has(cacheKey)) return;
       thumbnailInFlightRef.current.add(cacheKey);
+      setThumbnailStatus((current) => ({ ...current, [record.id]: "loading" }));
       try {
         let cached: Blob | undefined;
         try {
@@ -173,8 +178,14 @@ export function useModelThumbnails({
           ...current,
           [record.id]: { revision: displayRevision, url },
         }));
+        setThumbnailStatus((current) => {
+          const next = { ...current };
+          delete next[record.id];
+          return next;
+        });
       } catch (error) {
         console.warn(`[Model gallery] Could not render ${record.name}:`, error);
+        setThumbnailStatus((current) => ({ ...current, [record.id]: "failed" }));
       } finally {
         thumbnailInFlightRef.current.delete(cacheKey);
       }
@@ -230,6 +241,7 @@ export function useModelThumbnails({
                   `[Model gallery] Could not load ${builtIn.name} for its thumbnail:`,
                   error,
                 );
+                setThumbnailStatus((current) => ({ ...current, [id]: "failed" }));
               });
           }
         }
@@ -251,5 +263,5 @@ export function useModelThumbnails({
     [],
   );
 
-  return thumbnails;
+  return { thumbnails, thumbnailStatus };
 }
