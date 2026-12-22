@@ -853,11 +853,11 @@ export function ThreeScene({
         <Sun className="h-3 w-3 shrink-0 text-adam-text-primary/70 sm:h-3.5 sm:w-3.5" />
       </div>
 
-      <div className="absolute left-2 top-14 z-10 flex flex-col items-start gap-1.5">
+      <div className="pointer-events-none absolute left-2 top-14 z-10 flex flex-col items-start gap-1.5">
         <div
           role="group"
           aria-label="Model view"
-          className="flex items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 p-0.5 backdrop-blur-sm"
+          className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 p-0.5 backdrop-blur-sm"
         >
           {VIEW_PRESETS.map((preset) => (
             <button
