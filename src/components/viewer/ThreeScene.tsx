@@ -853,7 +853,7 @@ export function ThreeScene({
         <Sun className="h-3 w-3 shrink-0 text-adam-text-primary/70 sm:h-3.5 sm:w-3.5" />
       </div>
 
-      <div className="absolute bottom-2 left-2 z-10 flex flex-col items-start gap-1.5">
+      <div className="absolute left-2 top-14 z-10 flex flex-col items-start gap-1.5">
         {!gestureHintDismissed && (
           <p className="flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
             <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
