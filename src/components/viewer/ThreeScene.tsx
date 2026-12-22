@@ -858,52 +858,7 @@ export function ThreeScene({
         <Sun className="h-3 w-3 shrink-0 text-adam-text-primary/70 sm:h-3.5 sm:w-3.5" />
       </div>
 
-      <div className="pointer-events-none absolute right-2 top-14 z-10 flex flex-col items-end gap-1.5">
-        <div
-          role="group"
-          aria-label="Model view"
-          className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 p-0.5 backdrop-blur-sm"
-        >
-          {VIEW_PRESETS.map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              aria-label={`${preset.label} view`}
-              title={`${preset.label} view, fitted`}
-              disabled={framingRadius === null}
-              onClick={() => applyViewPreset(preset)}
-              className="h-9 rounded-full px-2.5 text-[11px] font-medium text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue sm:px-3"
-            >
-              {preset.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-label="Fit model to view"
-            title="Fit / reset view (double-click the model)"
-            data-testid="viewer-fit-toolbar-button"
-            disabled={framingRadius === null}
-            onClick={resetView}
-            className="h-9 rounded-full px-2.5 text-[11px] font-semibold text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue sm:px-3"
-          >
-            Fit
-          </button>
-        </div>
-      </div>
 
-        {!gestureHintDismissed && (
-          <p className="pointer-events-none absolute bottom-12 left-2 z-10 flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
-            <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
-            <button
-              type="button"
-              aria-label="Dismiss viewer gesture hint"
-              className="pointer-events-auto flex h-6 w-6 shrink-0 items-center justify-center rounded text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
-              onClick={dismissGestureHint}
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </p>
-        )}
       <div
         className={cn(
           "absolute z-10 flex max-w-[calc(100%-6.5rem)] flex-col items-end",
@@ -913,6 +868,36 @@ export function ThreeScene({
         {/* Wrap instead of sliding under the background-brightness
             control on narrow viewports. */}
         <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
+          <div
+            role="group"
+            aria-label="Model view"
+            className="flex items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 p-0.5 backdrop-blur-sm"
+          >
+            {VIEW_PRESETS.map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                aria-label={`${preset.label} view`}
+                title={`${preset.label} view, fitted`}
+                disabled={framingRadius === null}
+                onClick={() => applyViewPreset(preset)}
+                className="h-8 rounded-full px-2 text-[11px] font-medium text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              >
+                {preset.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-label="Fit model to view"
+              title="Fit / reset view (double-click the model)"
+              data-testid="viewer-fit-toolbar-button"
+              disabled={framingRadius === null}
+              onClick={resetView}
+              className="h-8 rounded-full px-2 text-[11px] font-semibold text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+            >
+              Fit
+            </button>
+          </div>
           {visualEditAllowed && (
             <Button type="button" size="icon"
               variant={visualMoving ? "secondary" : "ghost"}
