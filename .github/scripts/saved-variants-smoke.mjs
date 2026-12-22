@@ -160,7 +160,7 @@ async function checkDevice(device) {
     await page.getByRole("button", { name: "Hide saved variants" }).click();
     try {
       await panel.waitFor({ state: "detached", timeout: 5000 });
-    } catch (error) {
+    } catch {
       const log = await page.evaluate(() => window.__presetsToggleLog);
       throw new Error("Hide saved variants did not detach panel; toggle log: " + JSON.stringify(log));
     }
