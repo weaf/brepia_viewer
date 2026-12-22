@@ -361,6 +361,8 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
   const a=document.createElement("a");a.href=url;a.download=title+"-gradient-recipes.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  const displayStops=reverse?stops.slice().reverse().map(s=>({...s,position:1-s.position})):stops;
+ const displayAnchors=reverse?anchors.slice().reverse().map(a=>({...a,position:1-a.position})):anchors;
+ const markerTextColor=(color:string)=>{const n=parseInt(color.slice(1),16);const luminance=(0.2126*(n>>16&255)+0.7152*(n>>8&255)+0.0722*(n&255))/255;return luminance>0.6?"#111":"#fff";};
  const range=progressiveRange??fullRingRange;
  const colorStrip="linear-gradient(to right,"+displayStops.map(s=>s.color+" "+(range.start+(range.end-range.start)*s.position)*100+"%").join(",")+")";
  const firstColor=displayStops[0].color,lastColor=displayStops.at(-1)!.color;
@@ -377,12 +379,15 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>
  <GradientPatternTiles pattern={pattern} scope={scope} currentPartIndex={currentPart?.index??0} useProgressiveRings={useProgressiveRings} usePreciseRings={usePreciseRings} hasFadeSettings={!!fadeSettings} firstColor={firstColor} lastColor={lastColor} colorAt={colorAt} onSelectPattern={selectPattern}/>
  <div data-testid="gradient-colors" className="space-y-2">
- <div className="flex items-center justify-between gap-2"><span className="font-medium">Colors</span><span className="text-adam-neutral-300">{filaments.length} filaments</span></div>
+ <div className="flex items-center justify-between gap-2"><span className="font-medium">Colors</span><span className="text-adam-neutral-300">{`${filaments.length} filaments`}</span></div>
  <div className="flex flex-wrap gap-2">{filaments.map((f,i)=>{const blocker=filamentRemoveBlocker(f.id);return <div key={f.id} className="flex items-center gap-1 rounded border px-1 py-1"><label>F{i+1} <input aria-label={"Filament "+(i+1)+" color"} type="color" className="h-10 w-12 cursor-pointer" value={f.color} onChange={e=>setFilaments(old=>old.map(x=>x.id===f.id?{...x,color:e.target.value}:x))}/></label><button type="button" aria-label={"Remove filament "+(i+1)} title={blocker??("Remove filament "+(i+1)+(anchors.some(a=>a.filamentId===f.id)?" and its color stop":""))} disabled={blocker!==null} onClick={()=>removeFilament(f.id,i)}>×</button></div>;})}</div>
  <button type="button" className="rounded border px-2 py-1" disabled={filaments.length>=30} title={filaments.length>=30?"At most 30 filaments":"Add a filament with its own color stop in the gradient"} onClick={addFilament}>+ Filament</button>
  {filamentNotice&&<p role="status" data-testid="gradient-filament-notice" className="text-adam-neutral-300">{filamentNotice}</p>}
 
- <div aria-hidden="true" className="h-3 rounded-sm border border-white/10" style={{background:colorStrip}}/>
+ <div role="img" aria-label={"Gradient stops: "+displayAnchors.map(a=>"F"+(filaments.findIndex(f=>f.id===a.filamentId)+1)+" at "+Math.round(a.position*100)+"%").join(", ")} data-testid="gradient-stop-markers" className="relative h-7">
+ <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-sm border border-white/10" style={{background:colorStrip}}/>
+ {displayAnchors.map((a,i)=>{const filamentIndex=filaments.findIndex(f=>f.id===a.filamentId);const color=filaments[filamentIndex]?.color??"#888";const left=(range.start+(range.end-range.start)*a.position)*100;return <span key={i} aria-hidden="true" className="absolute top-1/2 flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white px-0.5 text-[9px] font-bold leading-none shadow-[0_1px_4px_rgba(0,0,0,0.6)]" style={{left:`clamp(12px, ${left}%, calc(100% - 12px))`,background:color,color:markerTextColor(color)}}>F{filamentIndex+1}</span>;})}
+ </div>
  </div>
  <div className="flex flex-wrap gap-2"><button className="rounded border px-2 py-1" type="button" disabled={!source} onClick={()=>{cancelPick();setEnabled(v=>!v);}}>{enabled?"Restore original":"Apply gradient"}</button>
  <button className="rounded border px-2 py-1" type="button" aria-pressed={reverse} onClick={()=>setReverse(v=>!v)}>Reverse</button>
@@ -437,7 +442,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  <div className="px-3 py-1">
  <div ref={barRef} data-testid="gradient-stop-bar" className="relative h-10 select-none">
  <div className="absolute inset-x-0 top-2 h-4 rounded" style={{background:"linear-gradient(to right,"+stops.map(s=>s.color+" "+s.position*100+"%").join(",")+")"}}/>
- {stops.map((s,i)=><button key={i} type="button" aria-label={"Select gradient stop "+(i+1)} aria-pressed={selectedStop===i} className="absolute top-4 h-6 w-5 touch-none rounded border-2 border-white shadow" style={{left:s.position*100+"%",transform:"translateX(-50%)",background:s.color,zIndex:selectedStop===i?3:1}} onPointerDown={e=>{setSelectedStop(i);e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId)||!barRef.current)return;const rect=barRef.current.getBoundingClientRect();if(rect.width>0)move(i,(e.clientX-rect.left)/rect.width);}} onClick={()=>setSelectedStop(i)} />)}
+ {stops.map((s,i)=><button key={i} type="button" aria-label={"Select gradient stop "+(i+1)+", filament F"+(filaments.findIndex(f=>f.id===anchors[i].filamentId)+1)+", "+Math.round(s.position*100)+"%"} aria-pressed={selectedStop===i} className="absolute top-4 flex h-6 min-w-6 touch-none items-center justify-center rounded border-2 border-white px-0.5 text-[9px] font-bold leading-none shadow" style={{left:s.position*100+"%",transform:"translateX(-50%)",background:s.color,color:markerTextColor(s.color),zIndex:selectedStop===i?3:1}} onPointerDown={e=>{setSelectedStop(i);e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId)||!barRef.current)return;const rect=barRef.current.getBoundingClientRect();if(rect.width>0)move(i,(e.clientX-rect.left)/rect.width);}} onClick={()=>setSelectedStop(i)}>F{filaments.findIndex(f=>f.id===anchors[i].filamentId)+1}</button>)}
  </div>
  </div>
  <div className="flex flex-wrap items-center gap-2"><label>Stop <select aria-label="Selected gradient stop" value={selectedStop} onChange={e=>setSelectedStop(Number(e.target.value))}>{anchors.map((s,i)=><option key={i} value={i}>{i+1} ({Math.round(s.position*100)}%)</option>)}</select></label>
@@ -447,8 +452,8 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={stops.length>=30} onClick={add}>+ Stop</button><select aria-label="Gradient transition" value={mode} onChange={e=>{const next=e.target.value as "smooth"|"step";setStepsDraft(null);updateConfig(()=>next==="step"&&pattern==="lines"?{mode:next,fadeSettings:undefined,ringRange:undefined}:{mode:next});}}><option value="smooth">Smooth</option><option value="step">Stepped</option></select>{!fadeSettings&&<label>Gradient steps <input aria-label="Gradient steps" type="number" min={stops.length} max={30} value={stepsDraftValue??Math.max(count,stops.length)} onChange={e=>updateSteps(e.target.value)} onBlur={()=>setStepsDraft(null)} className="w-12"/></label>}</div>
 
  </details>
- <p className="text-adam-neutral-300">{filaments.length} selected real spools · up to 16 archive slots. Printer capacity depends on your actual hardware/profile.</p>
- {currentPhysical&&<><p>{currentPhysical.result.mesh.faces.length.toLocaleString()} triangles · {currentPhysical.result.recipes.length} recipe zones · nominal minimum band {currentPhysical.result.minimumNominalWidth.toFixed(3)} mm · {'materialVolumes' in currentPhysical.result?'through-volume material parts '+currentPhysical.result.materialVolumes.length+' · boundary tolerance '+currentPhysical.result.volumeProof.boundaryTolerance.toFixed(4):'facePaintCodes' in currentPhysical.result?'paint tolerance '+currentPhysical.result.paintTolerance.toFixed(3):'maximum mesh edge '+currentPhysical.result.maxEdge.toFixed(3)} mm.</p>
+ <p className="text-adam-neutral-300">{`${filaments.length} selected real spools`} · up to 16 archive slots. Printer capacity depends on your actual hardware/profile.</p>
+ {currentPhysical&&<><p>{currentPhysical.result.mesh.faces.length.toLocaleString("en-US")} triangles · {currentPhysical.result.recipes.length} recipe zones · nominal minimum band {currentPhysical.result.minimumNominalWidth.toFixed(3)} mm · {'materialVolumes' in currentPhysical.result?'through-volume material parts '+currentPhysical.result.materialVolumes.length+' · boundary tolerance '+currentPhysical.result.volumeProof.boundaryTolerance.toFixed(4):'facePaintCodes' in currentPhysical.result?'paint tolerance '+currentPhysical.result.paintTolerance.toFixed(3):'maximum mesh edge '+currentPhysical.result.maxEdge.toFixed(3)} mm.</p>
  {currentPhysical.result.warnings.map((w,i)=><p key={i} className="text-amber-300" data-testid="physical-recipe-warning">{w}</p>)}
 </>}
  {previewMode==="ideal"&&<p>Ideal is a visual reference. Print export always uses the selected physical pattern and real spools.</p>}
@@ -488,7 +493,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  {assessment.risk&&<p data-testid="gradient-print-warning" className="text-red-400">Some nominal color bands are narrower than the print resolution estimate. Colors retained; check in slicer.</p>}
  {assessment.nonlinear&&<p className="text-amber-300">{assessment.circular?"Circular bands narrow near the axis; a global minimum cannot be guaranteed.":"Radial band width varies across the surface."} Verify local color features in the slicer.</p>}
  </div>:assessment&&!assessment.valid?<p className="text-red-400">Enter positive print dimensions.</p>:null}
- </details> <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium" data-testid="gradient-recipe-summary">{filaments.length} physical filaments · {recipes.length} recipe steps</summary>
+ </details> <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium" data-testid="gradient-recipe-summary">{`${filaments.length} physical filaments · ${recipes.length} recipe steps`}</summary>
  <div className="space-y-1">{recipes.map((r,i)=><div key={i} className="flex gap-2 items-center"><span className="inline-block h-4 w-4 rounded border" style={{background:"rgb("+r.estimatedRgb.map(Math.round).join(",")+")"}}/><span>{Math.round(r.position*100)}%: {Object.entries(r.weights).map(([id,w])=>"F"+(filaments.findIndex(f=>f.id===id)+1)+" "+(w*100).toFixed(1)+"%").join(" / ")}</span></div>)}</div>
  <button type="button" className="rounded border px-2 py-1" disabled={stepsDraftValue!==undefined} onClick={exportRecipes}>Export mix recipes JSON</button>
  <p>Surface paint proportions; not native filament mixing.</p></details>

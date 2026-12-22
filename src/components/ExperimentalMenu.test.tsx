@@ -47,6 +47,8 @@ describe("ExperimentalMenu active dot", () => {
     const html = renderMenu({ compact: true });
     expect(html).toContain('aria-label="Experimental menu"');
     expect(html).toContain('class="hidden">Experimental</span>');
-    expect(renderMenu()).toContain("sm:inline");
+    // Outside the compact header the label is visible at every width,
+    // including mobile gallery, not icon-only.
+    expect(renderMenu()).toContain('class="text-[11px]">Experimental</span>');
   });
 });

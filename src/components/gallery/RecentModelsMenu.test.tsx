@@ -7,7 +7,7 @@ describe("RecentModelsMenu", () => {
     expect(renderToString(<RecentModelsMenu entries={[]} />)).toBe("");
   });
 
-  it("shows one labelled 44px clock icon instead of a chip row", () => {
+  it("shows one labelled 44px clock button with visible text instead of a chip row", () => {
     const html = renderToString(
       <RecentModelsMenu
         entries={[
@@ -17,7 +17,8 @@ describe("RecentModelsMenu", () => {
       />,
     );
     expect(html).toContain('aria-label="Recently opened models"');
-    expect(html).toContain("h-11 w-11");
+    expect(html).toContain("h-11");
+    expect(html).toContain('>Recent</span>');
     // The list itself stays in the menu until the icon is tapped.
     expect(html).not.toContain("key ring");
     expect(html).not.toContain("Recently opened</");

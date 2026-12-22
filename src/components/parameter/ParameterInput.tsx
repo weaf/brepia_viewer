@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Parameter } from '@shared/types';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -11,6 +11,7 @@ import { ParameterSlider } from '@/components/parameter/ParameterSlider';
 import { Label } from '@/components/ui/label';
 import { ColorPicker } from '@/components/parameter/ColorPicker';
 import { ChevronDown } from 'lucide-react';
+import { shouldClearClampNotice } from '@/lib/parameterPanel';
 
 export function ParameterInput({
   param,
@@ -22,9 +23,25 @@ export function ParameterInput({
   const [paramState, setParamState] = useState<Parameter>(param);
   // Why the last typed value was adjusted (clamped/reset), if it was.
   const [clampNotice, setClampNotice] = useState<string | null>(null);
+  // The value this field last committed, and the last value the parent
+  // handed in. Together they tell the echo of our own clamped commit
+  // (keep the notice) apart from an outside change such as reset,
+  // variant or history restore (the notice is stale; clear it).
+  const lastCommittedRef = useRef<Parameter['value'] | undefined>(undefined);
+  const previousParamValueRef = useRef<Parameter['value']>(param.value);
 
   useEffect(() => {
     setParamState(param);
+    if (
+      shouldClearClampNotice(
+        previousParamValueRef.current,
+        param.value,
+        lastCommittedRef.current,
+      )
+    ) {
+      setClampNotice(null);
+    }
+    previousParamValueRef.current = param.value;
   }, [param]);
 
   const onEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -38,9 +55,18 @@ export function ParameterInput({
     setParamState({ ...paramState, value });
   };
 
-  const handleValueCommit = (value: Parameter['value']) => {
+  const commitValue = (value: Parameter['value']) => {
+    lastCommittedRef.current = value;
     setParamState({ ...paramState, value });
     handleCommit(paramState, value);
+  };
+
+  // Any deliberate new value (slider, select, switch, valid typing)
+  // supersedes an earlier clamp warning. The blur handlers below use
+  // commitValue directly so the notice they just set survives.
+  const handleValueCommit = (value: Parameter['value']) => {
+    setClampNotice(null);
+    commitValue(value);
   };
 
   // OpenSCAD Customizer enum options are one constrained choice. Use a native
@@ -128,7 +154,7 @@ export function ParameterInput({
                   paramState.value,
                 );
                 setClampNotice(explained.notice);
-                handleValueCommit(explained.value);
+                commitValue(explained.value);
               }}
             />
             <span className="ml-1 w-6 text-left text-xs text-adam-neutral-300">
@@ -162,6 +188,7 @@ export function ParameterInput({
         <Switch
           id={paramState.name}
           name={paramState.name}
+          aria-label={paramState.displayName}
           checked={Boolean(paramState.value)}
           onCheckedChange={(checked) => handleValueCommit(checked)}
         />
@@ -189,6 +216,7 @@ export function ParameterInput({
             {labelText}
           </Label>
           <ColorPicker
+            label={paramState.displayName}
             color={hex}
             onChange={(next) => handleValueCommit(next.toUpperCase())}
           />
@@ -207,6 +235,7 @@ export function ParameterInput({
           id={paramState.name}
           name={paramState.name}
           autoComplete="off"
+          aria-label={paramState.displayName}
           className="h-6 w-full min-w-0 rounded-md bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-white focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
           value={currentValue}
           onChange={(e) => handleValueChange(e.target.value)}
@@ -233,6 +262,7 @@ export function ParameterInput({
                 key={index}
                 id={`${paramState.name}-${index}`}
                 name={paramState.name}
+                aria-label={`${paramState.displayName} ${index + 1}`}
                 autoComplete="off"
                 className="h-6 w-full min-w-0 rounded-md bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-white focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
                 value={String(value)}
@@ -285,6 +315,7 @@ export function ParameterInput({
                 <div key={index} className="flex w-full items-center gap-3">
                   <ParameterSlider
                     param={itemParam}
+                    ariaLabel={`${paramState.displayName} ${index + 1} slider`}
                     onValueChange={(newValue) =>
                       handleValueChange(
                         (paramState.value as number[]).map(
@@ -306,6 +337,7 @@ export function ParameterInput({
                     <Input
                       id={`${paramState.name}-${index}`}
                       name={paramState.name}
+                      aria-label={`${paramState.displayName} ${index + 1}`}
                       autoComplete="off"
                       className="h-6 w-14 rounded-md bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-white focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
                       value={String(value)}
@@ -333,7 +365,7 @@ export function ParameterInput({
                               ? (explained.value as number)
                               : itemValue,
                         );
-                        handleValueCommit(updatedValue as Parameter['value']);
+                        commitValue(updatedValue as Parameter['value']);
                       }}
                     />
                     <span className="w-6 text-left text-xs text-adam-neutral-300">
@@ -373,6 +405,7 @@ export function ParameterInput({
                 key={index}
                 id={`${paramState.name}-${index}`}
                 name={paramState.name}
+                aria-label={`${paramState.displayName} ${index + 1}`}
                 checked={Boolean(value)}
                 onCheckedChange={(checked) =>
                   handleValueCommit(

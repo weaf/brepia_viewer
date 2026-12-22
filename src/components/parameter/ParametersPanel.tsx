@@ -8,6 +8,7 @@ import {
   filterParameters,
   groupParameters,
   isParameterChanged,
+  parameterSearchMatch,
   type ParameterBaseline,
 } from "@/lib/parameterPanel";
 
@@ -98,6 +99,13 @@ export function ParametersPanel({
         </div>
         {isChanged && (
           <span className="sr-only">{parameter.displayName} changed from its original value</span>
+        )}
+        {searching && parameterSearchMatch(parameter, query) === "description" && (
+          <p className="mt-1 pl-3.5">
+            <span className="rounded-full bg-adam-neutral-800 px-2 py-0.5 text-[10px] font-medium text-adam-neutral-300">
+              Matches description
+            </span>
+          </p>
         )}
         {parameter.description && (
           <p className="mt-1 break-words pl-3.5 text-[11px] leading-snug text-adam-neutral-400">

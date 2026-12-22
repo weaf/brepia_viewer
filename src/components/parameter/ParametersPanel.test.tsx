@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import type { Parameter } from "@shared/types";
 import { ParametersPanel } from "./ParametersPanel";
+import { ColorPicker } from "./ColorPicker";
 
 const param = (over: Partial<Parameter>): Parameter => ({
   name: "width",
@@ -68,5 +69,51 @@ describe("ParametersPanel", () => {
     expect(html).not.toContain('aria-label="Search parameters"');
     expect(html).not.toContain("General");
     expect(html).toContain("Reset all");
+  });
+
+  it("names sliders, color inputs and switches after their parameter", () => {
+    const html = renderToString(
+      <ParametersPanel
+        parameters={[
+          param({ name: "diameter", displayName: "Diameter", value: 90, defaultValue: 90 }),
+          param({
+            name: "body_color",
+            displayName: "Body Color",
+            type: "string",
+            value: "#FF0000",
+            defaultValue: "#FF0000",
+          }),
+          param({
+            name: "rounded",
+            displayName: "Rounded",
+            type: "boolean",
+            value: true,
+            defaultValue: true,
+          }),
+          param({
+            name: "size",
+            displayName: "Size",
+            type: "number[]",
+            value: [10, 20],
+            defaultValue: [10, 20],
+          }),
+        ]}
+        onCommit={noop}
+        onResetParameter={noop}
+        onResetAll={noop}
+      />,
+    );
+    expect(html).toContain('aria-label="Diameter slider"');
+    expect(html).toContain('aria-label="Body Color"');
+    const picker = renderToString(
+      <ColorPicker label="Body Color" color="#FF0000" onChange={noop} />,
+    );
+    expect(picker).toContain(
+      'aria-label="Toggle color picker for Body Color, currently #FF0000"',
+    );
+    expect(picker).toContain('aria-label="Body Color hex color"');
+    expect(html).toContain('aria-label="Rounded"');
+    expect(html).toContain('aria-label="Size 1 slider"');
+    expect(html).toContain('aria-label="Size 2"');
   });
 });

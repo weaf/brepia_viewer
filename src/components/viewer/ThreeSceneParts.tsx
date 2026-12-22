@@ -10,12 +10,21 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ModelPoint } from "@/lib/measureDistance";
 import { scadAxisToViewerDirection, scadToViewerOffset, type VisualMoveOffset } from "@/lib/visualMoveAxes";
 import {
+  CAMERA_FIT_MARGIN,
+  VIEWER_FIT_PADDING,
   clipPlanes,
+  ensureOrthographicFitZoom,
+  ensurePerspectiveFitDistance,
+  fitViewOffset,
+  framingActionForRadiusChange,
+  framingActionForResize,
   orthographicFitDistance,
   orthographicFitZoom,
   perspectiveFitDistance,
   resizedOrthographicZoom,
+  resizedPerspectiveDistance,
   zoomLimits,
+  type FitPadding,
 } from "@/lib/cameraFraming";
 
 // Subcomponents of ThreeScene, split out to keep the scene component
@@ -59,26 +68,36 @@ function asControls(value: unknown): ControlsWithTarget | null {
  * and could leave the model cropped, tiny, or the camera inside it.
  *
  * - On mount, on projection switch, and when the model size changes
- *   while the user has not framed manually (`autoFit`), the whole model
- *   is fitted with margin, preserving the current viewing direction.
- * - On viewport resize with `autoFit`, refit to the new size; with a
- *   manual framing, scale the ortho zoom so the same world height
- *   stays visible (expanded view / measure panel / rotation).
+ *   while the user has not framed manually (`autoFit`), the whole
+ *   bounding sphere is fitted with margin above the bottom toolbar,
+ *   preserving the current viewing direction.
+ * - Rotation alone does not count as manual framing: the controller
+ *   compares the live zoom/distance and target against the last fit,
+ *   so a user
+ *   who only rotated still gets a refit (same direction, adjusted
+ *   distance) when the canvas expands or a history version is
+ *   previewed. A user who zoomed or panned keeps that framing across
+ *   resizes (rescaled so nothing new clips) and small size changes
+ *   (zoomed/dollied out only if the sphere would clip); a large size
+ *   jump is a new context and is reframed.
  * - `fitRequest` increments (Fit/Reset button, double-click) reset to
- *   the default direction, centered, fitted.
- * - Mode toggles (measure, move, wireframe-style previews) never touch
- *   the camera by themselves.
+ *   the default direction, centered, fitted. A request is only marked
+ *   handled once a fit actually applied, so a transient zero-size
+ *   canvas cannot swallow it.
+ * - Mode toggles (measure, move) never touch the camera by themselves.
  */
 export function CameraFramingController({
   radius,
   autoFit,
   fitRequest,
   defaultDirection,
+  fitPadding = VIEWER_FIT_PADDING,
 }: {
   radius: number;
   autoFit: boolean;
   fitRequest: number;
   defaultDirection: readonly [number, number, number];
+  fitPadding?: FitPadding;
 }) {
   const camera = useThree((state) => state.camera);
   const rawControls = useThree((state) => state.controls);
@@ -89,22 +108,52 @@ export function CameraFramingController({
   const lastSize = useRef<{ width: number; height: number } | null>(null);
   const fittedCamera = useRef<THREE.Camera | null>(null);
   const handledFitRequest = useRef(0);
+  const lastRadius = useRef<number | null>(null);
+  // Radius as of the last fit. Comparing the live camera against the
+  // fit for this radius distinguishes "only rotated" from a
+  // deliberate zoom/pan, which `autoFit` alone cannot: any pointer
+  // interaction, including a plain rotate, clears auto-fit.
+  const fitBaseline = useRef<{ radius: number } | null>(null);
+  // Live zoom relative to the fit zoom (ortho zoom ratio, or inverse
+  // distance ratio in perspective), so switching projection keeps a
+  // comparable framing instead of snapping to an exact fit.
+  const zoomRatio = useRef(1);
+
+  const applyViewOffset = useCallback(() => {
+    if (
+      !(camera instanceof THREE.OrthographicCamera) &&
+      !(camera instanceof THREE.PerspectiveCamera)
+    ) {
+      return;
+    }
+    if (size.width < 10 || size.height < 10) return;
+    const offset = fitViewOffset(fitPadding);
+    camera.setViewOffset(size.width, size.height, offset.x, offset.y, size.width, size.height);
+  }, [camera, size, fitPadding]);
+
+  const syncControls = useCallback(() => {
+    if (controls) controls.update();
+    invalidate();
+  }, [controls, invalidate]);
 
   const applyFit = useCallback(
-    (direction: THREE.Vector3, resetUp: boolean) => {
-      if (size.width < 10 || size.height < 10) return;
+    (direction: THREE.Vector3, resetUp: boolean, ratio = 1): boolean => {
+      if (size.width < 10 || size.height < 10) return false;
       const dir = direction.lengthSq() > 1e-9
         ? direction.clone().normalize()
         : new THREE.Vector3(...defaultDirection).normalize();
       let distance: number;
       if (camera instanceof THREE.OrthographicCamera) {
-        camera.zoom = orthographicFitZoom(radius, size);
+        camera.zoom =
+          orthographicFitZoom(radius, size, CAMERA_FIT_MARGIN, fitPadding) * ratio;
         distance = orthographicFitDistance(radius);
       } else if (camera instanceof THREE.PerspectiveCamera) {
         camera.zoom = 1;
-        distance = perspectiveFitDistance(radius, size, camera.fov);
+        distance =
+          perspectiveFitDistance(radius, size, camera.fov, CAMERA_FIT_MARGIN, fitPadding) /
+          Math.max(ratio, 0.01);
       } else {
-        return;
+        return false;
       }
       camera.position.copy(dir).multiplyScalar(distance);
       if (resetUp) camera.up.set(0, 1, 0);
@@ -112,44 +161,130 @@ export function CameraFramingController({
       const { near, far } = clipPlanes(distance, radius);
       camera.near = near;
       camera.far = far;
+      applyViewOffset();
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      if (controls) {
-        controls.target.set(0, 0, 0);
-        controls.update();
-      }
+      if (controls) controls.target.set(0, 0, 0);
+      syncControls();
       lastDirection.current.copy(dir);
       fittedCamera.current = camera;
-      invalidate();
+      fitBaseline.current = { radius };
+      // A fit at the current radius/size consumes both changes, so
+      // the radius/resize effects below must not re-apply them.
+      lastRadius.current = radius;
+      lastSize.current = { width: size.width, height: size.height };
+      zoomRatio.current = ratio;
+      return true;
     },
-    [camera, controls, size, radius, defaultDirection, invalidate],
+    [camera, controls, size, radius, defaultDirection, fitPadding, applyViewOffset, syncControls],
+  );
+
+  // Zoom/dolly out only, preserving direction and target, until the
+  // whole sphere fits again. Never zooms in on a manual framing.
+  const applyEnsureFit = useCallback(() => {
+    if (size.width < 10 || size.height < 10) return;
+    const target = controls?.target ?? new THREE.Vector3();
+    if (camera instanceof THREE.OrthographicCamera) {
+      const zoom = ensureOrthographicFitZoom(
+        camera.zoom, radius, size, CAMERA_FIT_MARGIN, fitPadding,
+      );
+      if (zoom !== camera.zoom) camera.zoom = zoom;
+      // Only the radius baseline moves: overwriting the zoom baseline
+      // with a manual zoom would make the next change look unmanual.
+      fitBaseline.current = { radius };
+    } else if (camera instanceof THREE.PerspectiveCamera) {
+      const offset = camera.position.clone().sub(target);
+      const distance = ensurePerspectiveFitDistance(
+        offset.length(), radius, size, camera.fov, CAMERA_FIT_MARGIN, fitPadding,
+      );
+      if (offset.lengthSq() > 1e-9 && distance !== offset.length()) {
+        camera.position.copy(target).addScaledVector(offset.normalize(), distance);
+        camera.lookAt(target);
+      }
+      fitBaseline.current = { radius };
+    } else {
+      return;
+    }
+    applyViewOffset();
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    syncControls();
+  }, [camera, controls, size, radius, fitPadding, applyViewOffset, syncControls]);
+
+  // True when the user zoomed/dollied or panned away from the last
+  // fit. Rotation changes neither zoom/distance nor target, so it
+  // does not count. The comparison is against the fit for the
+  // baseline radius at the given viewport (the previous size on a
+  // resize, the current size on a radius change), so the change
+  // itself does not masquerade as a manual zoom.
+  const manuallyFramed = useCallback(
+    (fitSize: { width: number; height: number }): boolean => {
+      const baseline = fitBaseline.current;
+      if (!baseline) return false;
+      const target = controls?.target ?? new THREE.Vector3();
+      if (target.length() > Math.max(0.5, radius * 0.05)) return true;
+      if (camera instanceof THREE.OrthographicCamera) {
+        const fit = orthographicFitZoom(
+          baseline.radius, fitSize, CAMERA_FIT_MARGIN, fitPadding,
+        );
+        return fit > 0 && Math.abs(camera.zoom / fit - 1) > 0.03;
+      }
+      if (camera instanceof THREE.PerspectiveCamera) {
+        const fit = perspectiveFitDistance(
+          baseline.radius, fitSize, camera.fov, CAMERA_FIT_MARGIN, fitPadding,
+        );
+        const distance = camera.position.distanceTo(target);
+        return fit > 0 && Math.abs(distance / fit - 1) > 0.03;
+      }
+      return false;
+    },
+    [camera, controls, radius, fitPadding],
   );
 
   // Explicit Fit/Reset: default direction, centered, fitted, and
-  // auto-fit re-arms (the caller clears the manual flag).
+  // auto-fit re-arms (the caller clears the manual flag). Only marked
+  // handled once applied, so a zero-size canvas retries on resize
+  // instead of swallowing the request.
   useEffect(() => {
     if (fitRequest === 0 || fitRequest === handledFitRequest.current) return;
-    handledFitRequest.current = fitRequest;
-    applyFit(new THREE.Vector3(...defaultDirection), true);
-  }, [fitRequest, applyFit, defaultDirection]);
+    if (applyFit(new THREE.Vector3(...defaultDirection), true)) {
+      handledFitRequest.current = fitRequest;
+      lastRadius.current = radius;
+      lastSize.current = { width: size.width, height: size.height };
+    }
+  }, [fitRequest, applyFit, defaultDirection, radius, size]);
 
   // First fit for this camera instance (mount or ortho/perspective
   // switch, which remounts the camera at an arbitrary default zoom).
-  // Preserve the direction the user was looking from.
+  // Preserve the direction and relative zoom the user was looking from.
   useEffect(() => {
     if (fittedCamera.current === camera) return;
-    applyFit(lastDirection.current, false);
-  }, [camera, applyFit]);
+    if (applyFit(lastDirection.current, false, zoomRatio.current)) {
+      lastRadius.current = radius;
+      lastSize.current = { width: size.width, height: size.height };
+    }
+  }, [camera, applyFit, radius, size]);
 
-  // Model size changed (new model, parameter render): refit only while
-  // the user has not taken over the framing.
-  const lastRadius = useRef<number | null>(null);
+  // Model size changed (parameter render, history preview): reframe
+  // unless the user deliberately zoomed/panned and the change is
+  // small, in which case only ensure nothing clips.
   useEffect(() => {
     if (lastRadius.current === radius) return;
     const first = lastRadius.current === null;
     lastRadius.current = radius;
-    if (!first && autoFit) applyFit(lastDirection.current, false);
-  }, [radius, autoFit, applyFit]);
+    if (first) return;
+    const action = framingActionForRadiusChange({
+      autoFit,
+      manuallyFramed: manuallyFramed(size),
+      fittedRadius: fitBaseline.current?.radius ?? null,
+      nextRadius: radius,
+    });
+    if (action === "refit") {
+      applyFit(lastDirection.current, false);
+    } else if (action === "ensure-fit") {
+      applyEnsureFit();
+    }
+  }, [radius, autoFit, applyFit, applyEnsureFit, manuallyFramed, size]);
 
   // Viewport resize (expanded view, measure panel, rotation, window).
   useEffect(() => {
@@ -158,25 +293,54 @@ export function CameraFramingController({
     if (!previous || (previous.width === size.width && previous.height === size.height)) {
       return;
     }
-    if (autoFit) {
+    const action = framingActionForResize({
+      autoFit,
+      manuallyFramed: manuallyFramed(previous),
+    });
+    if (action === "refit") {
       applyFit(lastDirection.current, false);
-    } else if (camera instanceof THREE.OrthographicCamera) {
+      return;
+    }
+    // Preserve the manual framing, rescaled so the resize itself does
+    // not clip anything new, and re-apply the toolbar view offset at
+    // the new canvas size.
+    const target = controls?.target ?? new THREE.Vector3();
+    if (camera instanceof THREE.OrthographicCamera) {
       const zoom = resizedOrthographicZoom(camera.zoom, previous, size);
-      if (zoom !== null) {
-        camera.zoom = zoom;
-        camera.updateProjectionMatrix();
-        invalidate();
+      if (zoom !== null) camera.zoom = zoom;
+    } else if (camera instanceof THREE.PerspectiveCamera) {
+      const offset = camera.position.clone().sub(target);
+      const distance = resizedPerspectiveDistance(offset.length(), previous, size);
+      if (distance !== null && offset.lengthSq() > 1e-9) {
+        camera.position.copy(target).addScaledVector(offset.normalize(), distance);
+        camera.lookAt(target);
       }
     }
-  }, [size, autoFit, applyFit, camera, invalidate]);
+    applyViewOffset();
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    syncControls();
+  }, [size, autoFit, applyFit, applyViewOffset, camera, controls, manuallyFramed, syncControls]);
 
-  // Track the live viewing direction (for projection switches) and keep
-  // near/far planes bracketing the model at any dolly distance.
+  // Track the live viewing direction and relative zoom (for projection
+  // switches) and keep near/far planes bracketing the model at any
+  // dolly distance.
   useFrame(() => {
     const target = controls?.target ?? new THREE.Vector3();
     const offset = camera.position.clone().sub(target);
     const distance = offset.length();
     if (distance > 1e-6) lastDirection.current.copy(offset).normalize();
+    if (size.width >= 10 && size.height >= 10) {
+      if (camera instanceof THREE.OrthographicCamera) {
+        const fit = orthographicFitZoom(radius, size, CAMERA_FIT_MARGIN, fitPadding);
+        if (fit > 0) zoomRatio.current = camera.zoom / fit;
+      } else if (camera instanceof THREE.PerspectiveCamera && distance > 1e-6) {
+        const fit = perspectiveFitDistance(
+          radius, size, camera.fov, CAMERA_FIT_MARGIN, fitPadding,
+        );
+        if (fit > 0) zoomRatio.current = fit / distance;
+      }
+    }
     if (camera instanceof THREE.OrthographicCamera ||
         camera instanceof THREE.PerspectiveCamera) {
       const { near, far } = clipPlanes(distance, radius);
@@ -214,7 +378,9 @@ export function ViewerControls({ uprightLocked, enabled, onUserCameraMove, radiu
   // Limits relative to the model size: zooming out cannot make the
   // model vanish and dollying cannot strand the camera far away,
   // whatever the model's absolute scale is.
-  const { minZoom, maxZoom } = zoomLimits(orthographicFitZoom(radius, size));
+  const { minZoom, maxZoom } = zoomLimits(
+    orthographicFitZoom(radius, size, CAMERA_FIT_MARGIN, VIEWER_FIT_PADDING),
+  );
   const minDistance = Math.max(radius * 0.1, 0.01);
   const maxDistance = Math.max(radius * 40, 10);
 
@@ -319,6 +485,7 @@ export function VisualPartPointerPicker({
         index = parts.indexOf(owner as THREE.Group);
         owner = owner.parent;
       }
+      canvas.dataset.partPick = `${hits.length}:${index}:${selected}`;
       if (index < 0 || index === selected) return;
       // A selection tap must not start a drag on the previously selected
       // component (or move the orbit camera) in the same pointer event.

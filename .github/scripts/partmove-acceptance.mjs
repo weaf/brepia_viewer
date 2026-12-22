@@ -82,7 +82,9 @@ try {
           ctx.drawImage(bitmap,0,0);
           const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
           let sx=0,sy=0,count=0;
-          for(let y=Math.floor(probe.height*0.56);y<Math.floor(probe.height*0.88);y++){
+          // Framing now centers the model in the area above the viewer toolbar,
+          // so the gizmo sits higher than the old lower-half region.
+          for(let y=Math.floor(probe.height*0.3);y<Math.floor(probe.height*0.88);y++){
             for(let x=12;x<Math.floor(probe.width*0.52);x++){
               const o=(y*probe.width+x)*4;
               const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
@@ -146,8 +148,13 @@ try {
       const pickPoints=modelPoint
         ? [{fx:modelPoint.x/pickBox.width,fy:modelPoint.y/pickBox.height}]
         : [];
-      for(const fy of [0.55,0.65,0.45,0.75,0.35,0.5,0.6,0.7,0.4,0.3]){
+      // Stay clear of the bottom toolbar overlay (fy > ~0.68 on mobile):
+      // tapping there hits toolbar buttons (e.g. Measure, which exits
+      // Move mode) instead of the model.
+      for(const fy of [0.3,0.35,0.25,0.55,0.65,0.45,0.5,0.6,0.4]){
         for(const fx of [0.7,0.8,0.6,0.85,0.65,0.75,0.55,0.9,0.5,0.45]){
+          // The move-axis overlay sits top-right; taps there change axis.
+          if(device.mobile && fy < 0.4 && fx >= 0.65) continue;
           pickPoints.push({fx,fy});
         }
       }
@@ -156,6 +163,8 @@ try {
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
           await pause(150);
+          console.log('PICK_TAP',device.name,fx,fy,'selector',await selector.count()?await selector.inputValue():'gone','pick',await page.locator('canvas').first().evaluate(c=>c.dataset.partPick));
+          if((await selector.count())===0)break;
           if((await selector.inputValue())==='1'){directlyPicked=true;selectedScreenPoint={x,y};break;}
       }
       assert.ok(directlyPicked,device.name+': direct 3D raycast selection failed');
@@ -163,6 +172,8 @@ try {
       await pause(650); // allow selected-part R3F geometry and gizmo to mount
       assert.ok(selectedScreenPoint,'Cannot start drag without selected hit point');
       if(device.mobile){
+        // Pick taps must not leave a different move axis selected.
+        await page.getByRole('button', {name:'Move along X axis'}).click();
         const cdp=await context.newCDPSession(page);
         const emit=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{
           type,touchPoints:type==='touchEnd'?[]:[{x,y,id:88}],

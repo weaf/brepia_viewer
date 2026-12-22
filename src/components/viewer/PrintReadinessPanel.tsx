@@ -61,7 +61,7 @@ export function PrintReadinessPanel({
         <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
         <span className="shrink-0">Print readiness</span>
         <span className="break-words font-normal text-adam-neutral-300">
-          {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm · {readiness.triangleCount.toLocaleString()} triangles
+          {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm · {readiness.triangleCount.toLocaleString("en-US")} triangles
         </span>
         {!bedFit.fits && (
           <span className="shrink-0 font-semibold text-amber-300">
@@ -78,7 +78,7 @@ export function PrintReadinessPanel({
         <div className="flex flex-wrap gap-x-4 gap-y-0.5">
           <span>
             {readiness.volumeMm3 !== null
-              ? `${readiness.volumeMm3.toLocaleString(undefined, { maximumFractionDigits: 1 })} mm³`
+              ? `${readiness.volumeMm3.toLocaleString("en-US", { maximumFractionDigits: 1 })} mm³`
               : "volume unknown (open mesh)"}
           </span>
           <span>{readiness.closed ? "Closed mesh" : "Open mesh"}</span>

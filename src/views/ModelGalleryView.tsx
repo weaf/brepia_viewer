@@ -5,6 +5,8 @@ import { ModelThumbnail } from "@/components/gallery/ModelThumbnail";
 import { GalleryDensityToggle } from "@/components/gallery/GalleryDensityToggle";
 import { RecentModelsMenu } from "@/components/gallery/RecentModelsMenu";
 import { OnboardingCard } from "@/components/gallery/OnboardingCard";
+import { FilePathText } from "@/components/gallery/FilePathText";
+import { ShareLinkPanel } from "@/components/gallery/ShareLinkPanel";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import {
   loadGalleryDensity,
@@ -121,12 +123,17 @@ const workspaceFallback = (
   </div>
 );
 
-const refreshTime = (updatedAt: number) => new Date(updatedAt).toLocaleString();
+// One explicit locale everywhere numbers/dates are formatted, so the UI
+// never mixes e.g. "64 964,3" with "300.0" depending on the browser locale.
+const refreshTime = (updatedAt: number) => new Date(updatedAt).toLocaleString("en-US");
 
 export function ModelGalleryView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
+  const urlImportButtonRef = useRef<HTMLButtonElement>(null);
+  const moreGalleryButtonRef = useRef<HTMLButtonElement>(null);
+  const urlImportInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const [activeRecord, setActiveRecord] = useState<LocalModelRecord | null>(
     null,
@@ -169,6 +176,7 @@ export function ModelGalleryView() {
   const [restoringHistoryPreview, setRestoringHistoryPreview] = useState(false);
   useEffect(() => {
     setHistoryPreview(null);
+    setShareLink(null);
   }, [activeRecord?.id]);
   useEffect(() => {
     setModelControls(null);
@@ -210,6 +218,12 @@ export function ModelGalleryView() {
   const [recentModels, setRecentModels] = useState<RecentModelEntry[]>(loadRecentModels);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [otherFormatsOpen, setOtherFormatsOpen] = useState(false);
+  const [shareLink, setShareLink] = useState<string | null>(null);
+  const shareButtonRef = useRef<HTMLButtonElement>(null);
+  const closeShareLink = useCallback(() => {
+    setShareLink(null);
+    shareButtonRef.current?.focus();
+  }, []);
   const dragDepthRef = useRef(0);
   useEffect(() => {
     // Signal that the server-rendered gallery is interactive after hydration.
@@ -453,6 +467,33 @@ export function ModelGalleryView() {
     setSavedVariantsVisible: revealSavedVariants,
   });
 
+  const closeUrlImport = useCallback(() => {
+    setShowUrlImport(false);
+    // Return focus to the control that opened the panel: the desktop
+    // Import button, or More on mobile where import lives in that menu.
+    requestAnimationFrame(() => {
+      (isMobileGallery ? moreGalleryButtonRef : urlImportButtonRef).current?.focus();
+    });
+  }, [isMobileGallery, setShowUrlImport]);
+
+  useEffect(() => {
+    if (!showUrlImport) return;
+    // Focus the URL field once the panel (and any menu that opened it)
+    // has settled.
+    const frame = requestAnimationFrame(() => urlImportInputRef.current?.focus());
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeUrlImport();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showUrlImport, closeUrlImport]);
+
   const uploadFolder = async (files: File[]) => {
     const result = await readScadImportFolder(files);
     if (result.kind === "entrypoint-required") {
@@ -660,11 +701,15 @@ export function ModelGalleryView() {
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
-            <div className="min-w-0">
-              <p className="break-words text-sm font-semibold leading-tight" title={activeRecord.name}>
+            <div className="min-w-0 flex-1">
+              <p
+                data-testid="model-editor-name"
+                className="truncate whitespace-nowrap text-sm font-semibold leading-tight"
+                title={activeRecord.name}
+              >
                 {activeRecord.name}
               </p>
-              <p className="hidden break-all font-mono text-[10px] text-adam-neutral-400 sm:block" title={activeRecord.project.entrypointPath}>
+              <p className="hidden truncate whitespace-nowrap font-mono text-[10px] text-adam-neutral-400 sm:block" title={activeRecord.project.entrypointPath}>
                 {activeRecord.project.entrypointPath}
               </p>
             </div>
@@ -672,12 +717,18 @@ export function ModelGalleryView() {
           <div className="flex shrink-0 items-center justify-end gap-1">
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
+                ref={shareButtonRef}
                 className="h-11 w-11 shrink-0 gap-1 px-0"
                 disabled={!!historyPreviewSnapshot}
                 aria-label="Share model link"
-                title="Copy model link"
+                aria-expanded={shareLink !== null}
+                aria-controls="share-link-panel"
+                title="Share model link"
                 onClick={() => {
-                  const url = createViewerModelLink({
+                  // The panel shows the link (and states that gradient
+                  // settings are not part of it); copying is attempted
+                  // there, with the visible link as fallback.
+                  setShareLink(createViewerModelLink({
                     kind: "library",
                     repositoryId: activeRecord.sourceRepositoryId!,
                     path: activeRecord.sourcePath!,
@@ -688,11 +739,7 @@ export function ModelGalleryView() {
                           ),
                         }
                       : {}),
-                  });
-                  void navigator.clipboard.writeText(url).then(
-                    () => toast({ title: "Model link copied", description: "Share this link to open the model with the current parameter values." }),
-                    () => toast({ title: "Could not copy link", description: url, variant: "destructive" }),
-                  );
+                  }));
                 }}>
                 <Link2 className="h-4 w-4" />
                 <span className="hidden">Share</span>
@@ -723,7 +770,7 @@ export function ModelGalleryView() {
                       (format) => format.enabled && exportFormatAvailable(format.id),
                     )
                   }
-                  className="h-11 min-h-11 gap-1.5 px-3 text-xs"
+                  className="h-11 min-h-11 shrink-0 gap-1.5 px-2.5 text-xs sm:px-3"
                   aria-label="Export model"
                   title={exportingFormat !== null
                     ? "Export in progress…"
@@ -735,7 +782,7 @@ export function ModelGalleryView() {
                       size="sm"
                     />
                   ) : (
-                    <Download className="h-4 w-4" />
+                    <Download className="hidden h-4 w-4 sm:block" />
                   )}
                   <span>Export</span>
                 </Button>
@@ -831,23 +878,23 @@ export function ModelGalleryView() {
                     <span aria-hidden="true" className={`ml-auto text-adam-neutral-300 transition-transform ${otherFormatsOpen ? "rotate-90" : ""}`}>▸</span>
                   </DropdownMenuItem>
                   {otherFormatsOpen && (<>
-                    <DropdownMenuItem className="pl-6"
+                    <DropdownMenuItem className="flex min-h-11 flex-col items-start gap-0.5 pl-6"
                       disabled={!exportFormatAvailable("scad") || exportingFormat !== null}
                       title={exportDisabledReason("scad") ?? undefined}
                       onSelect={() => void exportModel("scad")}
                     >
-                      <span>.SCAD</span>
-                      <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">{exportDisabledReason("scad") ?? "Source code — re-open and edit later"}</span>
+                      <span className="font-medium">.SCAD</span>
+                      <span className="whitespace-normal break-words text-xs text-adam-neutral-400">{exportDisabledReason("scad") ?? "Source code — re-open and edit later"}</span>
                     </DropdownMenuItem>
                     {otherExportFormats().map((format) => (
-                      <DropdownMenuItem className="pl-6"
+                      <DropdownMenuItem className="flex min-h-11 flex-col items-start gap-0.5 pl-6"
                         key={format.id}
                         disabled={!exportFormatAvailable(format.id) || exportingFormat !== null}
                         title={exportDisabledReason(format.id) ?? undefined}
                         onSelect={() => void exportModel(format.id)}
                       >
-                        <span>{format.label}</span>
-                        <span className="ml-auto truncate pl-3 text-xs text-adam-neutral-400">
+                        <span className="font-medium">{format.label}</span>
+                        <span className="whitespace-normal break-words text-xs text-adam-neutral-400">
                           {exportDisabledReason(format.id) ?? format.description}
                         </span>
                       </DropdownMenuItem>
@@ -860,11 +907,11 @@ export function ModelGalleryView() {
               size="sm"
               onClick={() => void saveActiveRecord()}
               disabled={!!historyPreviewSnapshot}
-              className="h-11 min-h-11 gap-1.5 px-3 text-xs"
+              className="h-11 min-h-11 shrink-0 gap-1.5 px-2 text-xs sm:px-3"
               aria-label="Save"
               title="Save"
             >
-              <Check className="h-4 w-4" /> <span>Save</span>
+              <Check className="hidden h-4 w-4 sm:block" /> <span>Save</span>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -900,6 +947,10 @@ export function ModelGalleryView() {
             </DropdownMenu>
           </div>
         </header>
+
+        {shareLink !== null && (
+          <ShareLinkPanel url={shareLink} onClose={closeShareLink} />
+        )}
 
         {errorMessage && (
           <div
@@ -948,6 +999,7 @@ export function ModelGalleryView() {
             sourceMoveEnabled={sourceMoveEnabled}
             onApplySourceMove={saveProjectFile}
             onExportStateChange={handlePreviewExportStateChange}
+            fitKey={historyPreviewSnapshot ? `history:${historyPreviewSnapshot.id}` : "current"}
           />
           </Suspense>
           <aside className={cn(
@@ -1299,6 +1351,7 @@ export function ModelGalleryView() {
             <Button
               type="button"
               variant="outline"
+              ref={urlImportButtonRef}
               onClick={() => {
                 resetGithubSelection();
                 setShowUrlImport((value) => !value);
@@ -1306,6 +1359,7 @@ export function ModelGalleryView() {
               disabled={isUploading}
               className="gap-2 border-adam-neutral-700"
               aria-expanded={showUrlImport}
+              aria-controls="url-import-panel"
             >
               <Link2 className="h-4 w-4" /> Import from URL
             </Button>
@@ -1314,7 +1368,7 @@ export function ModelGalleryView() {
             {isMobileGallery && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" className="h-11 gap-2 border-adam-neutral-700" aria-label="More gallery actions">
+                  <Button type="button" variant="outline" ref={moreGalleryButtonRef} className="h-11 gap-2 border-adam-neutral-700" aria-label="More gallery actions">
                     <MoreHorizontal className="h-4 w-4" /> More
                   </Button>
                 </DropdownMenuTrigger>
@@ -1335,8 +1389,17 @@ export function ModelGalleryView() {
                   <DropdownMenuItem asChild>
                     <a href="https://github.com/weaf/brepia_viewer" target="_blank" rel="noopener noreferrer">GitHub repository</a>
                   </DropdownMenuItem>
-                  <DropdownMenuItem disabled={isLoadingGallery} onSelect={() => void clearViewerData()}>
-                    <Trash2 className="h-4 w-4" /> Clear local data
+                  <DropdownMenuSeparator className="mx-2" />
+                  <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-red-300">
+                    Danger zone
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem
+                    disabled={isLoadingGallery}
+                    onSelect={() => void clearViewerData()}
+                    title="Clear local data (requires confirmation)"
+                    className="min-h-11 gap-2 text-red-300 focus:bg-red-950/50 focus:text-red-200"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" /> Clear local data
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -1348,6 +1411,7 @@ export function ModelGalleryView() {
 
         {showUrlImport && (
           <form
+            id="url-import-panel"
             onSubmit={(event) => { event.preventDefault(); void importSourceUrl(); }}
             className="mt-4 rounded-lg border border-adam-neutral-700 p-3"
           >
@@ -1356,6 +1420,7 @@ export function ModelGalleryView() {
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
+                ref={urlImportInputRef}
                 id="url-scad-import"
                 type="url"
                 value={urlToImport}
@@ -1371,6 +1436,15 @@ export function ModelGalleryView() {
               />
               <Button type="submit" disabled={isUploading || !urlToImport.trim()}>
                 {isUploading ? "Importing…" : githubInspection ? "Import selected project" : "Continue"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="border-adam-neutral-700"
+                aria-label="Cancel import"
+                onClick={closeUrlImport}
+              >
+                Cancel
               </Button>
             </div>
             <p className="mt-2 text-xs text-adam-neutral-400">
@@ -1554,7 +1628,7 @@ export function ModelGalleryView() {
               GitHub could not be reached for the model list, so this is the
               catalog snapshot built into the app
               {builtInsUpdatedAt !== null
-                ? ` from ${new Date(builtInsUpdatedAt).toLocaleDateString()}`
+                ? ` from ${new Date(builtInsUpdatedAt).toLocaleDateString("en-US")}`
                 : ""}
               . Models still open normally, but newer ones may be missing
               until the catalog can be fetched again.
@@ -1612,8 +1686,8 @@ export function ModelGalleryView() {
                             <h3 className="break-words text-sm font-medium leading-snug">
                               {record.name}
                             </h3>
-                            <p className="mt-1 break-all font-mono text-[10px] leading-snug text-adam-neutral-400">
-                              {record.project.entrypointPath}
+                            <p className="mt-1 font-mono text-[10px] leading-snug text-adam-neutral-400">
+                              <FilePathText path={record.project.entrypointPath} />
                             </p>
                           </div>
                         </div>
@@ -1729,9 +1803,7 @@ export function ModelGalleryView() {
                           </div>
                         </div>
                         <div className={cn("flex items-start justify-between gap-2 text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
-                          <span className="min-w-0 break-all font-mono leading-snug">
-                            {entry.path}
-                          </span>
+                          <FilePathText path={entry.path} className="font-mono leading-snug" />
                           <span className="ml-3 shrink-0 group-hover:text-adam-text-primary">
                             View →
                           </span>

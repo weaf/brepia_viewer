@@ -11,12 +11,18 @@ function nextVariantName(existingNames: readonly string[]): string {
   return `New set ${index}`;
 }
 
-// Below the desktop breakpoint every action is an icon-only 44px touch
-// target so all preset actions fit on one row; the text label returns on
-// desktop. The aria-label always names the action.
-const iconActionClass = "h-11 w-11 shrink-0 px-0 lg:w-auto lg:px-4";
-const iconLabelClass = "hidden lg:inline";
-const iconClass = "h-4 w-4 lg:mr-1.5";
+// Every action carries a visible text label at every width: icon-only
+// buttons gave touch users no way to tell the six actions apart, and a
+// disabled action's reason lived only in a hover tooltip. Below desktop
+// the actions form a 3x2 grid with the label under the icon; on desktop
+// they sit in one wrapping row, icon beside label. The aria-label always
+// names the full action.
+const iconActionClass =
+  "h-12 min-w-0 flex-col gap-0.5 px-1 text-[11px] lg:h-11 lg:w-auto lg:flex-row lg:gap-0 lg:px-4 lg:text-sm";
+const iconClass = "h-4 w-4 shrink-0 lg:mr-1.5";
+// Buttons beside the select/input keep icon and label side by side.
+const inlineActionClass = "h-11 w-auto shrink-0 px-2.5";
+const inlineIconClass = "mr-1.5 h-4 w-4 shrink-0";
 
 export function SavedVariantsPanel({
   saved,
@@ -45,6 +51,15 @@ export function SavedVariantsPanel({
   const names = Object.keys(saved?.parameterSets ?? {});
   const selected = saved?.activeName ?? "";
   const autoName = nextVariantName(names);
+  // Why some actions are disabled, shown as text (not only a tooltip,
+  // which touch users never see) and linked via aria-describedby.
+  const disabledHints: string[] = [];
+  if (!selected) {
+    disabledHints.push("Choose a saved variant to update, rename or delete it.");
+  }
+  if (names.length === 0) {
+    disabledHints.push("Save or import a variant before exporting.");
+  }
   const submit = () => {
     if (renaming && !name.trim()) return;
     if (renaming) onRename(name.trim());
@@ -77,13 +92,13 @@ export function SavedVariantsPanel({
         <Button
           type="button"
           variant="outline"
-          className={iconActionClass}
+          className={inlineActionClass}
           onClick={onReset}
           aria-label="Restore original parameters"
           title="Restore the original model parameters"
         >
-          <RefreshCw className={iconClass} aria-hidden="true" />
-          <span className={iconLabelClass}>Original</span>
+          <RefreshCw className={inlineIconClass} aria-hidden="true" />
+          <span>Original</span>
         </Button>
       </div>
       <div className="mt-2 flex items-center gap-2">
@@ -100,7 +115,7 @@ export function SavedVariantsPanel({
           <Button
             type="button"
             variant="ghost"
-            className={iconActionClass}
+            className={inlineActionClass}
             aria-label="Cancel rename"
             title="Cancel rename"
             onClick={() => {
@@ -108,8 +123,8 @@ export function SavedVariantsPanel({
               setName("");
             }}
           >
-            <X className={iconClass} aria-hidden="true" />
-            <span className={iconLabelClass}>Cancel</span>
+            <X className={inlineIconClass} aria-hidden="true" />
+            <span>Cancel</span>
           </Button>
         )}
       </div>
@@ -120,7 +135,7 @@ export function SavedVariantsPanel({
       )}
       <div
         data-testid="saved-variants-actions"
-        className="mt-2 flex flex-nowrap items-center gap-2 lg:flex-wrap"
+        className="mt-2 grid grid-cols-3 gap-2 lg:flex lg:flex-wrap lg:items-center"
       >
         <input
           ref={fileRef}
@@ -141,10 +156,11 @@ export function SavedVariantsPanel({
           disabled={!selected}
           onClick={onUpdate}
           aria-label="Update selected variant"
+          aria-describedby={!selected ? "saved-variants-disabled-hint" : undefined}
           title={selected ? "Update selected variant with the current parameters" : "Choose a saved variant first"}
         >
           <Save className={iconClass} aria-hidden="true" />
-          <span className={iconLabelClass}>Update</span>
+          <span>Update</span>
         </Button>
         <Button
           type="button"
@@ -152,6 +168,7 @@ export function SavedVariantsPanel({
           className={iconActionClass}
           disabled={!selected}
           aria-label="Rename selected variant"
+          aria-describedby={!selected ? "saved-variants-disabled-hint" : undefined}
           title={selected ? "Rename selected variant" : "Choose a saved variant first"}
           onClick={() => {
             setName(selected);
@@ -159,7 +176,7 @@ export function SavedVariantsPanel({
           }}
         >
           <Pencil className={iconClass} aria-hidden="true" />
-          <span className={iconLabelClass}>Rename</span>
+          <span>Rename</span>
         </Button>
         <Button
           type="button"
@@ -168,10 +185,11 @@ export function SavedVariantsPanel({
           disabled={!selected}
           onClick={onDelete}
           aria-label="Delete selected variant"
+          aria-describedby={!selected ? "saved-variants-disabled-hint" : undefined}
           title={selected ? "Delete selected variant (can be undone from the toast)" : "Choose a saved variant first"}
         >
           <Trash2 className={iconClass} aria-hidden="true" />
-          <span className={iconLabelClass}>Delete</span>
+          <span>Delete</span>
         </Button>
         <Button
           type="button"
@@ -182,7 +200,7 @@ export function SavedVariantsPanel({
           title={renaming ? "Save variant name" : "Save new variant"}
         >
           <Plus className={iconClass} aria-hidden="true" />
-          <span className={iconLabelClass}>{renaming ? "Save name" : "Save new variant"}</span>
+          <span>{renaming ? "Save name" : <>Save new<span className="hidden lg:inline"> variant</span></>}</span>
         </Button>
         <Button
           type="button"
@@ -193,7 +211,7 @@ export function SavedVariantsPanel({
           title="Import OpenSCAD Customizer JSON"
         >
           <FileUp className={iconClass} aria-hidden="true" />
-          <span className={iconLabelClass}>Import JSON</span>
+          <span>Import<span className="hidden lg:inline"> JSON</span></span>
         </Button>
         <Button
           type="button"
@@ -202,12 +220,22 @@ export function SavedVariantsPanel({
           disabled={names.length === 0}
           onClick={onExport}
           aria-label="Export preset JSON"
+          aria-describedby={names.length === 0 ? "saved-variants-disabled-hint" : undefined}
           title={names.length === 0 ? "Save or import a variant before exporting" : "Export OpenSCAD Customizer JSON"}
         >
           <Download className={iconClass} aria-hidden="true" />
-          <span className={iconLabelClass}>Export JSON</span>
+          <span>Export<span className="hidden lg:inline"> JSON</span></span>
         </Button>
       </div>
+      {disabledHints.length > 0 && (
+        <p
+          id="saved-variants-disabled-hint"
+          data-testid="saved-variants-disabled-hint"
+          className="mt-2 text-xs leading-relaxed text-adam-neutral-400"
+        >
+          {disabledHints.join(" ")}
+        </p>
+      )}
     </section>
   );
 }

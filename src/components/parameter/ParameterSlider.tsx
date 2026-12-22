@@ -12,6 +12,8 @@ interface ParameterSliderProps {
   onValueChange: (value: number) => void;
   onValueCommit: (value: number) => void;
   step?: number;
+  /** Accessible name; defaults to "<display name> slider". */
+  ariaLabel?: string;
 }
 
 function ParameterSliderBase({
@@ -19,6 +21,7 @@ function ParameterSliderBase({
   onValueChange,
   onValueCommit,
   step,
+  ariaLabel,
 }: ParameterSliderProps) {
   const { min, max } = calculateParameterRange(param);
   const calculatedStep = Number.isFinite(step) && step! > 0
@@ -30,6 +33,7 @@ function ParameterSliderBase({
     <Slider
       id={`${param.name}-slider`}
       name={param.name}
+      aria-label={ariaLabel ?? `${param.displayName} slider`}
       className="w-full"
       defaultMarkerStyle="line"
       onValueChange={([newValue]) => {

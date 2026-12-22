@@ -4,6 +4,7 @@ import type { BuiltInModel } from "@/services/localModelLibrary";
 import { builtInModelRecordId } from "@/services/localModelLibrary";
 import type { BuiltInGalleryCard } from "@/lib/builtInGalleryGroups";
 import { ModelThumbnail } from "@/components/gallery/ModelThumbnail";
+import { FilePathText } from "@/components/gallery/FilePathText";
 import type { ThumbnailStatus } from "@/lib/galleryThumbnail";
 
 type FolderCard = Extract<BuiltInGalleryCard, { kind: "folder" }>;
@@ -53,8 +54,8 @@ export function BuiltInFolderCard({
           <Folder className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" aria-hidden="true" />
           <div className="min-w-0">
             <h3 className="break-words text-sm font-medium leading-snug">{card.label}</h3>
-            <p className="mt-1 break-all text-[10px] leading-snug text-adam-neutral-400">
-              {repositoryLabel} / {card.folder}
+            <p className="mt-1 text-[10px] leading-snug text-adam-neutral-400">
+              {repositoryLabel} / <FilePathText path={card.folder} />
             </p>
           </div>
         </div>
@@ -80,7 +81,7 @@ export function BuiltInFolderCard({
                   className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-left text-xs text-adam-neutral-200 transition-colors hover:bg-adam-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue disabled:opacity-60"
                 >
                   <Code2 className="h-4 w-4 shrink-0 text-adam-neutral-400" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 break-all font-mono">{entry.path.slice(card.folder.length + 1)}</span>
+                  <FilePathText path={entry.path.slice(card.folder.length + 1)} className="flex-1 font-mono" />
                   <span className="shrink-0 text-adam-neutral-400">View →</span>
                 </button>
               </li>

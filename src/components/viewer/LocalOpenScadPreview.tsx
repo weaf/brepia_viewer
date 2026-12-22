@@ -66,6 +66,7 @@ export function LocalOpenScadPreview({
   modelId,
   sourceMoveEnabled = false,
   onApplySourceMove,
+  fitKey,
 }: {
   project: OpenScadProject;
   assets: Record<string, Blob>;
@@ -77,6 +78,8 @@ export function LocalOpenScadPreview({
   gradientEnabled?: boolean;
   gradientActive?: boolean;
   modelId?: string;
+  /** Changing this re-frames the camera (e.g. history preview). */
+  fitKey?: string;
   gradientControlsHost?: HTMLDivElement | null;
   infoControlsHost?: HTMLDivElement | null;
   onInfoWarningCountChange?: (count: number) => void;
@@ -573,7 +576,7 @@ export function LocalOpenScadPreview({
             <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
             <span className="shrink-0">Parts & colors</span>
             <span className="break-words text-adam-neutral-300">
-              {offInspection.triangleCount.toLocaleString()} triangles · {offInspection.palette.length} {offInspection.palette.length===1?"color":"colors"}
+              {offInspection.triangleCount.toLocaleString("en-US")} triangles · {offInspection.palette.length} {offInspection.palette.length===1?"color":"colors"}
               {offInspection.topology === "inspected" ? " · " + offInspection.components.length + " shells" : ""}
             </span>
           </summary>
@@ -620,7 +623,7 @@ export function LocalOpenScadPreview({
         : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-[16rem]" : "min-h-[22rem]"}`}
       aria-label="3D model preview"
     >
-      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-all rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] leading-snug text-white/75">
+      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-words [word-break:normal] rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] leading-snug text-white/75">
         {entrypoint.path}
       </div>
       <button type="button"
@@ -645,6 +648,7 @@ export function LocalOpenScadPreview({
             onGradientPick={gradientActive && gradientPickPoints!==null && gradientPickPoints.length<2 ? pickGradientPoint : undefined}
             onPartMoveChange={reportPartMove}
             modelKey={modelId}
+            fitKey={fitKey}
             color="#00A6FF"
             isMobile={isMobile}
           />
