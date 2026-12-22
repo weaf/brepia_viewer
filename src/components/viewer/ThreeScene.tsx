@@ -10,7 +10,6 @@ import {
 import * as THREE from "three";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Frame, Lock, Moon, Move3D, Ruler, Sun, Undo2, Unlock, X } from "lucide-react";
-import { OrthographicPerspectiveToggle } from "@/components/viewer/OrthographicPerspectiveToggle";
 import { ViewGizmo } from "@/components/viewer/ViewGizmo";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -22,7 +21,8 @@ import type { FeatureEdge } from "@/lib/featureEdgeTopology";
 import { resolveViewerBackgroundLightness } from "@/lib/viewerBackground";
 import { scadToViewerOffset, type VisualMoveOffset } from "@/lib/visualMoveAxes";
 import { sourceGroupBounds } from "@/lib/gradient/sourceGroupBounds";
-import { modelRadius } from "@/lib/cameraFraming";
+import { VIEWER_FIT_PADDING, doubleClickResetsView, modelRadius } from "@/lib/cameraFraming";
+import { snapNoticeLabel } from "@/lib/snapNotice";
 
 const DEFAULT_VIEWER_BACKGROUND_COLOR = "#3B3B3B";
 const VIEWER_BACKGROUND_STORAGE_KEY = "brepia.viewer.backgroundLightness";
@@ -44,6 +44,14 @@ interface ThreeSceneProps {
   onPartMoveChange?: (value: { partIndex: number; offset: VisualMoveOffset } | null) => void;
   /** Identity of the opened model; changing it starts a fresh camera session. */
   modelKey?: string;
+  /**
+   * Identity of what is being framed within the model; changing it
+   * reframes (default direction, fitted) even under a manual camera.
+   * Pass e.g. the previewed history version's id while previewing and
+   * a stable value otherwise, so a larger previewed version is never
+   * left clipped by the current version's framing.
+   */
+  fitKey?: string;
 }
 
 // Outside Stage: feedback must never contribute to model bounds or camera fit.
@@ -72,6 +80,7 @@ export function ThreeScene({
   gradientPickPoints = null,
   onGradientCancel,
   modelKey,
+  fitKey,
 }: ThreeSceneProps) {
   const [isOrthographic, setIsOrthographic] = useState(true);
   const [uprightLocked, setUprightLocked] = useState(true);
@@ -97,6 +106,12 @@ export function ThreeScene({
     previousModelKey.current = modelKey;
     resetView();
   }, [modelKey, resetView]);
+  const previousFitKey = useRef(fitKey);
+  useEffect(() => {
+    if (previousFitKey.current === fitKey) return;
+    previousFitKey.current = fitKey;
+    resetView();
+  }, [fitKey, resetView]);
   const [visualMoveAxis, setVisualMoveAxis] = useState<0 | 1 | 2>(0);
   // UI and saved preview delta use OpenSCAD XYZ (Z-up), not Three.js XYZ (Y-up).
   const [visualMoveDelta, setVisualMoveDelta] = useState<VisualMoveOffset>([0, 0, 0]);
@@ -196,17 +211,32 @@ export function ThreeScene({
   // handles), used for deterministic camera framing. The model is
   // rendered centered on the origin, so no center is needed.
   const framingRadius = useMemo(() => {
-    const box = coloredGroup
-      ? sourceGroupBounds(coloredGroup)
-      : geometry
+    // Fit against the largest current representation of the model.
+    // The colored group, the STL geometry, and the part group are
+    // refreshed at different points during a render; trusting only
+    // one could frame against stale bounds and clip the model that
+    // is actually on screen (e.g. after a parameter jump or a
+    // history preview). The radius is the bounding-sphere radius
+    // (half the box diagonal), so the fit contains the whole model
+    // however it is rotated.
+    const boxes = [
+      coloredGroup ? sourceGroupBounds(coloredGroup) : null,
+      partGroup ? sourceGroupBounds(partGroup) : null,
+      geometry
         ? new THREE.Box3().setFromBufferAttribute(
             geometry.getAttribute("position") as THREE.BufferAttribute,
           )
-        : null;
-    if (!box || box.isEmpty()) return null;
-    const size = box.getSize(new THREE.Vector3());
-    return modelRadius({ x: size.x, y: size.y, z: size.z });
-  }, [geometry, coloredGroup]);
+        : null,
+    ];
+    let radius: number | null = null;
+    for (const box of boxes) {
+      if (!box || box.isEmpty()) continue;
+      const size = box.getSize(new THREE.Vector3());
+      const candidate = modelRadius({ x: size.x, y: size.y, z: size.z });
+      radius = radius === null ? candidate : Math.max(radius, candidate);
+    }
+    return radius;
+  }, [geometry, coloredGroup, partGroup]);
   const defaultCameraDirection = useMemo<readonly [number, number, number]>(
     () => (initialIsMobile ? [-100, 150, 100] : [-100, 100, 100]),
     [initialIsMobile],
@@ -279,7 +309,7 @@ export function ThreeScene({
           });
           if (selected) {
             point=selected.point;
-            snapKind=selected.kind + (selected.shellIndex !== undefined ? ' on mesh shell ' + selected.shellIndex : '');
+            snapKind=snapNoticeLabel(selected.kind, selected.shellIndex);
           }
         }
       }
@@ -476,10 +506,25 @@ export function ThreeScene({
         className="relative min-h-0 flex-1"
         data-camera-auto-fit={!cameraManuallyAdjusted ? "true" : "false"}
         onWheelCapture={preserveCamera}
-        onDoubleClick={(event) => {
-          if (measuring || visualMoving || onGradientPick) return;
-          if ((event.target as HTMLElement).closest("button, select, input, a")) return;
-          resetView();
+        onDoubleClickCapture={(event) => {
+          // Capture phase, before the canvas/controls see the event:
+          // OrbitControls/ArcballControls attach their own pointer
+          // handlers to the canvas and must not swallow the reset.
+          // Works while measuring too, as the Fit button promises.
+          const interactiveTarget = Boolean(
+            (event.target as HTMLElement).closest(
+              "button, select, input, a, [role='switch'], [role='slider']",
+            ),
+          );
+          if (
+            doubleClickResetsView({
+              gradientPicking: Boolean(onGradientPick),
+              visualMoving,
+              interactiveTarget,
+            })
+          ) {
+            resetView();
+          }
         }}
       >
       {gradientPickPoints!==null&&<div role="status" aria-live="polite" data-testid="gradient-model-pick-status" className="pointer-events-none absolute left-3 top-16 z-30 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md border border-adam-blue/50 bg-adam-neutral-900/95 px-3 py-2 text-xs text-adam-text-primary">
@@ -640,6 +685,7 @@ export function ThreeScene({
               autoFit={!cameraManuallyAdjusted}
               fitRequest={fitRequest}
               defaultDirection={defaultCameraDirection}
+              fitPadding={VIEWER_FIT_PADDING}
             />
           )}
           {showViewGizmo && (
@@ -832,27 +878,30 @@ export function ThreeScene({
           >
             <Ruler className="h-4 w-4" />
           </Button>
+          {/* Icon, text, pressed state, and label all describe the
+              current state the same way: locked upright (pressed)
+              or free rotation. The title names the click action. */}
           <Button
             type="button"
             variant={uprightLocked ? "secondary" : "ghost"}
-            size="icon"
-            className="h-8 w-8 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm"
-            aria-label={
-              uprightLocked
-                ? "Unlock viewer rotation"
-                : "Lock viewer upright like Mesh view"
-            }
+            className="h-8 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-2 text-adam-text-primary backdrop-blur-sm"
+            aria-label="Lock rotation upright"
             aria-pressed={uprightLocked}
             title={
-              uprightLocked ? "Free rotate" : "Lock upright like Mesh view"
+              uprightLocked
+                ? "Rotation is locked upright — click for free rotation"
+                : "Free rotation — click to lock upright"
             }
             onClick={() => setUprightLocked((locked) => !locked)}
           >
             {uprightLocked ? (
-              <Lock className="h-4 w-4" />
+              <Lock className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <Unlock className="h-4 w-4" />
+              <Unlock className="h-4 w-4" aria-hidden="true" />
             )}
+            <span className="hidden text-[11px] font-medium sm:inline">
+              {uprightLocked ? "Upright" : "Free"}
+            </span>
           </Button>
           <Button
             type="button"
@@ -870,10 +919,46 @@ export function ThreeScene({
           >
             <Box className="h-4 w-4" />
           </Button>
-          <OrthographicPerspectiveToggle
-            isOrthographic={isOrthographic}
-            onToggle={setIsOrthographic}
-          />
+          {/* Labeled segmented control instead of the ambiguous
+              cube-icon switch (which read as a wireframe toggle and
+              had no accessible name): the pressed segment is the
+              active projection. */}
+          <div
+            role="group"
+            aria-label="Projection"
+            className="flex h-8 items-center rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 p-0.5 backdrop-blur-sm"
+          >
+            <button
+              type="button"
+              aria-label="Orthographic view"
+              aria-pressed={isOrthographic}
+              title="Orthographic view (parallel lines stay parallel, true scale)"
+              onClick={() => setIsOrthographic(true)}
+              className={cn(
+                "h-7 rounded-full px-2 text-[11px] font-medium text-adam-text-primary",
+                isOrthographic
+                  ? "bg-adam-blue text-white"
+                  : "opacity-70 hover:opacity-100",
+              )}
+            >
+              Ortho
+            </button>
+            <button
+              type="button"
+              aria-label="Perspective view"
+              aria-pressed={!isOrthographic}
+              title="Perspective view (nearer parts look larger)"
+              onClick={() => setIsOrthographic(false)}
+              className={cn(
+                "h-7 rounded-full px-2 text-[11px] font-medium text-adam-text-primary",
+                !isOrthographic
+                  ? "bg-adam-blue text-white"
+                  : "opacity-70 hover:opacity-100",
+              )}
+            >
+              Persp
+            </button>
+          </div>
         </div>
       </div>
       </div>
@@ -1117,7 +1202,7 @@ export function ThreeScene({
             </p>
              {snapNotice && (
                <span className="shrink-0 rounded-md bg-black/75 px-2 py-1 text-[10px] text-amber-200">
-                 Snapped to {snapNotice}
+                 {snapNotice}
                </span>
              )}
            </div>
