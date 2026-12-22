@@ -465,7 +465,6 @@ export function VisualPartPointerPicker({
     const pointer = new THREE.Vector2();
     const raycaster = new THREE.Raycaster();
     const onPointerDown = (event: PointerEvent) => {
-      canvas.dataset.partPick = `down:${event.pointerType}:${event.isPrimary}:${event.button}`;
       if (!event.isPrimary || event.button !== 0) return;
       const bounds = canvas.getBoundingClientRect();
       if (bounds.width <= 0 || bounds.height <= 0 ||
@@ -478,11 +477,6 @@ export function VisualPartPointerPicker({
       parts.forEach(part => part.updateWorldMatrix(true, true));
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects([...parts], true);
-      const centers = parts.map((part) => {
-        const c = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3()).project(camera);
-        return `${c.x.toFixed(2)},${c.y.toFixed(2)}`;
-      }).join('|');
-      canvas.dataset.partPick = `hits:${hits.length} ptr:${pointer.x.toFixed(2)},${pointer.y.toFixed(2)} centers:${centers} view:${JSON.stringify((camera as THREE.OrthographicCamera).view)} zoom:${camera.zoom.toFixed(2)}`;
       const target = hits.find(hit => hit.object instanceof THREE.Mesh);
       if (!target) return;
       let owner: THREE.Object3D | null = target.object;
