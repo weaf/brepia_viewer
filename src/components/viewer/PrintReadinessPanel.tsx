@@ -1,55 +1,43 @@
-import { useEffect, useState } from "react";
 import { usePersistedOpen } from "@/hooks/usePersistedOpen";
-import {
-  assessBedFit,
-  printBedById,
-  PRINT_BED_PRESETS,
-  type PrintReadiness,
-} from "@/lib/printReadiness";
+import type { PrintReadiness } from "@/lib/printReadiness";
 
 function formatMm(value: number): string {
   return value >= 100 ? value.toFixed(1) : value.toFixed(2);
 }
 
-const BED_STORAGE_KEY = "brepia-print-bed";
-
-function loadBedId(): string {
-  try {
-    return printBedById(window.localStorage.getItem(BED_STORAGE_KEY)).id;
-  } catch {
-    return printBedById(null).id;
-  }
-}
-
 /**
- * Pre-export geometry summary. Collapsible: the summary row always shows
- * dimensions and triangle count; details expand on demand. Collapsed by
- * default on mobile (defaultOpen=false), choice persisted.
- *
- * Includes an honest print-bed fit check against a selectable bed size
- * (remembered on the device): a model larger than the bed warns in the
- * summary count and in the details instead of getting a calm summary.
+ * Pre-export print check, written conclusion-first: is the surface
+ * watertight, and is there anything the user should do before printing?
+ * Findings that need action are separated from usually-harmless notes,
+ * and the raw statistics (size, pieces, volume, triangles) sit underneath
+ * with a plain explanation of what each is good for. Whether the model
+ * fits a particular printer is deliberately not judged here — size and
+ * placement are adjusted in the slicer. Collapsible; collapsed by
+ * default on mobile, choice persisted.
  */
 export function PrintReadinessPanel({
   readiness,
   defaultOpen = true,
-  onBedWarningChange,
 }: {
   readiness: PrintReadiness;
   defaultOpen?: boolean;
-  /** Reports 1 while the model does not fit the chosen bed, else 0. */
-  onBedWarningChange?: (count: number) => void;
 }) {
   const [x, y, z] = readiness.dimensionsMm;
   const [open, setOpen] = usePersistedOpen("brepia-print-readiness-open", defaultOpen);
-  const [bedId, setBedId] = useState(loadBedId);
-  const bed = printBedById(bedId);
-  const bedFit = assessBedFit(readiness.dimensionsMm, bed);
-  const warningCount = readiness.warnings.length + (bedFit.fits ? 0 : 1);
+  const actionIssues = readiness.warnings.filter(
+    (issue) => issue.severity === "action",
+  );
+  const notes = readiness.warnings.filter((issue) => issue.severity === "note");
 
-  useEffect(() => {
-    onBedWarningChange?.(bedFit.fits ? 0 : 1);
-  }, [bedFit.fits, onBedWarningChange]);
+  const verdict =
+    actionIssues.length > 0
+      ? `${actionIssues.length} ${actionIssues.length === 1 ? "thing" : "things"} to check before printing`
+      : "Nothing to fix";
+  const conclusion =
+    actionIssues.length > 0
+      ? `Check the ${actionIssues.length === 1 ? "point" : "points"} below before printing.`
+      : `Good to export${readiness.closed ? ": the surface is closed (watertight), so the slicer can tell inside from outside" : ""}.`;
+
   return (
     <details
       data-testid="print-readiness"
@@ -59,76 +47,93 @@ export function PrintReadinessPanel({
     >
       <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 font-medium [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
-        <span className="shrink-0">Print readiness</span>
-        <span className="break-words font-normal text-adam-neutral-300">
-          {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm · {readiness.triangleCount.toLocaleString("en-US")} triangles
+        <span className="shrink-0">Print check</span>
+        <span
+          className={
+            "break-words font-semibold " +
+            (actionIssues.length > 0 ? "text-amber-300" : "text-emerald-300")
+          }
+        >
+          {verdict}
         </span>
-        {!bedFit.fits && (
-          <span className="shrink-0 font-semibold text-amber-300">
-            {bedFit.fitsRotated ? "Rotate to fit bed" : "Too large for bed"}
+        {notes.length > 0 && actionIssues.length === 0 && (
+          <span className="shrink-0 font-normal text-adam-neutral-300">
+            {notes.length} {notes.length === 1 ? "note" : "notes"}
           </span>
         )}
-        {warningCount > 0 && (
-          <span className="shrink-0 text-amber-300">
-            {warningCount} {warningCount === 1 ? "warning" : "warnings"}
-          </span>
-        )}
+        <span className="break-words font-normal text-adam-neutral-400">
+          {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm
+        </span>
       </summary>
-      <div className="space-y-1.5 px-3 pb-2">
-        <div className="flex flex-wrap gap-x-4 gap-y-0.5">
-          <span>
-            {readiness.volumeMm3 !== null
-              ? `${readiness.volumeMm3.toLocaleString("en-US", { maximumFractionDigits: 1 })} mm³`
-              : "volume unknown (open mesh)"}
-          </span>
-          <span>{readiness.closed ? "Closed mesh" : "Open mesh"}</span>
-          <span>
-            {readiness.bodyCount} {readiness.bodyCount === 1 ? "body" : "bodies"}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <label htmlFor="print-bed-size" className="text-adam-neutral-300">
-            Print bed
-          </label>
-          <select
-            id="print-bed-size"
-            aria-label="Print bed size"
-            value={bed.id}
-            onChange={(event) => {
-              const next = printBedById(event.target.value);
-              setBedId(next.id);
-              try {
-                window.localStorage.setItem(BED_STORAGE_KEY, next.id);
-              } catch {
-                // Choice still applies for this session.
-              }
-            }}
-            className="min-h-9 rounded-md border border-adam-neutral-700 bg-adam-neutral-900 px-2 text-xs text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
-          >
-            {PRINT_BED_PRESETS.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {preset.label}
-              </option>
-            ))}
-          </select>
-          <span
-            role={bedFit.fits ? undefined : "alert"}
-            data-testid="print-bed-fit"
-            className={
-              "min-w-0 break-words leading-snug " +
-              (bedFit.fits ? "text-emerald-300" : "font-medium text-amber-300")
-            }
-          >
-            {bedFit.message}
-          </span>
-        </div>
-        {readiness.warnings.length > 0 && (
-          <ul className="space-y-0.5 text-amber-300" role="alert">
-            {readiness.warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
+      <div className="space-y-2 px-3 pb-2.5">
+        <p
+          className={
+            "leading-snug " +
+            (actionIssues.length > 0 ? "text-amber-200" : "text-emerald-200")
+          }
+        >
+          {conclusion}
+        </p>
+        {actionIssues.length > 0 && (
+          <ul className="space-y-1.5" role="alert">
+            {actionIssues.map((issue) => (
+              <li key={issue.id} className="leading-snug">
+                <span className="font-semibold text-amber-300">{issue.title}. </span>
+                <span className="text-adam-neutral-200">{issue.detail}</span>
+              </li>
             ))}
           </ul>
         )}
+        {notes.map((issue) => (
+          <p key={issue.id} className="leading-snug text-adam-neutral-300">
+            <span className="font-medium text-adam-text-primary">
+              Usually harmless: {issue.title.charAt(0).toLowerCase() + issue.title.slice(1)}.{" "}
+            </span>
+            {issue.detail}
+          </p>
+        ))}
+        <dl className="space-y-0.5 border-t border-white/10 pt-1.5 text-adam-neutral-400">
+          <div className="flex flex-wrap gap-x-1.5">
+            <dt className="font-medium text-adam-neutral-300">Size</dt>
+            <dd>
+              {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm — scale and
+              placement are adjusted in your slicer.
+            </dd>
+          </div>
+          <div className="flex flex-wrap gap-x-1.5">
+            <dt className="font-medium text-adam-neutral-300">Surface</dt>
+            <dd>
+              {readiness.closed
+                ? "Closed mesh — watertight, as a printable model should be."
+                : "Open mesh — not watertight, see above."}
+            </dd>
+          </div>
+          <div className="flex flex-wrap gap-x-1.5">
+            <dt className="font-medium text-adam-neutral-300">Pieces</dt>
+            <dd>
+              {readiness.bodyCount}{" "}
+              {readiness.bodyCount === 1
+                ? "separate piece in the file."
+                : "separate pieces in the same file — check in the slicer that each one sits as intended."}
+            </dd>
+          </div>
+          <div className="flex flex-wrap gap-x-1.5">
+            <dt className="font-medium text-adam-neutral-300">Volume</dt>
+            <dd>
+              {readiness.volumeMm3 !== null
+                ? `${readiness.volumeMm3.toLocaleString("en-US", { maximumFractionDigits: 1 })} mm³ of solid — only a rough hint of material use; walls and infill in the slicer decide the real amount.`
+                : "Unknown while the surface is open."}
+            </dd>
+          </div>
+          <div className="flex flex-wrap gap-x-1.5">
+            <dt className="font-medium text-adam-neutral-300">Triangles</dt>
+            <dd>
+              {readiness.triangleCount.toLocaleString("en-US")} — the detail
+              level of the surface. More triangles mean a larger file and
+              slower slicing, not a better print by itself.
+            </dd>
+          </div>
+        </dl>
       </div>
     </details>
   );

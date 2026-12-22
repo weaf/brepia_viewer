@@ -2,10 +2,10 @@ import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Icon-only tab next to "Source and parameters" and "Gradient" holding the
- * model detail sections (Parts & colors, Print readiness, OpenSCAD
- * console). A badge shows the number of warnings/errors so problems are
- * not missed while the tab is inactive.
+ * Icon-only tab next to "Customize" and "Gradient" holding the
+ * model detail sections (Parts & colors, Print check, OpenSCAD
+ * console). A badge shows the number of warnings/errors that need
+ * attention so problems are not missed while the tab is inactive.
  */
 export function ModelInfoTab({
   selected,

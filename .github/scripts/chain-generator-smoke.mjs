@@ -113,7 +113,7 @@ try {
       assert.equal(await panel.getByLabel("Number of segments (1–150)").inputValue(),"25");
       await panel.getByLabel("Layout").selectOption("single");
       await panel.getByRole("button",{name:"Open 3D preview in Viewer"}).click();
-      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({timeout:45000});
+      await page.getByRole('tab', { name: 'Customize' }).waitFor({timeout:45000});
       // The source editor alone is not a successful 3D preview.
       await page.getByRole("region",{name:"3D model preview"}).locator("canvas").waitFor({state:"visible",timeout:60000});
       if (device.mobile) {
@@ -121,7 +121,7 @@ try {
         await page.getByTestId("model-info-tab").click();
       }
       await page.getByTestId("off-component-inspector").waitFor({state:"visible",timeout:120000});
-      if (device.mobile || device.name === 'mobile') await page.getByRole("tab", { name: "Source and parameters" }).click();
+      if (device.mobile || device.name === 'mobile') await page.getByRole("tab", { name: "Customize" }).click();
       await page.screenshot({path:path.join(output,device.name+"-chain-preview.png"),fullPage:true});
       await page.getByRole("button",{name:"Back to model gallery"}).click();
       await page.getByRole("button",{name:"Open chain generator",exact:true}).click();

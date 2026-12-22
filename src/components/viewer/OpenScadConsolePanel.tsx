@@ -71,10 +71,17 @@ export function OpenScadConsolePanel({ log }: { log: OpenScadConsoleLog }) {
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
         <span className="shrink-0">OpenSCAD console</span>
-        <span className={hasProblems ? "text-amber-300" : "text-adam-neutral-300"}>
-          {countLabel(entries)}
+        <span className={hasProblems ? "font-semibold text-amber-300" : "text-adam-neutral-300"}>
+          {hasProblems
+            ? `${countLabel(entries)} — needs attention`
+            : `${countLabel(entries)} — no action needed`}
         </span>
       </summary>
+      <p className="px-3 pt-1 text-xs leading-snug text-adam-neutral-400">
+        {hasProblems
+          ? "Warnings and errors from building the model. They can mean part of the model was skipped or changed — read them before printing."
+          : "Notes the model printed while building (echo output). Nothing here needs action; they are only useful if you are editing the model."}
+      </p>
       <div
         role="log"
         aria-label="OpenSCAD console output from the latest compile"

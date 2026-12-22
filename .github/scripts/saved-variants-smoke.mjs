@@ -75,7 +75,7 @@ async function checkDevice(device) {
       page.getByRole("button", { name: "Upload model", exact: true }).click(),
     ]);
     await chooser.setFiles({ name: "saved-variants-smoke.scad", mimeType: "text/plain", buffer: Buffer.from(scad) });
-    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
+    await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 45000 });
     assert.equal(await page.getByTestId("saved-variants-panel").count(), 0, "Saved variants should start collapsed in standard mode");
     assert.equal(await page.getByRole("button", { name: "Show saved variants" }).getAttribute("aria-pressed"), "false");
     await showPresets();
@@ -188,7 +188,7 @@ async function checkDevice(device) {
     assert.equal(await page.getByTestId("saved-variants-panel").count(), 0, "Presets should stay collapsed after reload");
     await page.getByRole("button", { name: "Open saved-variants-smoke", exact: true }).waitFor({ timeout: 40000 });
     await page.getByRole("button", { name: "Open saved-variants-smoke", exact: true }).click();
-    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
+    await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 45000 });
     await showPresets();
     assert.equal(await page.getByTestId("saved-variants-panel").getByRole("combobox", { name: "Choose saved variant" }).inputValue(), "Wide");
     assert.equal(await page.getByRole("textbox", { name: "Width", exact: true }).inputValue(), "35");

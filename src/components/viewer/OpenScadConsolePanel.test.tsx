@@ -19,6 +19,7 @@ describe('OpenScadConsolePanel', () => {
     );
     expect(html).toContain('OpenSCAD console');
     expect(html).toContain('1 echo');
+    expect(html).toContain('no action needed');
     expect(html).toContain('width = 42');
     expect(html).not.toContain('open=""');
   });
@@ -36,6 +37,7 @@ describe('OpenScadConsolePanel', () => {
     );
     expect(html).toContain('open=""');
     expect(html).toContain('1 warning');
+    expect(html).toContain('needs attention');
     expect(html).toContain('Ignoring unknown module');
     // Level is conveyed in text, not by color alone.
     expect(html).toContain('Warning:');

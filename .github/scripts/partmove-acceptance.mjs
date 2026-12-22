@@ -27,7 +27,7 @@ try {
       await page.locator('input[type="file"][accept=".scad,.scad.txt"]').setInputFiles({name:'partmove-two-boxes.scad',mimeType:'text/plain',buffer:Buffer.from(scad)});
       if(device.mobile)await page.getByTestId('model-info-tab').click();
       await page.getByTestId('off-component-inspector').waitFor({state:'visible',timeout:120000});
-      if(device.mobile)await page.getByRole('tab',{name:'Source and parameters'}).click();
+      if(device.mobile)await page.getByRole('tab',{name:'Customize'}).click();
       await page.getByRole('button',{name:'Cancel preview'}).waitFor({state:'hidden',timeout:120000});
       await pause(2000); // allow Stage first-camera fit before toggling Move
       const toggle=page.getByRole('button',{name:'Preview visual movement'});

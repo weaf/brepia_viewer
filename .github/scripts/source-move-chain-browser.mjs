@@ -84,7 +84,7 @@ try {
     });
     await page.getByTestId("model-info-tab").click();
     await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 300000 });
-    await page.getByRole("tab", { name: "Source and parameters" }).click();
+    await page.getByRole("tab", { name: "Customize" }).click();
     await page.getByRole("button", { name: "Cancel preview" }).waitFor({ state: "hidden", timeout: 300000 });
     await page.screenshot({ path: path.join(evidence, "chain-loaded.jpg"), type: "jpeg", quality: 65 });
     await page.getByRole("button", { name: "Experimental menu" }).click();
@@ -139,12 +139,12 @@ try {
     const openSaved = page.getByRole("button", { name: "Open source-move-real-chain", exact: true });
     await openSaved.waitFor({ timeout: 60000 });
     await openSaved.click();
-    await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 60000 });
+    await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 60000 });
     assert.ok((await readStored()).includes(move.snippet), "Saved move disappeared after reload");
     await page.screenshot({ path: path.join(evidence, "source-after-reload.jpg"), type: "jpeg", quality: 65 });
     await page.getByTestId("model-info-tab").click();
     await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 300000 });
-    await page.getByRole("tab", { name: "Source and parameters" }).click();
+    await page.getByRole("tab", { name: "Customize" }).click();
     await page.getByRole("button", { name: "Cancel preview" }).waitFor({ state: "hidden", timeout: 300000 });
     const exportButton = page.getByRole("button", { name: "Export model" });
     await exportButton.click();

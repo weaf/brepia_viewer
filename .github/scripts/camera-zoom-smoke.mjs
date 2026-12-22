@@ -51,11 +51,11 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
     // On mobile the parts inspector lives in the info tab; open it to
-    // check the compiled model, then return to Source and parameters.
+    // check the compiled model, then return to Customize.
     const waitForInspector = async () => {
       if (device.mobile) await page.getByTestId("model-info-tab").click();
       await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 90000 });
-      if (device.mobile) await page.getByRole("tab", { name: "Source and parameters" }).click();
+      if (device.mobile) await page.getByRole("tab", { name: "Customize" }).click();
     };
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
@@ -72,7 +72,7 @@ try {
           "/* [Shape] */\\nwidth = 10; // [5:1:30]\\nheight = 10; // [5:1:30]\\ncube([width,width,height], center=true);\\n".replaceAll("\\n", "\n"),
         ),
       });
-      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
+      await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 45000 });
       const preview = page.getByRole("region", { name: "3D model preview" });
       await waitForInspector();
       const autoFit = preview.locator("[data-camera-auto-fit]");
@@ -122,7 +122,7 @@ try {
         name: "camera-new-model.scad", mimeType: "text/plain",
         buffer: Buffer.from("size=6; // [3:1:30]\\nsphere(r=size, $fn=12);\\n".replaceAll("\\n", "\n")),
       });
-      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
+      await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 45000 });
       await page.getByRole("region", { name: "3D model preview" })
         .locator("[data-camera-auto-fit]").waitFor({ state: "visible", timeout: 90000 });
       assert.equal(await page.getByRole("region", { name: "3D model preview" })

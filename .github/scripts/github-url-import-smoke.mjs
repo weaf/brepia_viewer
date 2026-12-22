@@ -85,7 +85,7 @@ try {
         }
         await page.getByRole('button', { name: 'Import selected project' }).click();
       }
-      await page.getByRole('tab', { name: 'Source and parameters' }).waitFor({ timeout: 45000 });
+      await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 45000 });
       await page.getByRole('region', { name: '3D model preview' }).waitFor({ timeout: 30000 });
       // Do not treat a successful download as rendered geometry: OpenSCAD must
       // finish compiling the imported fixture before the test can pass.
@@ -93,8 +93,8 @@ try {
         await page.getByTestId('model-info-tab').waitFor({ timeout: 120000 });
         await page.getByTestId('model-info-tab').click();
       }
-      await page.getByText(/\b12 triangles\b/).first().waitFor({ timeout: 120000 });
-      if (device.mobile || device.name === 'mobile') await page.getByRole('tab', { name: 'Source and parameters' }).click();
+      await page.getByTestId('print-readiness').getByText(/Nothing to fix|to check before printing/).waitFor({ timeout: 120000 });
+      if (device.mobile || device.name === 'mobile') await page.getByRole('tab', { name: 'Customize' }).click();
       // The folder JSON must be loaded automatically for both URL and manual imports.
       // Desktop reveals the panel; on mobile it stays closed until the
       // Presets icon is tapped.
