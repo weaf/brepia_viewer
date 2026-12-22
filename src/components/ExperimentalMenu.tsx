@@ -42,7 +42,7 @@ export function ExperimentalMenu({
           className="h-11 min-h-11 min-w-11 shrink-0 gap-1.5 border-adam-neutral-700 px-2.5"
         >
           <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className={compact ? "hidden" : "hidden text-[11px] sm:inline"}>Experimental</span>
+          <span className={compact ? "hidden" : "text-[11px]"}>Experimental</span>
           {(fastPreviewEnabled || sourceMoveEnabled || outputLimitMiB !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-label="An experimental tool is active" />}
         </Button>
       </DropdownMenuTrigger>

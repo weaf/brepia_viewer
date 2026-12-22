@@ -46,7 +46,7 @@ export function PreviewDiagnostics({
           <div>
             <dt className="text-adam-neutral-400">Triangles</dt>
             <dd className="mt-0.5 font-mono" data-testid="preview-triangle-count">
-              {triangleCount === null ? "Analyzing…" : triangleCount.toLocaleString()}
+              {triangleCount === null ? "Analyzing…" : triangleCount.toLocaleString("en-US")}
             </dd>
           </div>
           {compilePhases && (

@@ -19,6 +19,10 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
   await expect(page.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
   await expect(page.getByText("View and edit OpenSCAD models directly")).toBeHidden();
   await expect(page.getByLabel("Search models")).toBeVisible();
+  // Experimental carries a visible text label on mobile, not just an icon.
+  const experimentalButton = page.getByRole("button", { name: "Experimental menu" });
+  await expect(experimentalButton).toBeVisible();
+  await expect(experimentalButton.locator("span", { hasText: "Experimental" })).toBeVisible();
 
   // Firefox mobile emulation does not open the Radix menu on tap;
   // Chromium covers the menu contents.
@@ -28,10 +32,27 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
   await expect(page.getByRole("menuitem", { name: /Upload folder/ })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /Import from URL/ })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /Clear local data/ })).toBeVisible();
+  // Same red Danger zone heading as in the editor More menu.
+  await expect(page.getByText("Danger zone")).toBeVisible();
+
+  // Import panel: Escape closes it and focus returns to More; the Cancel
+  // button closes it too.
+  await page.getByRole("menuitem", { name: /Import from URL/ }).click();
+  await expect(page.getByLabel("OpenSCAD file or GitHub project URL")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel import" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(page.getByLabel("OpenSCAD file or GitHub project URL")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "More gallery actions" })).toBeFocused();
+  await page.getByRole("button", { name: "More gallery actions" }).click();
+  await page.getByRole("menuitem", { name: /Import from URL/ }).click();
+  await expect(page.getByLabel("OpenSCAD file or GitHub project URL")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel import" }).click();
+  await expect(page.getByLabel("OpenSCAD file or GitHub project URL")).toHaveCount(0);
 });
 
 test("mobile viewer hides info sections behind the info tab", async ({ page, browserName }) => {
+  // A long model name must stay on one ellipsised header line instead of
+  // wrapping letter by letter next to Export/Save.
   // WebKit does not support isMobile emulation for the upload flow here;
   // Chromium and Firefox cover the mobile viewer behavior.
   test.skip(browserName === "webkit", "isMobile emulation unsupported in WebKit");
@@ -40,14 +61,15 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   await page
     .locator('input[type="file"][accept=".scad,.scad.txt"]')
     .setInputFiles({
-      name: "cube.scad",
+      name: "a-very-long-model-name-for-the-mobile-header.scad",
       mimeType: "text/plain",
       buffer: Buffer.from(cubeScad),
     });
   await expect(page.getByTestId("model-workspace")).toBeVisible();
 
-  // One short header row; Export and Save carry visible text on mobile so
-  // they cannot be mistaken for the neighbouring icon buttons.
+  // One short header row. Export and Save keep visible text on mobile
+  // (their icons yield instead) and the model name keeps a usable
+  // one-line ellipsised column.
   const header = page.getByTestId("model-editor-header");
   await expect(header).toBeVisible();
   const headerBox = await header.boundingBox();
@@ -56,7 +78,26 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   const exportButton = page.getByRole("button", { name: "Export model" });
   const saveButton = page.getByRole("button", { name: "Save", exact: true });
   await expect(exportButton).toBeVisible();
-  await expect(exportButton).toContainText("Export");
+  await expect(exportButton.locator("span")).toBeVisible();
+  const modelName = page.getByTestId("model-editor-name");
+  await expect(modelName).toHaveText("a-very-long-model-name-for-the-mobile-header");
+  const nameBox = await modelName.boundingBox();
+  expect(nameBox).not.toBeNull();
+  expect(nameBox!.height).toBeLessThan(24);
+  expect(nameBox!.width).toBeGreaterThan(40);
+  const nameStyle = await modelName.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      whiteSpace: style.whiteSpace,
+      textOverflow: style.textOverflow,
+      ellipsised: element.scrollWidth > element.clientWidth,
+    };
+  });
+  expect(nameStyle).toEqual({
+    whiteSpace: "nowrap",
+    textOverflow: "ellipsis",
+    ellipsised: true,
+  });
   await expect(saveButton).toBeVisible();
   await expect(saveButton).toContainText("Save");
   // Clear local data is not a header icon next to Save any more; it lives
@@ -237,6 +278,8 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
   await expect(page.getByRole("heading", { name: "Recently opened" })).toHaveCount(0);
   const recentButton = page.getByRole("button", { name: "Recently opened models" });
   await expect(recentButton).toBeVisible();
+  // Visible text label next to the clock icon, also on mobile.
+  await expect(recentButton).toContainText("Recent");
   await page.getByLabel("Search models").fill("no-such-model");
   await expect(page.getByRole("button", { name: "Recently opened models" })).toHaveCount(0);
   await page.getByLabel("Search models").fill("");
@@ -311,6 +354,13 @@ test("mobile export menu leads with the recommended choice and color consequence
   // Grouping kept: other formats stay collapsed until expanded.
   await expect(page.getByRole("menuitem", { name: /\.SCAD/ })).toHaveCount(0);
   await page.getByRole("menuitem", { name: /Other formats/ }).click();
-  await expect(page.getByRole("menuitem", { name: /\.SCAD/ })).toBeVisible();
+  const scadItem = page.getByRole("menuitem", { name: /\.SCAD/ });
+  await expect(scadItem).toBeVisible();
+  // Other-format descriptions wrap instead of truncating to one line.
+  await expect(scadItem).toContainText("Source code — re-open and edit later");
+  const descriptionStyle = await scadItem
+    .locator("span", { hasText: "Source code" })
+    .evaluate((element) => getComputedStyle(element).whiteSpace);
+  expect(descriptionStyle).toBe("normal");
   await page.keyboard.press("Escape");
 });

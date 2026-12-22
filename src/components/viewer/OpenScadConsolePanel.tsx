@@ -98,7 +98,7 @@ export function OpenScadConsolePanel({ log }: { log: OpenScadConsoleLog }) {
         </ul>
         {truncatedCount > 0 && (
           <p className="mt-2 text-xs text-adam-neutral-300" role="status">
-            {`${truncatedCount.toLocaleString()} more console ${truncatedCount === 1 ? "line" : "lines"} not shown.`}
+            {`${truncatedCount.toLocaleString("en-US")} more console ${truncatedCount === 1 ? "line" : "lines"} not shown.`}
           </p>
         )}
       </div>

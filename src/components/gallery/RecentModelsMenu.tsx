@@ -15,9 +15,9 @@ export type RecentModelMenuEntry = {
 };
 
 /**
- * Recently opened models behind one clock icon in the gallery header, next
- * to More, so the gallery starts with the models instead of a chip row.
- * Hidden entirely when there is nothing recent to open.
+ * Recently opened models behind one labelled clock button in the gallery
+ * header, next to More, so the gallery starts with the models instead of
+ * a chip row. Hidden entirely when there is nothing recent to open.
  */
 export function RecentModelsMenu({
   entries,
@@ -33,13 +33,14 @@ export function RecentModelsMenu({
         <Button
           type="button"
           variant="outline"
-          size="icon"
-          className="h-11 w-11 shrink-0 border-adam-neutral-700"
+          size="sm"
+          className="h-11 min-h-11 min-w-11 shrink-0 gap-1.5 border-adam-neutral-700 px-2.5"
           aria-label="Recently opened models"
           title="Recently opened models"
           disabled={disabled}
         >
-          <Clock3 className="h-4 w-4" aria-hidden="true" />
+          <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="text-[11px]">Recent</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
