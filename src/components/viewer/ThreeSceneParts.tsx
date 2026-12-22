@@ -485,6 +485,7 @@ export function VisualPartPointerPicker({
         index = parts.indexOf(owner as THREE.Group);
         owner = owner.parent;
       }
+      canvas.dataset.partPick = `${hits.length}:${index}:${selected}`;
       if (index < 0 || index === selected) return;
       // A selection tap must not start a drag on the previously selected
       // component (or move the orbit camera) in the same pointer event.
