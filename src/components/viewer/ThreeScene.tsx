@@ -579,7 +579,7 @@ export function ThreeScene({
       >
       {gradientPickPoints!==null&&<div role="status" aria-live="polite" data-testid="gradient-model-pick-status" className="pointer-events-none absolute left-3 top-16 z-30 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md border border-adam-blue/50 bg-adam-neutral-900/95 px-3 py-2 text-xs text-adam-text-primary">
         <span>{gradientPickPoints.length===2 ? 'Direction selected · 2/2' : `Pick direction · ${gradientPickPoints.length}/2 · ${gradientPickPoints.length ? 'Pick second point' : 'Pick first point'}`}</span>
-        {onGradientPick&&<button type="button" className="pointer-events-auto min-h-9 rounded border border-white/25 px-2 focus-visible:ring-2 focus-visible:ring-adam-blue" onClick={onGradientCancel}>Cancel pick</button>}
+        {onGradientPick&&<button type="button" className="pointer-events-auto min-h-9 rounded border border-brepia-overlay-border/25 px-2 focus-visible:ring-2 focus-visible:ring-adam-blue" onClick={onGradientCancel}>Cancel pick</button>}
       </div>}
       {/* Local Suspense boundary — `<Canvas>` re-throws suspension upward
           when any drei loader (e.g. <Environment> fetching city.hdr) is in
@@ -684,7 +684,7 @@ export function ThreeScene({
                 center
                 style={{ pointerEvents: "none" }}
               >
-                <span className={cn("whitespace-nowrap rounded-md border border-amber-300/50 bg-black/85 px-2 py-1 text-xs font-semibold text-amber-200 shadow-lg", isMobile && "-translate-y-8")}>
+                <span className={cn("whitespace-nowrap rounded-md border border-amber-300/50 bg-brepia-overlay/85 px-2 py-1 text-xs font-semibold text-brepia-warning-soft shadow-lg", isMobile && "-translate-y-8")}>
                   {distanceLabel}
                 </span>
               </Html>}
@@ -709,7 +709,7 @@ export function ThreeScene({
                     : measurementPoints[0]}
                   center style={{ pointerEvents: "none" }}
                 >
-                  <span className="whitespace-nowrap rounded-md border border-cyan-300/50 bg-black/85 px-2 py-1 text-xs font-semibold text-cyan-100 shadow-lg">
+                  <span className="whitespace-nowrap rounded-md border border-adam-blue/50 bg-brepia-overlay/85 px-2 py-1 text-xs font-semibold text-brepia-overlay-text shadow-lg">
                     {angleLabel} to horizontal
                   </span>
                 </Html>
@@ -755,14 +755,14 @@ export function ThreeScene({
       </Suspense>
 
       {visualEditAllowed && visualMoving && !isMobile && (
-        <div className={cn("absolute left-2 z-20 flex max-w-[min(90vw,330px)] flex-col rounded-lg border border-white/15 bg-black/85 text-white shadow-lg", isMobile ? "bottom-12 p-0.5" : "top-14 gap-1.5 p-1.5")}
+        <div className={cn("absolute left-2 z-20 flex max-w-[min(90vw,330px)] flex-col rounded-lg border border-brepia-overlay-border/15 bg-brepia-overlay/85 text-brepia-overlay-text shadow-lg", isMobile ? "bottom-12 p-0.5" : "top-14 gap-1.5 p-1.5")}
           data-testid="visual-move-preview">
           {visualMoving && Boolean(partModelElement) && !isMobile && (
             <div className="space-y-1 px-2 pb-1 text-xs">
               <label className="flex items-center gap-2" htmlFor="visual-move-mode">
                 Move
                 <select id="visual-move-mode" aria-label="Move mode"
-                  className="h-9 rounded border border-white/20 bg-black px-2" value={visualMoveMode}
+                  className="h-9 rounded border border-brepia-overlay-border/20 bg-brepia-overlay px-2" value={visualMoveMode}
                   onChange={event => { setVisualMoveMode(event.target.value as 'whole' | 'part'); setDraggingVisualMove(false); }}>
                   <option value="whole">Whole Model</option>
                   <option value="part" disabled={!partModelElement}>Selected Part</option>
@@ -771,7 +771,7 @@ export function ThreeScene({
               {visualMoveMode === 'part' && (
                 <div className="space-y-1" data-testid="part-move-controls">
                   <label htmlFor="part-move-selector">Part</label>
-                  <select id="part-move-selector" aria-label="Select model part" className="h-9 max-w-full rounded border border-white/20 bg-black px-2"
+                  <select id="part-move-selector" aria-label="Select model part" className="h-9 max-w-full rounded border border-brepia-overlay-border/20 bg-brepia-overlay px-2"
                     value={selectedPart ?? ''} onChange={event => setSelectedPart(Number(event.target.value))}>
                     <option value="" disabled>Select in 3D or choose here</option>
                     {partObjects.map((part, index) => (
@@ -780,7 +780,7 @@ export function ThreeScene({
                   </select>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button type="button" aria-label="Previous model part" title="Previous part"
-                      className="flex h-9 w-9 items-center justify-center rounded border border-white/20"
+                      className="flex h-9 w-9 items-center justify-center rounded border border-brepia-overlay-border/20"
                       onClick={() => cycleSelectedPart(-1)}>
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -788,16 +788,16 @@ export function ThreeScene({
                       {selectedPart === null ? 'Choose a part' : `Part ${selectedPart + 1} / ${availablePartCount}`}
                     </span>
                     <button type="button" aria-label="Next model part" title="Next part"
-                      className="flex h-9 w-9 items-center justify-center rounded border border-white/20"
+                      className="flex h-9 w-9 items-center justify-center rounded border border-brepia-overlay-border/20"
                       onClick={() => cycleSelectedPart(1)}>
                       <ChevronRight className="h-4 w-4" />
                     </button>
                   </div>
-                  <p className="text-white/70">Tap a part to select it, then drag its axis handle.</p>
+                  <p className="text-brepia-overlay-text/70">Tap a part to select it, then drag its axis handle.</p>
                   <div className="flex flex-wrap gap-1">
-                    <button type="button" className="min-h-9 rounded border border-white/20 px-2"
+                    <button type="button" className="min-h-9 rounded border border-brepia-overlay-border/20 px-2"
                       onClick={resetSelectedPart} disabled={selectedPart === null}>Reset Selected Part</button>
-                    <button type="button" className="min-h-9 rounded border border-white/20 px-2"
+                    <button type="button" className="min-h-9 rounded border border-brepia-overlay-border/20 px-2"
                       onClick={() => setPartOffsets({})}>Reset All Parts</button>
                   </div>
                 </div>
@@ -813,7 +813,7 @@ export function ThreeScene({
               <div className="flex items-center gap-2">
                 <label htmlFor="desktop-move-axis">Axis</label>
                 <select id="desktop-move-axis" aria-label="Visual move axis" title="OpenSCAD axes: Z is vertical"
-                  className="h-9 rounded border border-white/20 bg-black px-2"
+                  className="h-9 rounded border border-brepia-overlay-border/20 bg-brepia-overlay px-2"
                   value={visualMoveAxis}
                   onChange={(event) => setVisualMoveAxis(Number(event.currentTarget.value) as 0 | 1 | 2)}>
                   <option value={0}>X</option><option value={1}>Y</option><option value={2}>Z</option>
@@ -822,8 +822,8 @@ export function ThreeScene({
               <p className="font-mono" data-testid="visual-move-offsets">
                 Scene X {(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[0].toFixed(1)} / Y {(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[1].toFixed(1)} / Z {(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[2].toFixed(1)}
               </p>
-              <p className="text-amber-200">Preview only. Source code and exports are unchanged.</p>
-              <button type="button" className="min-h-10 rounded border border-white/20 px-3"
+              <p className="text-brepia-warning-soft">Preview only. Source code and exports are unchanged.</p>
+              <button type="button" className="min-h-10 rounded border border-brepia-overlay-border/20 px-3"
                 onClick={() => {
                   if (visualMoveMode === 'part') resetSelectedPart();
                   else setVisualMoveDelta([0, 0, 0]);
@@ -842,7 +842,7 @@ export function ThreeScene({
               className={cn("flex h-9 w-9 items-center justify-center rounded-lg border text-xs font-bold shadow",
                 visualMoveAxis === index
                   ? ["border-red-300 bg-red-600 text-white", "border-emerald-300 bg-emerald-600 text-white", "border-blue-300 bg-blue-600 text-white"][index]
-                  : "border-white/30 bg-black/70 text-white")}>
+                  : "border-brepia-overlay-border/30 bg-brepia-overlay/70 text-brepia-overlay-text")}>
               {label}
             </button>
           ))}
@@ -875,12 +875,12 @@ export function ThreeScene({
           and under them in z-order: the hint must never cover
           viewer controls. */}
       {!gestureHintDismissed && (
-        <p className="pointer-events-none absolute bottom-12 left-2 z-[5] flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
+        <p className="pointer-events-none absolute bottom-12 left-2 z-[5] flex max-w-[16rem] items-start gap-1 rounded-md border border-brepia-overlay-border/15 bg-brepia-overlay/70 px-2 py-1.5 text-[11px] leading-snug text-brepia-overlay-text/85">
           <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
           <button
             type="button"
             aria-label="Dismiss viewer gesture hint"
-            className="pointer-events-auto flex h-6 w-6 shrink-0 items-center justify-center rounded text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+            className="pointer-events-auto flex h-6 w-6 shrink-0 items-center justify-center rounded text-brepia-overlay-text/70 hover:text-brepia-overlay-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
             onClick={dismissGestureHint}
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1012,7 +1012,7 @@ export function ThreeScene({
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-full text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",
                 isOrthographic
-                  ? "bg-adam-blue text-white"
+                  ? "bg-adam-blue text-brepia-on-accent"
                   : "opacity-70 hover:opacity-100",
               )}
             >
@@ -1027,7 +1027,7 @@ export function ThreeScene({
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-full text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",
                 !isOrthographic
-                  ? "bg-adam-blue text-white"
+                  ? "bg-adam-blue text-brepia-on-accent"
                   : "opacity-70 hover:opacity-100",
               )}
             >
@@ -1038,14 +1038,14 @@ export function ThreeScene({
       </div>
       </div>
        {visualEditAllowed && visualMoving && isMobile && (
-         <div className="relative z-30 flex w-full shrink-0 flex-col border-t border-white/15 bg-adam-background-1/95 px-2 py-1 text-xs text-adam-text-primary"
+         <div className="relative z-30 flex w-full shrink-0 flex-col border-t border-brepia-overlay-border/15 bg-adam-background-1/95 px-2 py-1 text-xs text-adam-text-primary"
             data-testid="visual-move-mobile-controls">
             {partModelElement && (
               <div className="flex h-10 min-w-0 items-center gap-1"
                 data-testid={visualMoveMode === 'part' ? 'part-move-controls' : 'part-move-mode-mobile'}>
                 <label className="sr-only" htmlFor="visual-move-mode-mobile">Move mode</label>
                 <select id="visual-move-mode-mobile" aria-label="Move mode"
-                  className="h-9 w-28 shrink-0 rounded-md border border-white/20 bg-adam-background-1 px-1"
+                  className="h-9 w-28 shrink-0 rounded-md border border-brepia-overlay-border/20 bg-adam-background-1 px-1"
                   value={visualMoveMode}
                   onChange={event => {
                     setVisualMoveMode(event.target.value as 'whole' | 'part');
@@ -1057,13 +1057,13 @@ export function ThreeScene({
                 {visualMoveMode === 'part' && (
                   <>
                     <button type="button" aria-label="Previous model part" title="Previous part"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/20"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-brepia-overlay-border/20"
                       onClick={() => cycleSelectedPart(-1)}>
                       <ChevronLeft className="h-4 w-4" />
                     </button>
                     <label className="sr-only" htmlFor="part-move-selector-mobile">Part</label>
                     <select id="part-move-selector-mobile" aria-label="Select model part"
-                      className="h-9 min-w-0 flex-1 rounded-md border border-white/20 bg-adam-background-1 px-1"
+                      className="h-9 min-w-0 flex-1 rounded-md border border-brepia-overlay-border/20 bg-adam-background-1 px-1"
                       value={selectedPart ?? ''}
                       onChange={event => setSelectedPart(Number(event.target.value))}>
                       <option value="" disabled>Choose part</option>
@@ -1072,31 +1072,31 @@ export function ThreeScene({
                       ))}
                     </select>
                     <button type="button" aria-label="Next model part" title="Next part"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/20"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-brepia-overlay-border/20"
                       onClick={() => cycleSelectedPart(1)}>
                       <ChevronRight className="h-4 w-4" />
                     </button>
                     <button type="button" aria-label="Reset All Parts" title="Reset all parts"
-                      className="h-9 w-9 shrink-0 rounded-md border border-white/20"
+                      className="h-9 w-9 shrink-0 rounded-md border border-brepia-overlay-border/20"
                       onClick={() => setPartOffsets({})}>All</button>
                   </>
                 )}
               </div>
             )}
             <div className="flex h-10 items-center gap-2">
-              <span className="shrink-0 rounded border border-white/20 px-2 py-1 font-semibold">{["X", "Y", "Z"][visualMoveAxis]}</span>
+              <span className="shrink-0 rounded border border-brepia-overlay-border/20 px-2 py-1 font-semibold">{["X", "Y", "Z"][visualMoveAxis]}</span>
              <span className="min-w-0 flex-1 break-words font-mono leading-snug" data-testid="visual-move-offsets">
                Scene X {(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[0].toFixed(1)} / Y {(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[1].toFixed(1)} / Z {(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[2].toFixed(1)}
              </span>
              <button type="button"
                aria-label={visualMoveMode === 'part' ? 'Reset Selected Part' : 'Reset position'}
                title={visualMoveMode === 'part' ? 'Reset selected part' : 'Reset position'}
-               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/20"
+               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-brepia-overlay-border/20"
                onClick={() => { if (visualMoveMode === 'part') resetSelectedPart(); else setVisualMoveDelta([0,0,0]); }}><Undo2 className="h-4 w-4" /></button>
              <button type="button"
                aria-label={mobilePrecisionExpanded ? "Hide precision slider" : "Show precision slider"}
                aria-expanded={mobilePrecisionExpanded}
-               className="h-9 shrink-0 rounded-md border border-white/20 px-2"
+               className="h-9 shrink-0 rounded-md border border-brepia-overlay-border/20 px-2"
                onClick={() => setMobilePrecisionExpanded(current => !current)}>
                {mobilePrecisionExpanded ? "Hide" : "Adjust"}
              </button>
@@ -1114,7 +1114,7 @@ export function ThreeScene({
                     if (visualMoveMode === 'part') setSelectedPartOffset(next);
                     else setVisualMoveDelta(next);
                  }}
-                 className="h-9 min-w-0 flex-1 touch-pan-x accent-cyan-400"
+                 className="h-9 min-w-0 flex-1 touch-pan-x accent-[rgb(var(--brepia-slider-strong))]"
                />
                <span className="shrink-0 font-mono tabular-nums">{(visualMoveMode === 'part' ? selectedPartOffset : visualMoveDelta)[visualMoveAxis].toFixed(1)}</span>
              </div>
@@ -1123,7 +1123,7 @@ export function ThreeScene({
        )}
        {measuring && (
        <div className={isMobile
-           ? cn("relative z-10 flex w-full shrink-0 flex-col gap-1 border-t border-white/10 bg-adam-background-1/95 px-2 py-1.5",
+           ? cn("relative z-10 flex w-full shrink-0 flex-col gap-1 border-t border-brepia-overlay-border/10 bg-adam-background-1/95 px-2 py-1.5",
                mobileMeasurePanelExpanded ? "h-36" : "h-14")
            : "absolute bottom-14 left-2 z-10 flex max-w-[min(92vw,340px)] flex-col gap-1.5"}>
          {isMobile && !mobileMeasurePanelExpanded ? (
@@ -1132,11 +1132,11 @@ export function ThreeScene({
              aria-label="Show measurement controls"
              aria-expanded={false}
              onClick={() => setMobileMeasurePanelExpanded(true)}
-             className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-amber-300/30 bg-black/65 px-3 py-1.5 text-left text-sm text-white"
+             className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-amber-300/30 bg-brepia-overlay/65 px-3 py-1.5 text-left text-sm text-brepia-overlay-text"
            >
-             <Ruler className="h-4 w-4 shrink-0 text-amber-300" />
+             <Ruler className="h-4 w-4 shrink-0 text-brepia-warning" />
              <span className="shrink-0 font-semibold">{measurementMode === "distance" ? "Distance" : "Angle"}</span>
-             <span className="min-w-0 flex-1 break-words leading-snug text-amber-200">
+             <span className="min-w-0 flex-1 break-words leading-snug text-brepia-warning-soft">
                {measurementMode === "distance" ? distanceLabel ?? "Place a dimension" : angleLabel ? angleLabel + " to horizontal" : "Place an angle"}
              </span>
              <ChevronUp className="h-4 w-4 shrink-0" />
@@ -1159,7 +1159,7 @@ export function ThreeScene({
                   setMeasurementPoints([]);
                   setSnapNotice(null);
                 }}
-                className="h-11 min-w-0 rounded-full border border-white/20 bg-adam-background-1/95 px-2.5 text-xs text-adam-text-primary"
+                className="h-11 min-w-0 rounded-full border border-brepia-overlay-border/20 bg-adam-background-1/95 px-2.5 text-xs text-adam-text-primary"
               >
                 <option value="distance">Distance</option>
                 <option value="angle">Angle</option>
@@ -1175,7 +1175,7 @@ export function ThreeScene({
                       setDistanceUnit(next);
                     }
                   }}
-                  className="h-11 min-w-0 rounded-full border border-white/20 bg-adam-background-1/95 px-2.5 text-xs text-adam-text-primary"
+                  className="h-11 min-w-0 rounded-full border border-brepia-overlay-border/20 bg-adam-background-1/95 px-2.5 text-xs text-adam-text-primary"
                 >
                   <option value="mm">mm</option>
                   <option value="cm">cm</option>
@@ -1183,7 +1183,7 @@ export function ThreeScene({
                 </select>
               )}
               {measurementMode === "distance" && (
-                <span className="shrink-0 text-[10px] text-white/70" title="Assumes one OpenSCAD unit is one millimetre">
+                <span className="shrink-0 text-[10px] text-brepia-overlay-text/70" title="Assumes one OpenSCAD unit is one millimetre">
                   1u = 1mm
                 </span>
               )}
@@ -1210,7 +1210,7 @@ export function ThreeScene({
                type="button"
                size="sm"
                variant={snapping ? "secondary" : "ghost"}
-              className="h-11 rounded-full border border-white/20 bg-adam-background-1/90 px-3"
+              className="h-11 rounded-full border border-brepia-overlay-border/20 bg-adam-background-1/90 px-3"
               aria-label="Snap to corners and edges"
               aria-pressed={snapping}
               onClick={() => setSnapping((enabled) => !enabled)}
@@ -1223,7 +1223,7 @@ export function ThreeScene({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-11 gap-1 rounded-full border border-white/20 bg-adam-background-1/90 px-3"
+                className="h-11 gap-1 rounded-full border border-brepia-overlay-border/20 bg-adam-background-1/90 px-3"
                 aria-label="Undo last measurement point"
                 onClick={() => {
                   setMeasurementPoints((points) => points.slice(0, -1));
@@ -1239,7 +1239,7 @@ export function ThreeScene({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-11 gap-1 rounded-full border border-white/20 bg-adam-background-1/90 px-3"
+                className="h-11 gap-1 rounded-full border border-brepia-overlay-border/20 bg-adam-background-1/90 px-3"
                 aria-label="Clear measurement"
                 onClick={() => {
                   setAutoPlaceMobileLine(false);
@@ -1256,7 +1256,7 @@ export function ThreeScene({
         )}
         {measuring && (
           <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-1.5">
-            <p role="status" className="min-w-0 flex-1 break-words rounded-md bg-black/80 px-2 py-1 text-xs leading-snug text-white">
+            <p role="status" className="min-w-0 flex-1 break-words rounded-md bg-brepia-overlay/80 px-2 py-1 text-xs leading-snug text-brepia-overlay-text">
               {measurementMode === "distance"
                 ? measurementPoints.length === 0
                   ? "Tap the first point on the model"
@@ -1276,7 +1276,7 @@ export function ThreeScene({
                       : "Angle undefined - tap to start again"}
             </p>
              {snapNotice && (
-               <span className="shrink-0 rounded-md bg-black/75 px-2 py-1 text-[10px] text-amber-200">
+               <span className="shrink-0 rounded-md bg-brepia-overlay/75 px-2 py-1 text-[10px] text-brepia-warning-soft">
                  {snapNotice}
                </span>
              )}

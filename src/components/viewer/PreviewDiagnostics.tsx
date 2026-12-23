@@ -21,11 +21,11 @@ export function PreviewDiagnostics({
   return (
     <details
       data-testid="experimental-preview-diagnostics"
-      className="z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary"
+      className="z-10 shrink-0 border-t border-brepia-overlay-border/15 bg-adam-neutral-800 text-adam-text-primary"
     >
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue">
         Preview diagnostics
-        <span className="rounded border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-normal text-amber-200">
+        <span className="rounded border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-normal text-brepia-warning-soft">
           Experimental
         </span>
       </summary>
@@ -109,7 +109,7 @@ export function PreviewDiagnostics({
           )}
         </dl>
         {topology === "skipped-for-complexity" && (
-          <p role="status" className="mt-2 text-amber-200">
+          <p role="status" className="mt-2 text-brepia-warning-soft">
             Detailed shell analysis was skipped for this larger model.
           </p>
         )}

@@ -336,8 +336,8 @@ const Slider = React.forwardRef<
           className={cn(
             'relative h-6 w-full grow cursor-pointer overflow-hidden transition-all',
             variant === 'capsule'
-              ? 'rounded-full bg-sky-500/35 ring-1 ring-inset ring-sky-300/40'
-              : 'rounded-[8px] bg-sky-500/35 ring-1 ring-inset ring-sky-300/40',
+              ? 'rounded-full bg-brepia-slider/35 ring-1 ring-inset ring-brepia-slider-soft/40'
+              : 'rounded-[8px] bg-brepia-slider/35 ring-1 ring-inset ring-brepia-slider-soft/40',
             (isDragging || isPointerDown) && 'h-7',
           )}
           onPointerDown={handlePointerDown}
@@ -347,7 +347,7 @@ const Slider = React.forwardRef<
         >
           <SliderPrimitive.Range
             className={cn(
-              'absolute h-full overflow-hidden bg-sky-400/60',
+              'absolute h-full overflow-hidden bg-brepia-slider-strong/60',
               variant === 'capsule' ? 'rounded-full' : 'rounded-l-[8px]',
               isAnimating
                 ? 'transition-all duration-300 ease-out'
@@ -356,9 +356,9 @@ const Slider = React.forwardRef<
                   : 'transition-colors',
               !isDragging &&
                 !isPointerDown &&
-                '[@media(hover:hover)]:group-hover:bg-sky-300/70',
-              (isDragging || isPointerDown) && '!bg-sky-300/80',
-              isAnimating && '!bg-sky-300/80',
+                '[@media(hover:hover)]:group-hover:bg-brepia-slider-soft/70',
+              (isDragging || isPointerDown) && '!bg-brepia-slider-soft/80',
+              isAnimating && '!bg-brepia-slider-soft/80',
             )}
           />
           {/* Default value marker */}
@@ -366,7 +366,7 @@ const Slider = React.forwardRef<
             currentValue !== defaultVal &&
             (defaultMarkerStyle === 'dot' ? (
               <div
-                className="absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-white opacity-60 shadow-[0_0_8px_rgba(0,0,0,0.5)] transition-all hover:h-2.5 hover:w-2.5 hover:opacity-100"
+                className="absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-brepia-overlay-text opacity-60 shadow-[0_0_8px_rgba(0,0,0,0.5)] transition-all hover:h-2.5 hover:w-2.5 hover:opacity-100"
                 style={{ left: `${defaultPosition}%` }}
                 onClick={handleDefaultMarkerClick}
                 title={`Reset to default (${defaultVal})`}
@@ -376,7 +376,7 @@ const Slider = React.forwardRef<
               </div>
             ) : (
               <div
-                className="absolute bottom-[2px] top-[2px] w-[2px] -translate-x-1/2 cursor-pointer rounded-full bg-white opacity-40 shadow-[0_0_8px_rgba(0,0,0,0.5)] transition-all hover:w-[4px] hover:opacity-100"
+                className="absolute bottom-[2px] top-[2px] w-[2px] -translate-x-1/2 cursor-pointer rounded-full bg-brepia-overlay-text opacity-40 shadow-[0_0_8px_rgba(0,0,0,0.5)] transition-all hover:w-[4px] hover:opacity-100"
                 style={{ left: `${defaultPosition}%` }}
                 onClick={handleDefaultMarkerClick}
                 title={`Reset to default (${defaultVal})`}
@@ -394,7 +394,7 @@ const Slider = React.forwardRef<
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-valuetext={ariaValueText}
-          className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:h-5 focus-visible:w-5 focus-visible:rounded-full focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+          className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:h-5 focus-visible:w-5 focus-visible:rounded-full focus-visible:bg-brepia-overlay-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brepia-slider-soft"
         />
       </SliderPrimitive.Root>
     );

@@ -19,7 +19,7 @@ export function SourceMovePanel({
   selected: SelectedSourceMove | null;
   partCount: number;
   isCompiling: boolean;
-  previewProjectColored: (project: OpenScadProject) => Promise<{ stl: Blob; off: Blob | undefined }>;
+  previewProjectColored: (project: OpenScadProject) => Promise<{ stl: Blob | undefined; off: Blob | undefined }>;
   onApplySourceMove: (path: string, content: string) => Promise<void>;
 }) {
   const [busy, setBusy] = useState<"identify" | "apply" | null>(null);
@@ -188,11 +188,11 @@ export function SourceMovePanel({
 
   return (
     <div data-testid="source-move-panel"
-      className="z-10 shrink-0 border-t border-cyan-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-adam-text-primary">
+      className="z-10 shrink-0 border-t border-adam-blue/25 bg-adam-neutral-800 px-3 py-2 text-xs text-adam-text-primary">
       <div className="flex flex-wrap items-center gap-2">
-        <strong className="mr-auto text-cyan-200">Source Move · Experimental</strong>
+        <strong className="mr-auto text-adam-text-primary">Source Move · Experimental</strong>
         <button type="button" aria-label="Identify source of selected part"
-          className="min-h-9 rounded-md border border-cyan-400/40 px-3 disabled:opacity-40"
+          className="min-h-9 rounded-md border border-adam-blue/40 px-3 disabled:opacity-40"
           disabled={!selected || !offOutput || busy !== null || isCompiling}
           onClick={() => void identify()}>
           {busy === "identify" ? "Identifying…" : "Find source"}
@@ -212,15 +212,15 @@ export function SourceMovePanel({
       </p>
       {matched && (
         <details className="mt-1">
-          <summary className="cursor-pointer text-cyan-200">
+          <summary className="cursor-pointer text-adam-text-primary">
             Source: {matched.call.name}() · line {matched.call.line}
           </summary>
-          <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap rounded bg-black/40 p-1.5 text-[11px]">
+          <pre className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap rounded bg-brepia-overlay/40 p-1.5 text-[11px]">
             {preview?.snippet ?? "Move this part in 3D to see the proposed code."}
           </pre>
         </details>
       )}
-      {message && <p role="status" className="mt-1 text-cyan-100">{message}</p>}
+      {message && <p role="status" className="mt-1 text-adam-text-primary">{message}</p>}
       {progress && <p className="mt-0.5 font-mono text-adam-neutral-300">{progress}</p>}
     </div>
   );

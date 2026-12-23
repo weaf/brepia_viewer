@@ -180,46 +180,47 @@ export async function getStoredModel(
   )) as LocalModelRecord | undefined;
 }
 
+export interface CachedModelThumbnail {
+  blob: Blob;
+  revision: string;
+}
+
+/**
+ * The stored thumbnail whatever revision it was rendered from. The
+ * gallery shows a stale entry immediately while the current revision
+ * renders, instead of dropping back to a placeholder for a model it
+ * already has a picture of (renderer upgrades, repository updates).
+ */
+export async function getCachedModelThumbnailEntry(
+  modelId: string,
+): Promise<CachedModelThumbnail | undefined> {
+  const cached = (await withStore(CACHE_STORE, "readonly", (store) =>
+    store.get(`model-thumbnail:${modelId}`),
+  )) as { revision?: unknown; blob?: unknown } | undefined;
+  return typeof cached?.revision === "string" && cached.blob instanceof Blob
+    ? { blob: cached.blob, revision: cached.revision }
+    : undefined;
+}
+
 export async function getCachedModelThumbnail(
   modelId: string,
   revision: string,
 ): Promise<Blob | undefined> {
-  const cached = (await withStore(CACHE_STORE, "readonly", (store) =>
-    store.get(`model-thumbnail:${modelId}`),
-  )) as { revision?: unknown; blob?: unknown } | undefined;
-  return cached?.revision === revision && cached.blob instanceof Blob
-    ? cached.blob
-    : undefined;
+  const cached = await getCachedModelThumbnailEntry(modelId);
+  return cached?.revision === revision ? cached.blob : undefined;
 }
 
 const THUMBNAIL_KEY_PREFIX = "model-thumbnail:";
-/** Bounds for the local thumbnail cache: one image per model, oldest
- * evicted first, so a large gallery cannot grow storage without limit. */
-export const MAX_CACHED_THUMBNAILS = 120;
-export const MAX_CACHED_THUMBNAIL_BYTES = 24 * 1024 * 1024;
 
-export async function saveCachedModelThumbnail(
-  modelId: string,
-  revision: string,
-  blob: Blob,
-): Promise<void> {
-  await withStore(CACHE_STORE, "readwrite", (store) =>
-    store.put({
-      key: `${THUMBNAIL_KEY_PREFIX}${modelId}`,
-      revision,
-      blob,
-      updatedAt: Date.now(),
-    }),
-  );
-  // Best-effort eviction; a pruning failure must not fail the save.
-  try {
-    await pruneCachedModelThumbnails(`${THUMBNAIL_KEY_PREFIX}${modelId}`);
-  } catch (error) {
-    console.warn("Could not prune the thumbnail cache.", error);
-  }
-}
-
-async function pruneCachedModelThumbnails(keepKey: string): Promise<void> {
+/**
+ * Every cached thumbnail in one IndexedDB read, keyed by model id.
+ * The gallery preloads these when the catalog arrives so cards below
+ * the fold already show their image when scrolled to, instead of
+ * each card paying its own database open + read on intersection.
+ */
+export async function getAllCachedModelThumbnails(): Promise<
+  Map<string, CachedModelThumbnail>
+> {
   const entries = (await withStore(CACHE_STORE, "readonly", (store) =>
     store.getAll(
       IDBKeyRange.bound(
@@ -227,28 +228,138 @@ async function pruneCachedModelThumbnails(keepKey: string): Promise<void> {
         THUMBNAIL_KEY_PREFIX + "\uffff",
       ),
     ),
-  )) as Array<{ key?: unknown; blob?: unknown; updatedAt?: unknown }>;
-  const thumbnails = entries
-    .filter(
-      (entry): entry is { key: string; blob: Blob; updatedAt: number } =>
-        typeof entry.key === "string" &&
-        entry.blob instanceof Blob &&
-        typeof entry.updatedAt === "number",
-    )
-    .sort((left, right) => left.updatedAt - right.updatedAt);
-  let totalBytes = thumbnails.reduce((sum, entry) => sum + entry.blob.size, 0);
-  let count = thumbnails.length;
-  for (const entry of thumbnails) {
-    if (count <= MAX_CACHED_THUMBNAILS && totalBytes <= MAX_CACHED_THUMBNAIL_BYTES) {
+  )) as Array<{ key?: unknown; revision?: unknown; blob?: unknown }>;
+  const thumbnails = new Map<string, CachedModelThumbnail>();
+  for (const entry of entries) {
+    if (
+      typeof entry.key === "string" &&
+      typeof entry.revision === "string" &&
+      entry.blob instanceof Blob
+    ) {
+      thumbnails.set(entry.key.slice(THUMBNAIL_KEY_PREFIX.length), {
+        blob: entry.blob,
+        revision: entry.revision,
+      });
+    }
+  }
+  return thumbnails;
+}
+/** Bounds for the local thumbnail cache: one image per model, oldest
+ * evicted first, so a large gallery cannot grow storage without limit. */
+export const MAX_CACHED_THUMBNAILS = 120;
+export const MAX_CACHED_THUMBNAIL_BYTES = 24 * 1024 * 1024;
+
+const THUMBNAIL_INDEX_KEY = "thumbnail-cache-index";
+
+interface ThumbnailIndexEntry {
+  key: string;
+  size: number;
+  updatedAt: number;
+}
+
+/**
+ * Saves are serialized through this chain: the metadata index below is
+ * read-modify-write, and gallery renders finish one after another but
+ * their saves must not interleave and lose index entries.
+ */
+let thumbnailSaveChain: Promise<void> = Promise.resolve();
+
+export function saveCachedModelThumbnail(
+  modelId: string,
+  revision: string,
+  blob: Blob,
+): Promise<void> {
+  const save = thumbnailSaveChain.then(async () => {
+    const key = `${THUMBNAIL_KEY_PREFIX}${modelId}`;
+    const updatedAt = Date.now();
+    await withStore(CACHE_STORE, "readwrite", (store) =>
+      store.put({ key, revision, blob, updatedAt }),
+    );
+    // Best-effort eviction; a pruning failure must not fail the save.
+    try {
+      await pruneCachedModelThumbnails(key, blob.size, updatedAt);
+    } catch (error) {
+      console.warn("Could not prune the thumbnail cache.", error);
+    }
+  });
+  thumbnailSaveChain = save.then(
+    () => undefined,
+    () => undefined,
+  );
+  return save;
+}
+
+/**
+ * Evict oldest-first beyond the count/byte caps using a small metadata
+ * index (key, size, age) instead of reading every cached image back:
+ * the previous getAll() deserialized the whole cache (megabytes of
+ * PNGs) after every single save, so each finished thumbnail got
+ * slower the fuller the cache was. The index is built from the stored
+ * entries once, the first time a pre-index cache is pruned.
+ */
+async function pruneCachedModelThumbnails(
+  keepKey: string,
+  keepSize: number,
+  keepUpdatedAt: number,
+): Promise<void> {
+  const storedIndex = (await withStore(CACHE_STORE, "readonly", (store) =>
+    store.get(THUMBNAIL_INDEX_KEY),
+  )) as { entries?: unknown } | undefined;
+  let entries: ThumbnailIndexEntry[];
+  if (Array.isArray(storedIndex?.entries)) {
+    entries = storedIndex.entries.filter(
+      (entry): entry is ThumbnailIndexEntry =>
+        typeof entry === "object" &&
+        entry !== null &&
+        typeof (entry as ThumbnailIndexEntry).key === "string" &&
+        typeof (entry as ThumbnailIndexEntry).size === "number" &&
+        typeof (entry as ThumbnailIndexEntry).updatedAt === "number",
+    );
+  } else {
+    const stored = (await withStore(CACHE_STORE, "readonly", (store) =>
+      store.getAll(
+        IDBKeyRange.bound(
+          THUMBNAIL_KEY_PREFIX,
+          THUMBNAIL_KEY_PREFIX + "\uffff",
+        ),
+      ),
+    )) as Array<{ key?: unknown; blob?: unknown; updatedAt?: unknown }>;
+    entries = stored.flatMap((entry) =>
+      typeof entry.key === "string" &&
+      entry.blob instanceof Blob &&
+      typeof entry.updatedAt === "number"
+        ? [{ key: entry.key, size: entry.blob.size, updatedAt: entry.updatedAt }]
+        : [],
+    );
+  }
+  entries = entries.filter((entry) => entry.key !== keepKey);
+  entries.push({ key: keepKey, size: keepSize, updatedAt: keepUpdatedAt });
+  entries.sort((left, right) => left.updatedAt - right.updatedAt);
+  let totalBytes = entries.reduce((sum, entry) => sum + entry.size, 0);
+  const evicted: ThumbnailIndexEntry[] = [];
+  for (const entry of entries) {
+    if (
+      entries.length - evicted.length <= MAX_CACHED_THUMBNAILS &&
+      totalBytes <= MAX_CACHED_THUMBNAIL_BYTES
+    ) {
       break;
     }
     if (entry.key === keepKey) continue;
+    evicted.push(entry);
+    totalBytes -= entry.size;
+  }
+  for (const entry of evicted) {
     await withStore(CACHE_STORE, "readwrite", (store) =>
       store.delete(entry.key),
     );
-    totalBytes -= entry.blob.size;
-    count -= 1;
   }
+  const evictedKeys = new Set(evicted.map((entry) => entry.key));
+  await withStore(CACHE_STORE, "readwrite", (store) =>
+    store.put({
+      key: THUMBNAIL_INDEX_KEY,
+      entries: entries.filter((entry) => !evictedKeys.has(entry.key)),
+    }),
+  );
 }
 
 /**
@@ -792,7 +903,10 @@ function repoProjectPath(sourcePath: string, target: string): string {
   return resolveOpenScadProjectReference(sourcePath, target);
 }
 
-export async function loadBuiltInProject(entry: BuiltInModel): Promise<{
+export async function loadBuiltInProject(
+  entry: BuiltInModel,
+  options: { includePreset?: boolean } = {},
+): Promise<{
   project: OpenScadProject;
   assetBlobs: Record<string, Blob>;
   savedVariants?: SavedVariants;
@@ -800,31 +914,42 @@ export async function loadBuiltInProject(entry: BuiltInModel): Promise<{
   presetWarning?: string;
 }> {
   const files = new Map<string, string>();
-  const pending = [entry.path];
+  let pending = [entry.path];
   let totalSourceBytes = 0;
 
+  // Fetch each dependency level in parallel: dependencies are only
+  // known once their parent file has been read, but siblings at the
+  // same level never need to wait for each other. Sequential fetching
+  // made multi-file models (and their thumbnails) pay one network
+  // round trip per file.
   while (pending.length > 0) {
-    if (files.size >= OPENSCAD_PROJECT_MAX_FILES) {
+    const batch = [...new Set(pending)].filter((path) => !files.has(path));
+    pending = [];
+    if (batch.length === 0) break;
+    if (files.size + batch.length > OPENSCAD_PROJECT_MAX_FILES) {
       throw new Error(
         `This model uses more than ${OPENSCAD_PROJECT_MAX_FILES} OpenSCAD source files.`,
       );
     }
-    const path = pending.shift()!;
-    if (files.has(path)) continue;
-    const bytes = await fetchRepoBytes(
-      entry.repositoryId,
-      path,
-      OPENSCAD_MAX_SOURCE_BYTES,
+    const fetched = await Promise.all(
+      batch.map(async (path) => ({
+        path,
+        bytes: await fetchRepoBytes(
+          entry.repositoryId,
+          path,
+          OPENSCAD_MAX_SOURCE_BYTES,
+        ),
+      })),
     );
-    totalSourceBytes += bytes.byteLength;
-    if (totalSourceBytes > OPENSCAD_PROJECT_MAX_TOTAL_BYTES) {
-      throw new Error(
-        "This model exceeds the total OpenSCAD project size limit.",
-      );
+    for (const { path, bytes } of fetched) {
+      totalSourceBytes += bytes.byteLength;
+      if (totalSourceBytes > OPENSCAD_PROJECT_MAX_TOTAL_BYTES) {
+        throw new Error(
+          "This model exceeds the total OpenSCAD project size limit.",
+        );
+      }
+      files.set(path, decodeSource(path, bytes));
     }
-    const content = decodeSource(path, bytes);
-    files.set(path, content);
-
     const project = normalizeOpenScadProject({
       schemaVersion: 1,
       entrypointPath: entry.path,
@@ -833,13 +958,20 @@ export async function loadBuiltInProject(entry: BuiltInModel): Promise<{
         content: fileContent,
       })),
     });
+    const batchPaths = new Set(batch);
     const references = collectOpenScadProjectSourceReferences(project).filter(
-      (reference) => reference.sourcePath === path && !reference.bundledLibrary,
+      (reference) =>
+        batchPaths.has(reference.sourcePath) && !reference.bundledLibrary,
     );
     for (const reference of references) {
-      const dependencyPath = repoProjectPath(path, reference.target);
+      const dependencyPath = repoProjectPath(
+        reference.sourcePath,
+        reference.target,
+      );
       if (/\.(?:bakscad|txt)$/i.test(dependencyPath)) {
-        throw new Error(`Unsupported OpenSCAD dependency in ${path}.`);
+        throw new Error(
+          `Unsupported OpenSCAD dependency in ${reference.sourcePath}.`,
+        );
       }
       if (!files.has(dependencyPath) && !pending.includes(dependencyPath)) {
         pending.push(dependencyPath);
@@ -880,15 +1012,20 @@ export async function loadBuiltInProject(entry: BuiltInModel): Promise<{
     );
   }
 
+  const fetchedAssets = await Promise.all(
+    [...uniqueAssets].map(async (path) => ({
+      path,
+      bytes: await fetchRepoBytes(
+        entry.repositoryId,
+        path,
+        OPENSCAD_PROJECT_MAX_ASSET_BYTES,
+      ),
+    })),
+  );
   const assetBlobs: Record<string, Blob> = {};
   const descriptors: OpenScadProjectAsset[] = [];
   let totalAssetBytes = 0;
-  for (const path of uniqueAssets) {
-    const bytes = await fetchRepoBytes(
-      entry.repositoryId,
-      path,
-      OPENSCAD_PROJECT_MAX_ASSET_BYTES,
-    );
+  for (const { path, bytes } of fetchedAssets) {
     if (bytes.byteLength === 0) {
       throw new Error(`The built-in asset ${path} is empty.`);
     }
@@ -916,7 +1053,7 @@ export async function loadBuiltInProject(entry: BuiltInModel): Promise<{
   let savedVariants: SavedVariants | undefined;
   let presetFile: string | undefined;
   let presetWarning: string | undefined;
-  if (entry.presetPath) {
+  if (entry.presetPath && options.includePreset !== false) {
     try {
       if (!entry.presetSize || entry.presetSize > 2 * 1024 * 1024) {
         throw new Error("JSON exceeds the 2 MiB Customizer preset limit.");

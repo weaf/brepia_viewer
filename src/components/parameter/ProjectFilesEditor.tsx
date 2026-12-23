@@ -40,7 +40,7 @@ function ViewportDebug() {
   }, []);
   return (
     <div data-testid="viewer-viewport-debug" aria-label="Viewport diagnostics"
-      className="pointer-events-none absolute left-2 right-2 top-11 z-50 rounded border border-cyan-400/60 bg-slate-950/95 px-2 py-1 font-mono text-[10px] leading-4 text-cyan-100 shadow-lg">
+      className="pointer-events-none absolute left-2 right-2 top-11 z-50 rounded border border-adam-blue/60 bg-brepia-overlay/95 px-2 py-1 font-mono text-[10px] leading-4 text-brepia-overlay-text shadow-lg">
       {metrics.map((line, index) => <div key={index}>{line}</div>)}
     </div>
   );

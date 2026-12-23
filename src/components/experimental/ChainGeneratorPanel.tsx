@@ -82,7 +82,7 @@ export function ChainGeneratorPanel({config, onConfigChange: setConfig, onClose,
             <div className="grid max-h-44 grid-cols-6 gap-1 overflow-y-auto rounded-lg border border-adam-neutral-700 p-2 sm:grid-cols-10" role="group" aria-label="Choose segment">
               {Array.from({length: config.count}, (_, i) => <button key={i} type="button" onClick={() => setIndex(i)}
                 aria-pressed={index===i}
-                className={`h-10 rounded border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue ${index===i ? "border-adam-blue bg-adam-blue/25 text-white" : config.overrides[i] ? "border-amber-500/50 bg-amber-500/10" : "border-adam-neutral-700 hover:bg-adam-neutral-800"}`}>
+                className={`h-10 rounded border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue ${index===i ? "border-adam-blue bg-adam-blue/25 text-adam-text-primary" : config.overrides[i] ? "border-amber-500/50 bg-amber-500/10" : "border-adam-neutral-700 hover:bg-adam-neutral-800"}`}>
                 {i+1}
               </button>)}
             </div>
@@ -126,7 +126,7 @@ export function ChainGeneratorPanel({config, onConfigChange: setConfig, onClose,
           </div>
           <div className="rounded-lg border border-adam-neutral-700 p-3">
             <h3 className="text-sm font-semibold">Geometry checks</h3>
-            {warnings.length ? <div role="alert" className="mt-2 max-h-48 overflow-auto text-xs text-amber-300">
+            {warnings.length ? <div role="alert" className="mt-2 max-h-48 overflow-auto text-xs text-brepia-warning">
               {warnings.slice(0,30).map((warning,i)=><p className="mb-1" key={i}>{warning}</p>)}
               {warnings.length>30 && <p>…and {warnings.length-30} more conflicts.</p>}
             </div> : <p className="mt-2 text-xs text-adam-neutral-300">No port or decoration conflicts detected. Physical snap-fit tolerances are not verified.</p>}
@@ -143,7 +143,7 @@ export function ChainGeneratorPanel({config, onConfigChange: setConfig, onClose,
               <Button type="button" variant="outline" className="h-11" disabled={warnings.length>0} onClick={()=>download("scad")}>Export SCAD</Button>
             </div>
           </div>
-          {error && <div role="alert" className="rounded-lg border border-red-500/40 p-3 text-sm text-red-300">{error}</div>}
+          {error && <div role="alert" className="rounded-lg border border-red-500/40 p-3 text-sm text-brepia-danger">{error}</div>}
         </div>
       </div>
     </div>

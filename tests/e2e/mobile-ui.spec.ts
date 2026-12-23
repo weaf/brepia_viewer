@@ -505,9 +505,23 @@ test("experimental theme applies at once, persists, and Default restores", async
     page.evaluate(() => {
       const root = document.documentElement;
       const style = getComputedStyle(root);
+      const main = document.querySelector("main");
+      const header = main?.querySelector("header");
+      const heading = document.querySelector("h1");
+      const upload = [...document.querySelectorAll("button")].find(
+        (button) => button.textContent?.trim() === "Upload model",
+      );
       return {
         theme: root.dataset.experimentalTheme,
         canvas: getComputedStyle(document.body).backgroundColor,
+        mainBackground: main ? getComputedStyle(main).backgroundColor : null,
+        headerBackground: header
+          ? getComputedStyle(header).backgroundColor
+          : null,
+        headingColor: heading ? getComputedStyle(heading).color : null,
+        uploadBackground: upload
+          ? getComputedStyle(upload).backgroundColor
+          : null,
         accent: style.getPropertyValue("--brepia-accent").trim(),
         stored: localStorage.getItem("brepia-experimental-theme"),
         viewerLightness: localStorage.getItem(
@@ -539,6 +553,13 @@ test("experimental theme applies at once, persists, and Default restores", async
     .toBe("ocean");
   const ocean = await appearance();
   expect(ocean.canvas).toBe("rgb(11, 22, 34)");
+  // The theme owns the whole surface, not just panels: page and
+  // header backgrounds follow the canvas, heading text stays readable
+  // on it, and the primary Upload action takes the theme accent.
+  expect(ocean.mainBackground).toBe("rgb(11, 22, 34)");
+  expect(ocean.headerBackground).toBe("rgb(11, 22, 34)");
+  expect(ocean.headingColor).toBe("rgb(227, 238, 247)");
+  expect(ocean.uploadBackground).toBe("rgb(76, 195, 255)");
   expect(ocean.accent).toBe("76 195 255");
   expect(ocean.stored).toBe("ocean");
   expect(ocean.viewerLightness).toBe("16");
@@ -552,6 +573,17 @@ test("experimental theme applies at once, persists, and Default restores", async
   const reloaded = await appearance();
   expect(reloaded.theme).toBe("ocean");
   expect(reloaded.canvas).toBe("rgb(11, 22, 34)");
+
+  // Light is the contrast-critical theme: page/header go light with
+  // dark heading text (no dark-on-black, no white-on-white).
+  await page.getByRole("button", { name: "Experimental menu" }).click();
+  await page.getByRole("menuitemradio", { name: "Theme: Light" }).click();
+  await expect.poll(async () => (await appearance()).theme).toBe("light");
+  const light = await appearance();
+  expect(light.mainBackground).toBe("rgb(246, 246, 246)");
+  expect(light.headerBackground).toBe("rgb(246, 246, 246)");
+  expect(light.headingColor).toBe("rgb(25, 26, 26)");
+  expect(light.uploadBackground).toBe("rgb(0, 114, 188)");
 
   // Back to Default restores the established look and clears the dot.
   await page.getByRole("button", { name: "Experimental menu" }).click();

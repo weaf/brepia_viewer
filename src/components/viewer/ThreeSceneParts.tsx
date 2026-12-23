@@ -42,7 +42,7 @@ export function GradientPickOverlay({points, modelRef, offset}: {points: ModelPo
   return <group ref={overlay} matrixAutoUpdate={false}>
     {local.map((p, i) => <group key={i} position={p}>
       <mesh raycast={() => {}} renderOrder={20}><sphereGeometry args={[0.7, 16, 16]} /><meshBasicMaterial color="#00a6ff" depthTest={false} /></mesh>
-      <Html center style={{pointerEvents:'none'}}><span data-testid="gradient-picked-point" className="rounded bg-adam-blue px-1 text-xs font-bold text-white">{i+1}</span></Html>
+      <Html center style={{pointerEvents:'none'}}><span data-testid="gradient-picked-point" className="rounded bg-adam-blue px-1 text-xs font-bold text-brepia-on-accent">{i+1}</span></Html>
     </group>)}
     {local.length===2&&<Line points={local} color="#00a6ff" lineWidth={3} depthTest={false} raycast={() => {}} />}
   </group>;

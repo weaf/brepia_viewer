@@ -76,7 +76,7 @@ export function OnboardingCard() {
         Open any model and look for the Gradient tab to try it.
       </p>
       <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
-        <Button asChild className="bg-adam-neutral-50 text-adam-neutral-800 hover:bg-adam-neutral-200">
+        <Button asChild className="bg-brepia-primary-button text-brepia-primary-button-text hover:bg-brepia-primary-button-hover">
           <a href="#built-in-models">Browse built-in models</a>
         </Button>
         <Button

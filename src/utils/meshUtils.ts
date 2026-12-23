@@ -19,11 +19,20 @@ const INSPECTION_VIEWS = [
 function createPreviewRenderer(size: number) {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
+    alpha: true,
     preserveDrawingBuffer: true,
   });
   renderer.setSize(size, size);
   renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setPixelRatio(window.devicePixelRatio);
+  // Exactly `size` device pixels: the previous devicePixelRatio
+  // multiplier rendered gallery thumbnails at 2-3x their nominal size
+  // on retina/phone screens, which made every image slower to encode,
+  // store and decode for no visible gain at card size.
+  renderer.setPixelRatio(1);
+  // Transparent backdrop: the card surface behind the image owns the
+  // background, so thumbnails follow the active theme instead of
+  // baking in a fixed gray rectangle.
+  renderer.setClearColor(0x000000, 0);
   return renderer;
 }
 
@@ -61,7 +70,6 @@ function createPreviewCamera(halfExtent: number, diagonal: number) {
 function createPreviewScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
   const renderScene = new THREE.Scene();
-  renderScene.background = new THREE.Color(0x3b3b3b);
   renderScene.environment = pmremGenerator.fromScene(
     new RoomEnvironment(),
     0.04,
@@ -116,7 +124,9 @@ function renderSceneToDataUrl(scene: THREE.Scene, size = 1000): string {
   });
 
   renderer.render(renderScene, camera);
-  const image = renderer.domElement.toDataURL('image/png');
+  // WebP where the browser encodes it (much smaller than PNG for a
+  // shaded model); browsers without WebP encoding return PNG instead.
+  const image = renderer.domElement.toDataURL('image/webp', 0.85);
 
   pmremGenerator.dispose();
   renderer.dispose();

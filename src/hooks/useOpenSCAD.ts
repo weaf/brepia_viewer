@@ -239,8 +239,17 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
   const previewProjectColored = useCallback(
     async (
       project: OpenScadProject,
-      options: { includeColorData?: boolean } = {},
-    ): Promise<{ stl: Blob; off: Blob | undefined }> => {
+      options: {
+        includeColorData?: boolean;
+        /**
+         * Gallery thumbnails only need the colored OFF mesh. Asking
+         * OpenSCAD for OFF alone skips writing, transferring and
+         * parsing the companion ASCII STL (the large half of a normal
+         * preview response) for every card in the gallery.
+         */
+        offOnly?: boolean;
+      } = {},
+    ): Promise<{ stl: Blob | undefined; off: Blob | undefined }> => {
       const normalizedProject = normalizeOpenScadProject(project);
       await ensureCachedFiles();
       const id = requestId('preview');
@@ -250,8 +259,10 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
         data: {
           project: normalizedProject,
           params: [],
-          fileType: 'stl',
-          includeColorData: options.includeColorData,
+          fileType: options.offOnly ? 'off' : 'stl',
+          includeColorData: options.offOnly
+            ? false
+            : options.includeColorData,
           outputLimitMiB,
         },
       };
@@ -263,6 +274,14 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
         throw new Error('OpenSCAD did not return a preview output');
       }
 
+      if (options.offOnly) {
+        return {
+          stl: undefined,
+          off: new Blob([new Uint8Array(response.output)], {
+            type: 'text/plain',
+          }),
+        };
+      }
       const stl = new Blob([new Uint8Array(response.output)], {
         type: 'model/stl',
       });

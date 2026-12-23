@@ -76,6 +76,53 @@ export function stripStringsAndComments(code: string): string {
 
 let defaultFont: ArrayBuffer;
 
+interface BundledLibraryFile {
+  path: string;
+  content: Uint8Array;
+}
+
+/**
+ * Unpacked bundled libraries, kept for the worker's lifetime. Every
+ * compile runs in a fresh WASM instance, but fetching and unzipping
+ * e.g. BOSL2 (thousands of files) again for every model — every
+ * gallery thumbnail included — was pure repeated work; only writing
+ * the files into the new instance's FS is per-compile.
+ */
+const bundledLibraryCache = new Map<
+  string,
+  Promise<BundledLibraryFile[]>
+>();
+
+function loadBundledLibrary(
+  name: string,
+  url: string,
+): Promise<BundledLibraryFile[]> {
+  let cached = bundledLibraryCache.get(name);
+  if (!cached) {
+    cached = (async () => {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} fetching ${url}`);
+      }
+      const zip = await response.blob();
+      const entries = await new ZipReader(new BlobReader(zip)).getEntries();
+      const files = await Promise.all(
+        entries
+          .filter((entry) => entry.directory === false)
+          .map(async (entry) => ({
+            path: `/libraries/${name}/${entry.filename}`,
+            content: await (entry as { getData: (writer: Uint8ArrayWriter) => Promise<Uint8Array> }).getData(new Uint8ArrayWriter()),
+          })),
+      );
+      return files;
+    })();
+    // A failed load must not poison the cache for the session.
+    cached.catch(() => bundledLibraryCache.delete(name));
+    bundledLibraryCache.set(name, cached);
+  }
+  return cached;
+}
+
 class OpenSCADWrapper {
   log: { stdErr: string[]; stdOut: string[] } = {
     stdErr: [],
@@ -474,37 +521,16 @@ class OpenSCADWrapper {
         importLibraries.push(library.name);
 
         try {
-          const response = await fetch(library.url);
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status} fetching ${library.url}`);
+          const files = await loadBundledLibrary(library.name, library.url);
+          for (const file of files) {
+            const pathParts = file.path.split('/');
+            pathParts.pop();
+            const dir = pathParts.join('/');
+            if (dir && !this.fileExists(instance, dir)) {
+              this.createDirectoryRecursive(instance, dir);
+            }
+            instance.FS.writeFile(file.path, file.content);
           }
-
-          const zip = await response.blob();
-          const files = await new ZipReader(new BlobReader(zip)).getEntries();
-
-          await Promise.all(
-            files
-              .filter((f) => f.directory === false)
-              .map(async (f) => {
-                const writer = new Uint8ArrayWriter();
-                const fileName = f.filename;
-
-                if (!f.getData) throw new Error('getData is not defined');
-
-                const blob = await f.getData(writer);
-                const path = '/libraries/' + library.name + '/' + fileName;
-
-                const pathParts = path.split('/');
-                pathParts.pop();
-                const dir = pathParts.join('/');
-
-                if (dir && !this.fileExists(instance, dir)) {
-                  this.createDirectoryRecursive(instance, dir);
-                }
-
-                instance.FS.writeFile(path, new Int8Array(blob));
-              }),
-          );
         } catch (error) {
           throw new Error(
             `Failed to load OpenSCAD library ${library.name}: ` +

@@ -287,7 +287,7 @@ export function VersionHistoryList({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-11 w-11 shrink-0 text-adam-neutral-300 hover:bg-red-950/50 hover:text-red-300"
+              className="h-11 w-11 shrink-0 text-adam-neutral-300 hover:bg-brepia-danger/15 hover:text-brepia-danger"
               disabled={busy}
               aria-label={`Delete version from ${time}`}
               title="Delete this version from the history"
@@ -487,7 +487,7 @@ export function VersionHistoryPanel({
       {errorMessage && (
         <p
           role="alert"
-          className="mt-3 rounded-md border border-red-500/30 bg-red-950/30 px-3 py-2 text-xs text-red-200"
+          className="mt-3 rounded-md border border-red-500/30 bg-brepia-danger/15 px-3 py-2 text-xs text-brepia-danger"
         >
           {errorMessage}
         </p>

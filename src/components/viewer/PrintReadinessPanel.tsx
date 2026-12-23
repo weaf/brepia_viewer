@@ -43,7 +43,7 @@ export function PrintReadinessPanel({
       data-testid="print-readiness"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="group z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-xs text-adam-text-primary"
+      className="group z-10 shrink-0 border-t border-brepia-overlay-border/15 bg-adam-neutral-800 text-xs text-adam-text-primary"
     >
       <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 font-medium [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
@@ -51,7 +51,7 @@ export function PrintReadinessPanel({
         <span
           className={
             "break-words font-semibold " +
-            (actionIssues.length > 0 ? "text-amber-300" : "text-emerald-300")
+            (actionIssues.length > 0 ? "text-brepia-warning" : "text-brepia-success")
           }
         >
           {verdict}
@@ -69,7 +69,7 @@ export function PrintReadinessPanel({
         <p
           className={
             "leading-snug " +
-            (actionIssues.length > 0 ? "text-amber-200" : "text-emerald-200")
+            (actionIssues.length > 0 ? "text-brepia-warning-soft" : "text-brepia-success")
           }
         >
           {conclusion}
@@ -78,7 +78,7 @@ export function PrintReadinessPanel({
           <ul className="space-y-1.5" role="alert">
             {actionIssues.map((issue) => (
               <li key={issue.id} className="leading-snug">
-                <span className="font-semibold text-amber-300">{issue.title}. </span>
+                <span className="font-semibold text-brepia-warning">{issue.title}. </span>
                 <span className="text-adam-neutral-200">{issue.detail}</span>
               </li>
             ))}
@@ -92,7 +92,7 @@ export function PrintReadinessPanel({
             {issue.detail}
           </p>
         ))}
-        <dl className="space-y-0.5 border-t border-white/10 pt-1.5 text-adam-neutral-400">
+        <dl className="space-y-0.5 border-t border-brepia-overlay-border/10 pt-1.5 text-adam-neutral-400">
           <div className="flex flex-wrap gap-x-1.5">
             <dt className="font-medium text-adam-neutral-300">Size</dt>
             <dd>

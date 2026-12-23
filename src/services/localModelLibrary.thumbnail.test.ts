@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  getAllCachedModelThumbnails,
   getCachedModelThumbnail,
+  getCachedModelThumbnailEntry,
   getCachedThumbnailRevision,
   MAX_CACHED_THUMBNAILS,
   saveCachedModelThumbnail,
@@ -157,6 +159,50 @@ describe("thumbnail cache", () => {
     expect(keys).toHaveLength(MAX_CACHED_THUMBNAILS);
     expect(cache.has("model-thumbnail:model-0")).toBe(false);
     expect(cache.has("model-thumbnail:model-new")).toBe(true);
+  });
+
+  it("exposes stale entries and preloads all thumbnails in one read", async () => {
+    await saveCachedModelThumbnail("built-in:box", "tree:v1", png(10));
+    await saveCachedModelThumbnail("built-in:ball", "tree:v1", png(12));
+    // A stale entry is still readable with its revision so the
+    // gallery can show it while the current revision renders.
+    const stale = await getCachedModelThumbnailEntry("built-in:box");
+    expect(stale?.revision).toBe("tree:v1");
+    expect(stale?.blob.size).toBe(10);
+    const all = await getAllCachedModelThumbnails();
+    expect([...all.keys()].sort()).toEqual(["built-in:ball", "built-in:box"]);
+    expect(all.get("built-in:ball")?.blob.size).toBe(12);
+  });
+
+  it("prunes from the metadata index without reading image blobs back", async () => {
+    const cache = fake.stores.get("cache")!;
+    // Seed a full cache plus its index, as a returning visitor has.
+    const entries = [];
+    for (let index = 0; index < MAX_CACHED_THUMBNAILS; index += 1) {
+      cache.set(`model-thumbnail:model-${index}`, {
+        key: `model-thumbnail:model-${index}`,
+        revision: "r",
+        blob: png(4),
+        updatedAt: index,
+      });
+      entries.push({
+        key: `model-thumbnail:model-${index}`,
+        size: 4,
+        updatedAt: index,
+      });
+    }
+    cache.set("thumbnail-cache-index", {
+      key: "thumbnail-cache-index",
+      entries,
+    });
+    await saveCachedModelThumbnail("model-new", "r", png(4));
+    expect(cache.has("model-thumbnail:model-0")).toBe(false);
+    expect(cache.has("model-thumbnail:model-new")).toBe(true);
+    const index = cache.get("thumbnail-cache-index") as {
+      entries: Array<{ key: string }>;
+    };
+    expect(index.entries).toHaveLength(MAX_CACHED_THUMBNAILS);
+    expect(index.entries.some((entry) => entry.key.endsWith("model-new"))).toBe(true);
   });
 
   it("remembers a local model's content revision per updatedAt stamp", async () => {

@@ -391,7 +391,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  {filamentNotice&&<p role="status" data-testid="gradient-filament-notice" className="text-adam-neutral-300">{filamentNotice}</p>}
 
  <div role="img" aria-label={"Gradient stops: "+displayAnchors.map(a=>"F"+(filaments.findIndex(f=>f.id===a.filamentId)+1)+" at "+Math.round(a.position*100)+"%").join(", ")} data-testid="gradient-stop-markers" className="relative h-7">
- <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-sm border border-white/10" style={{background:colorStrip}}/>
+ <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-sm border border-brepia-overlay-border/10" style={{background:colorStrip}}/>
  {displayAnchors.map((a,i)=>{const filamentIndex=filaments.findIndex(f=>f.id===a.filamentId);const color=filaments[filamentIndex]?.color??"#888";const left=(range.start+(range.end-range.start)*a.position)*100;return <span key={i} aria-hidden="true" className="absolute top-1/2 flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white px-0.5 text-[9px] font-bold leading-none shadow-[0_1px_4px_rgba(0,0,0,0.6)]" style={{left:`clamp(12px, ${left}%, calc(100% - 12px))`,background:color,color:markerTextColor(color)}}>F{filamentIndex+1}</span>;})}
  </div>
  </div>
@@ -415,15 +415,15 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>}
 
  {ringsGeometryWarning&&<div data-testid="rings-geometry-warning" className="space-y-1">
- <p role="status" className="text-amber-300">This model is not a flat XY extrusion, so standard/high Rings will fail. Progressive Rings uses the general 3D route instead.</p>
+ <p role="status" className="text-brepia-warning">This model is not a flat XY extrusion, so standard/high Rings will fail. Progressive Rings uses the general 3D route instead.</p>
  <button type="button" className="rounded border px-2 py-1" onClick={()=>setRingPrecision('progressive')}>Use Progressive Rings</button>
  </div>}
- {currentPhysical&&currentPhysical.result.warnings.length>0&&<p className="text-amber-300" data-testid="physical-warning-summary">{currentPhysical.result.warnings.length} print-width adjustment{currentPhysical.result.warnings.length===1?'':'s'} · see Advanced settings.</p>}
- {currentPhysical?.exportIssue&&<p role="alert" className="text-amber-300">{currentPhysical.exportIssue}</p>}
+ {currentPhysical&&currentPhysical.result.warnings.length>0&&<p className="text-brepia-warning" data-testid="physical-warning-summary">{currentPhysical.result.warnings.length} print-width adjustment{currentPhysical.result.warnings.length===1?'':'s'} · see Advanced settings.</p>}
+ {currentPhysical?.exportIssue&&<p role="alert" className="text-brepia-warning">{currentPhysical.exportIssue}</p>}
  </div>
- {assessment?.valid&&assessment.risk&&<p role="status" className="text-amber-300">Narrow color bands; check in slicer.</p>}
+ {assessment?.valid&&assessment.risk&&<p role="status" className="text-brepia-warning">Narrow color bands; check in slicer.</p>}
  {enabled&&<p className="text-adam-neutral-300" data-testid="gradient-shared-export">{exporting?"Preparing 3MF…":"Use Export → .3MF to save the physical gradient."}</p>}
- <details className="rounded border border-white/15 p-2" data-testid="gradient-advanced"><summary className="cursor-pointer py-1 font-medium">Advanced settings</summary><div className="mt-2 space-y-3 min-w-0">
+ <details className="rounded border border-brepia-overlay-border/15 p-2" data-testid="gradient-advanced"><summary className="cursor-pointer py-1 font-medium">Advanced settings</summary><div className="mt-2 space-y-3 min-w-0">
  <GradientRangeAndFadeControls progressiveRange={progressiveRange} range={range} fadeSettings={fadeSettings} lineWidth={profile.lineWidth} fadeLineCount={currentPhysical?.result.fadeLineCount} pattern={pattern} onUpdateRange={updateRange} updateConfig={updateConfig}/>
  <label className="flex items-center gap-2">Type <select aria-label="Gradient type" value={kind} onChange={e=>{cancelPick();setKind(e.target.value as typeof kind);}}><option value="linear">Linear</option><option value="radial">Radial</option><option value="circular">Circular</option></select></label>
  <label>Scope <select aria-label="Gradient scope" value={scope} onChange={e=>{cancelPick();setScope(e.target.value as typeof scope);setSelectedStop(0);}}><option value="whole">Whole model</option><option value="part" disabled={!catalog}>Per part</option></select></label>
@@ -444,7 +444,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  {scope==='whole'&&pattern==='rings'&&<label>Ring precision <select aria-label="Ring precision" value={useProgressiveRings?'progressive':preciseRings?'high':'standard'} onChange={e=>setRingPrecision(e.target.value)}><option value="standard">Standard</option><option value="high">High · 0.05 mm (Orca)</option><option value="progressive">High · Progressive Rings</option></select></label>}
  {usePreciseRings&&<p>{fadeSettings?"Closed material volumes through the model.":"Orca facet paint; preserves the base mesh."} Verify toolpaths in your slicer.</p>}
 
- <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium">Color stops · {anchors.length}</summary>
+ <details className="rounded border border-brepia-overlay-border/15 p-2"><summary className="cursor-pointer font-medium">Color stops · {anchors.length}</summary>
  <div className="px-3 py-1">
  <div ref={barRef} data-testid="gradient-stop-bar" className="relative h-10 select-none">
  <div className="absolute inset-x-0 top-2 h-4 rounded" style={{background:"linear-gradient(to right,"+stops.map(s=>s.color+" "+s.position*100+"%").join(",")+")"}}/>
@@ -460,7 +460,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </details>
  <p className="text-adam-neutral-300">{`${filaments.length} selected real spools`} · up to 16 archive slots. Printer capacity depends on your actual hardware/profile.</p>
  {currentPhysical&&<><p>{currentPhysical.result.mesh.faces.length.toLocaleString("en-US")} triangles · {currentPhysical.result.recipes.length} recipe zones · nominal minimum band {currentPhysical.result.minimumNominalWidth.toFixed(3)} mm · {'materialVolumes' in currentPhysical.result?'through-volume material parts '+currentPhysical.result.materialVolumes.length+' · boundary tolerance '+currentPhysical.result.volumeProof.boundaryTolerance.toFixed(4):'facePaintCodes' in currentPhysical.result?'paint tolerance '+currentPhysical.result.paintTolerance.toFixed(3):'maximum mesh edge '+currentPhysical.result.maxEdge.toFixed(3)} mm.</p>
- {currentPhysical.result.warnings.map((w,i)=><p key={i} className="text-amber-300" data-testid="physical-recipe-warning">{w}</p>)}
+ {currentPhysical.result.warnings.map((w,i)=><p key={i} className="text-brepia-warning" data-testid="physical-recipe-warning">{w}</p>)}
 </>}
  {previewMode==="ideal"&&<p>Ideal is a visual reference. Print export always uses the selected physical pattern and real spools.</p>}
 
@@ -481,7 +481,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
 
  {kind!=="linear"&&<div className="flex flex-wrap items-center gap-2"><span>Center offset (mm)</span>{(["X","Y","Z"] as const).map((label,i)=><label key={label}>{label} <input className="w-14" aria-label={"Center offset "+label} type="number" step="0.5" value={centerOffset[i]} onChange={e=>setCenterOffset(v=>v.map((x,j)=>j===i?Number(e.target.value):x) as Vec)}/></label>)}</div>}
  {kind==="circular"&&<label>Rotation (°) <input className="w-20" aria-label="Gradient rotation" type="number" step="1" value={rotation} onChange={e=>setRotation(Number(e.target.value))}/></label>}
- {previewMode==="physical"&&<> <label hidden={pattern!=="dither"}>Dither pitch (mm) <input aria-label="Dither pitch" type="number" min={2*Math.max(profile.nozzle,profile.lineWidth)} step="0.1" value={ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} onChange={e=>setDitherPitch(Number(e.target.value))} className="w-20"/> (default: 4 × max nozzle/line width)</label> <p className="text-amber-300">Nominal band widths and geometric resolution do not establish printability. Layer height limits vertical resolution; inspect oblique transitions and slicer paint propagation. Verify actual toolpaths before printing.</p> <table className="w-full text-left" aria-label="Physical gradient support"><thead><tr><th>Pattern / field</th><th>Source geometry / direction</th><th>Transition</th></tr></thead><tbody>
+ {previewMode==="physical"&&<> <label hidden={pattern!=="dither"}>Dither pitch (mm) <input aria-label="Dither pitch" type="number" min={2*Math.max(profile.nozzle,profile.lineWidth)} step="0.1" value={ditherPitch??4*Math.max(profile.nozzle,profile.lineWidth)} onChange={e=>setDitherPitch(Number(e.target.value))} className="w-20"/> (default: 4 × max nozzle/line width)</label> <p className="text-brepia-warning">Nominal band widths and geometric resolution do not establish printability. Layer height limits vertical resolution; inspect oblique transitions and slicer paint propagation. Verify actual toolpaths before printing.</p> <table className="w-full text-left" aria-label="Physical gradient support"><thead><tr><th>Pattern / field</th><th>Source geometry / direction</th><th>Transition</th></tr></thead><tbody>
  <tr><td>Rings / Radial</td><td>Closed flat XY extrusion</td><td>Smooth</td></tr>
  <tr><td>Physical Bands (Lines) / Linear</td><td>Closed flat XY extrusion / nonzero XY</td><td>Smooth; Stepped: X, two filaments</td></tr>
  <tr><td>Spatial Dither / Linear</td><td>Closed oriented 3D mesh / finite nonzero XYZ</td><td>Smooth, Stepped</td></tr>
@@ -491,15 +491,15 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  <p>Recipes describe surface paint area. Gradient steps sets the number of spool-mix recipes; explicit stops remain pure anchors. Whole occupied patches represent intermediate recipes. Verify small features and transitions in the slicer.</p>
 </>}
  {kind==='radial'&&<p>Existing default: ideal uses spherical distance; physical flat XY uses XY radius, general 3D Spatial Dither uses spherical distance. Rings requires legacy distance and a flat XY extrusion. Select an explicit distance for matching ideal and physical fields. Radial rotation has no effect.</p>}
- <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium">Print resolution (advisory)</summary>
+ <details className="rounded border border-brepia-overlay-border/15 p-2"><summary className="cursor-pointer font-medium">Print resolution (advisory)</summary>
  <details className="mt-2"><summary>Vertical calculation (optional)</summary><label>Layer height (mm) <input className="w-16 rounded border" type="number" aria-label="Layer height" min="0.01" step="0.01" value={profile.layerHeight||""} onChange={e=>setProfile(old=>({...old,layerHeight:Number(e.target.value)}))}/></label><p>Slicer sets the actual print layer height. This retained value informs vertical calculations; XY band geometry does not use it.</p></details>
  <p className="mt-1 text-adam-neutral-300">Assumes the model is printed in its current XYZ orientation. Slicer settings are not changed.</p>
  {assessment?.valid?<div data-testid="gradient-print-assessment" className="mt-1" aria-live="polite">
  <p>Palette: {assessment.paletteCount} colors. {assessment.minBand!==null&&"Narrowest nominal band: "+assessment.minBand.toFixed(3)+" mm. "}Reference: {assessment.reference.toFixed(3)} mm.</p>
  {assessment.risk&&<p data-testid="gradient-print-warning" className="text-red-400">Some nominal color bands are narrower than the print resolution estimate. Colors retained; check in slicer.</p>}
- {assessment.nonlinear&&<p className="text-amber-300">{assessment.circular?"Circular bands narrow near the axis; a global minimum cannot be guaranteed.":"Radial band width varies across the surface."} Verify local color features in the slicer.</p>}
+ {assessment.nonlinear&&<p className="text-brepia-warning">{assessment.circular?"Circular bands narrow near the axis; a global minimum cannot be guaranteed.":"Radial band width varies across the surface."} Verify local color features in the slicer.</p>}
  </div>:assessment&&!assessment.valid?<p className="text-red-400">Enter positive print dimensions.</p>:null}
- </details> <details className="rounded border border-white/15 p-2"><summary className="cursor-pointer font-medium" data-testid="gradient-recipe-summary">{`${filaments.length} physical filaments · ${recipes.length} recipe steps`}</summary>
+ </details> <details className="rounded border border-brepia-overlay-border/15 p-2"><summary className="cursor-pointer font-medium" data-testid="gradient-recipe-summary">{`${filaments.length} physical filaments · ${recipes.length} recipe steps`}</summary>
  <div className="space-y-1">{recipes.map((r,i)=><div key={i} className="flex gap-2 items-center"><span className="inline-block h-4 w-4 rounded border" style={{background:"rgb("+r.estimatedRgb.map(Math.round).join(",")+")"}}/><span>{Math.round(r.position*100)}%: {Object.entries(r.weights).map(([id,w])=>"F"+(filaments.findIndex(f=>f.id===id)+1)+" "+(w*100).toFixed(1)+"%").join(" / ")}</span></div>)}</div>
  <button type="button" className="rounded border px-2 py-1" disabled={stepsDraftValue!==undefined} onClick={exportRecipes}>Export mix recipes JSON</button>
  <p>Surface paint proportions; not native filament mixing.</p></details>

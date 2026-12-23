@@ -182,7 +182,7 @@ export function ParameterInput({
               name={paramState.name}
               autoComplete="off"
               inputMode="decimal"
-              className="h-9 w-20 rounded-lg bg-adam-neutral-800 px-2 text-right text-sm text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-white focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
+              className="h-9 w-20 rounded-lg bg-adam-neutral-800 px-2 text-right text-sm text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-brepia-on-accent focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
               value={String(paramState.value)}
               onKeyDown={onEnter}
               onChange={(e) => handleValueChange(e.target.value)}
@@ -241,7 +241,7 @@ export function ParameterInput({
             <span
               aria-hidden="true"
               data-testid="parameter-value-bubble"
-              className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 rounded-md border border-white/15 bg-adam-neutral-900 px-2 py-0.5 text-xs font-semibold text-adam-text-primary shadow"
+              className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 rounded-md border border-brepia-overlay-border/15 bg-adam-neutral-900 px-2 py-0.5 text-xs font-semibold text-adam-text-primary shadow"
             >
               {formatParameterValue(paramState, numericValue)}
             </span>
@@ -257,7 +257,7 @@ export function ParameterInput({
             id={`${paramState.name}-notice`}
             role="status"
             data-testid="parameter-clamp-notice"
-            className="mt-1 text-[11px] text-amber-300"
+            className="mt-1 text-[11px] text-brepia-warning"
           >
             {clampNotice}
           </p>
@@ -325,7 +325,7 @@ export function ParameterInput({
           name={paramState.name}
           autoComplete="off"
           aria-label={paramState.displayName}
-          className="h-6 w-full min-w-0 rounded-md bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-white focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
+          className="h-6 w-full min-w-0 rounded-md bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-brepia-on-accent focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
           value={currentValue}
           onChange={(e) => handleValueChange(e.target.value)}
           onFocus={(e) => e.target.select()}
@@ -353,7 +353,7 @@ export function ParameterInput({
                 name={paramState.name}
                 aria-label={`${paramState.displayName} ${index + 1}`}
                 autoComplete="off"
-                className="h-6 w-full min-w-0 rounded-md bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-white focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
+                className="h-6 w-full min-w-0 rounded-md bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-brepia-on-accent focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
                 value={String(value)}
                 onKeyDown={onEnter}
                 onFocus={(e) => e.target.select()}
@@ -428,7 +428,7 @@ export function ParameterInput({
                       name={paramState.name}
                       aria-label={`${paramState.displayName} ${index + 1}`}
                       autoComplete="off"
-                      className="h-6 w-14 rounded-md bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-white focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
+                      className="h-6 w-14 rounded-md bg-adam-neutral-800 px-2 text-left text-xs text-adam-text-primary transition-colors selection:bg-adam-blue/50 selection:text-brepia-on-accent focus:outline-none [@media(hover:hover)]:hover:bg-adam-neutral-700"
                       value={String(value)}
                       onKeyDown={onEnter}
                       onFocus={(e) => e.target.select()}
@@ -468,7 +468,7 @@ export function ParameterInput({
               <p
                 role="status"
                 data-testid="parameter-clamp-notice"
-                className="text-[11px] text-amber-300"
+                className="text-[11px] text-brepia-warning"
               >
                 {clampNotice}
               </p>
