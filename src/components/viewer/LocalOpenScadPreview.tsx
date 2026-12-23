@@ -33,6 +33,8 @@ import type { PreparedOffMesh } from "@/utils/preparedOffMesh";
 import type { PreparedOffPartsResult } from "@/utils/preparedOffParts";
 import { exportColoredOffAsOrcaThreeMf, exportColoredOffAsStandardThreeMf } from "@/utils/orcaThreeMfExport";
 import { exportColoredOffAsOrcaPartsThreeMf } from "@/utils/orcaSplitSafeThreeMf";
+import type { DimensionHandle } from "@/lib/directManipulation";
+import type { Parameter } from "@shared/types";
 import {
   buildColoredGroupFromOff,
   buildColoredGroupFromPreparedOff,
@@ -67,6 +69,9 @@ export function LocalOpenScadPreview({
   sourceMoveEnabled = false,
   onApplySourceMove,
   fitKey,
+  directManipulationEnabled = false,
+  dimensionHandles = [],
+  onDimensionCommit,
 }: {
   project: OpenScadProject;
   assets: Record<string, Blob>;
@@ -85,6 +90,9 @@ export function LocalOpenScadPreview({
   onInfoWarningCountChange?: (count: number) => void;
   sourceMoveEnabled?: boolean;
   onApplySourceMove?: (path: string, content: string) => Promise<void>;
+  directManipulationEnabled?: boolean;
+  dimensionHandles?: DimensionHandle[];
+  onDimensionCommit?: (parameter: Parameter, value: number) => void;
 }) {
   const {
     compileProject,
@@ -672,6 +680,8 @@ export function LocalOpenScadPreview({
             onPartMoveChange={reportPartMove}
             modelKey={modelId}
             fitKey={fitKey}
+            dimensionHandles={directManipulationEnabled ? dimensionHandles : []}
+            onDimensionCommit={onDimensionCommit}
             color="#00A6FF"
             isMobile={isMobile}
           />
@@ -694,6 +704,15 @@ export function LocalOpenScadPreview({
               ? ` · ${offInspection.palette.length} ${offInspection.palette.length === 1 ? "color" : "colors"}`
               : " · one filament"}
           </span>
+        </p>
+      )}
+      {directManipulationEnabled && dimensionHandles.length === 0 && !viewerExpanded && (
+        <p
+          role="status"
+          data-testid="direct-manipulation-no-handles"
+          className="pointer-events-none absolute bottom-12 right-2 z-10 max-w-[calc(100%-1rem)] rounded-md border border-white/10 bg-black/60 px-2 py-1 text-[11px] text-white/80"
+        >
+          Drag handles: no main width, height, or depth parameter found for this model.
         </p>
       )}
       {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} physicalStl={output??null} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} onThreeMfExportChange={setGradientThreeMf} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
