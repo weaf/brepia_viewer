@@ -16,6 +16,16 @@ export type BuiltInModel = {
   presetPath?: string;
   presetSha?: string;
   presetSize?: number;
+  /**
+   * Fingerprint of every blob that can change this model's thumbnail:
+   * the entry file, its preset and every other file in the model's
+   * folder (dependencies/assets live there) plus root-level files
+   * (shared libraries). Derived from the catalog tree's blob SHAs, so
+   * the gallery can tell whether the locally cached thumbnail is still
+   * current without downloading the model first. Optional because
+   * catalogs cached by older app versions do not carry it.
+   */
+  thumbnailRevision?: string;
 };
 
 /** One blob entry of a GitHub git-tree response (or of the snapshot). */
@@ -47,6 +57,25 @@ export function buildBuiltInModels(
   const githubScadPaths = tree.flatMap((item) =>
     item.type === "blob" && typeof item.path === "string" &&
     /\.scad$/i.test(item.path) ? [item.path] : []);
+  const blobs = tree.flatMap((item) =>
+    item.type === "blob" && typeof item.path === "string" &&
+    typeof item.sha === "string" && /^[a-f0-9]{40}$/i.test(item.sha)
+      ? [{ path: item.path.replace(/\\/g, "/"), sha: item.sha }]
+      : []);
+  const thumbnailRevisionFor = (repositoryPath: string): string => {
+    const folder = repositoryPath.includes("/")
+      ? repositoryPath.slice(0, repositoryPath.lastIndexOf("/") + 1)
+      : "";
+    const relevant = blobs
+      .filter((blob) =>
+        folder
+          ? blob.path.startsWith(folder) || !blob.path.includes("/")
+          : !blob.path.includes("/"),
+      )
+      .sort((left, right) => left.path.localeCompare(right.path))
+      .map((blob) => `${blob.path}:${blob.sha}`);
+    return `tree:${relevant.join("|")}`;
+  };
   return tree
     .flatMap((entry) => {
       if (
@@ -84,6 +113,7 @@ export function buildBuiltInModels(
           presetPath: preset ? (prefix ? preset.path.slice(prefix.length) : preset.path) : undefined,
           presetSha: preset?.sha,
           presetSize: preset?.size,
+          thumbnailRevision: thumbnailRevisionFor(repositoryPath),
         },
       ];
     })
