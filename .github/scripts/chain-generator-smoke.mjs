@@ -116,12 +116,10 @@ try {
       await page.getByRole('tab', { name: 'Customize' }).waitFor({timeout:45000});
       // The source editor alone is not a successful 3D preview.
       await page.getByRole("region",{name:"3D model preview"}).locator("canvas").waitFor({state:"visible",timeout:60000});
-      if (device.mobile) {
-        await page.getByTestId("model-info-tab").waitFor({timeout:120000});
-        await page.getByTestId("model-info-tab").click();
-      }
+      await page.getByTestId("model-info-tab").waitFor({timeout:120000});
+      await page.getByTestId("model-info-tab").click();
       await page.getByTestId("off-component-inspector").waitFor({state:"visible",timeout:120000});
-      if (device.mobile || device.name === 'mobile') await page.getByRole("tab", { name: "Customize" }).click();
+      await page.getByRole("tab", { name: "Customize" }).click();
       await page.screenshot({path:path.join(output,device.name+"-chain-preview.png"),fullPage:true});
       await page.getByRole("button",{name:"Back to model gallery"}).click();
       await page.getByRole("button",{name:"Open chain generator",exact:true}).click();

@@ -39,13 +39,26 @@ test("upload, render and export STL through the export menu", async ({ page }) =
       buffer: Buffer.from(cubeScad),
     });
 
-  // The workspace opens and OpenSCAD (WASM) renders the model.
+  // The workspace opens and OpenSCAD (WASM) renders the model. On
+  // desktop the info sections hide behind the info tab by default,
+  // exactly as on mobile — no rows under the viewer.
   await expect(page.getByTestId("model-workspace")).toBeVisible();
+  const infoTab = page.getByRole("tab", { name: /Model info/ });
+  await expect(infoTab).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("print-readiness")).toBeHidden();
+  await expect(page.getByTestId("off-component-inspector")).toBeHidden();
+  await expect(page.getByTestId("openscad-console")).toBeHidden();
+  await infoTab.click();
+  await expect(infoTab).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("print-readiness")).toContainText(
     "10.00 × 10.00 × 10.00 mm",
     { timeout: 60_000 },
   );
   await expect(page.getByTestId("print-readiness")).toContainText("Closed mesh");
+  await expect(page.getByTestId("off-component-inspector")).toBeVisible();
+  await expect(page.getByTestId("openscad-console")).toBeVisible();
+  await page.getByRole("tab", { name: "Customize" }).click();
+  await expect(page.getByTestId("print-readiness")).toBeHidden();
 
   const exportButton = page.getByRole("button", { name: "Export model" });
   await expect(exportButton).toBeEnabled();

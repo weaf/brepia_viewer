@@ -687,7 +687,10 @@ export function LocalOpenScadPreview({
           onApplySourceMove={onApplySourceMove}
         />
       )}
-      {isMobile ? infoControlsHost && createPortal(infoSections, infoControlsHost) : infoSections}
+      {/* Info sections live in the info tab on every form factor, never
+          as rows under the viewer. Until the host mounts they render
+          nowhere, so desktop never flashes them under the 3D view. */}
+      {infoControlsHost && createPortal(infoSections, infoControlsHost)}
       {experimentalFastPreview && !isCompiling && output instanceof Blob && (
         <p
           className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-amber-200"

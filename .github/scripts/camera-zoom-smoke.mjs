@@ -50,12 +50,12 @@ try {
     );
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
-    // On mobile the parts inspector lives in the info tab; open it to
+    // The parts inspector lives in the info tab; open it to
     // check the compiled model, then return to Customize.
     const waitForInspector = async () => {
-      if (device.mobile) await page.getByTestId("model-info-tab").click();
+      await page.getByTestId("model-info-tab").click();
       await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 90000 });
-      if (device.mobile) await page.getByRole("tab", { name: "Customize" }).click();
+      await page.getByRole("tab", { name: "Customize" }).click();
     };
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));

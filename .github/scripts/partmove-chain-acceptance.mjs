@@ -33,7 +33,9 @@ try {
   await panel.getByLabel('Number of segments (1–150)').fill('4');
   await panel.getByRole('button',{name:'Open 3D preview in Viewer'}).click();
   await page.getByRole('tab', { name: 'Customize' }).waitFor({timeout:50000});
+  await page.getByTestId('model-info-tab').click();
   await page.getByTestId('off-component-inspector').waitFor({state:'visible',timeout:140000});
+  await page.getByRole('tab', { name: 'Customize' }).click();
   await page.getByRole('button',{name:'Cancel preview'}).waitFor({state:'hidden',timeout:140000});
   await sleep(2000);
   const inspection=(await page.getByTestId('off-component-inspector').textContent())||'';
