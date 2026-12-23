@@ -9,6 +9,8 @@ import {
 function renderMenu(overrides: Partial<Parameters<typeof ExperimentalMenu>[0]> = {}) {
   return renderToString(
     <ExperimentalMenu
+      theme="default"
+      onThemeChange={() => {}}
       fastPreviewEnabled={false}
       onFastPreviewChange={() => {}}
       sourceMoveEnabled={false}
@@ -32,6 +34,9 @@ describe("ExperimentalMenu active dot", () => {
       "An experimental tool is active",
     );
     expect(renderMenu({ sourceMoveEnabled: true })).toContain(
+      "An experimental tool is active",
+    );
+    expect(renderMenu({ theme: "ocean" })).toContain(
       "An experimental tool is active",
     );
     const nonDefaultLimit = OPENSCAD_OUTPUT_LIMIT_CHOICES.find(
