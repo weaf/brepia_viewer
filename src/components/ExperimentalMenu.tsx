@@ -47,7 +47,7 @@ export function ExperimentalMenu({
           size="sm"
           aria-label="Experimental menu"
           title="Experimental features"
-          className="h-11 min-h-11 min-w-11 shrink-0 gap-1.5 border-adam-neutral-700 px-2.5"
+          className="h-11 min-h-11 min-w-10 shrink-0 gap-1 border-adam-neutral-700 px-2 sm:min-w-11 sm:gap-1.5 sm:px-2.5"
         >
           <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className={compact ? "hidden" : "text-[11px]"}>Experimental</span>

@@ -130,14 +130,33 @@ export function DimensionHandles({
               transparent
               opacity={0.95}
             />
-            <Html center style={{ pointerEvents: "none" }} zIndexRange={[30, 0]}>
+            {/* Labels offset inward from the bounding-box edge they sit
+                on (width label ends at its handle, depth label above
+                its handle) and below the viewer toolbar/dimension
+                strip in z-order, so a projected label never covers
+                the presets, tools, or strip on mobile. */}
+            <Html center style={{ pointerEvents: "none" }} zIndexRange={[5, 0]}>
               <span
                 data-testid={`dimension-handle-${handle.axis}`}
+                style={{
+                  transform:
+                    handle.axis === "x"
+                      ? isDragging
+                        ? "translate(-100%, -2rem)"
+                        : "translate(-100%, 0.75rem)"
+                      : handle.axis === "y"
+                        ? isDragging
+                          ? "translate(-50%, -3.25rem)"
+                          : "translate(-50%, -2.25rem)"
+                        : isDragging
+                          ? "translate(-50%, -2rem)"
+                          : "translate(-50%, 1rem)",
+                }}
                 className={
-                  "whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-semibold shadow-lg " +
+                  "inline-block whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-semibold shadow-lg " +
                   (isDragging
-                    ? "-translate-y-7 border-amber-300/60 bg-black/90 text-amber-200"
-                    : "translate-y-5 border-sky-300/40 bg-black/75 text-sky-100")
+                    ? "border-amber-300/60 bg-black/90 text-amber-200"
+                    : "border-sky-300/40 bg-black/75 text-sky-100")
                 }
               >
                 {handle.parameter.displayName}:{" "}

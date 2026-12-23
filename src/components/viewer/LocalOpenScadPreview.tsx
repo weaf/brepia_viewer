@@ -21,7 +21,11 @@ import {
 import type { DxfExporter } from "@/utils/downloadUtils";
 import { createDXFProjectionCode } from "@/utils/dxfUtils";
 import { type EnabledOpenScadExportFormat } from "@/lib/openScadExportFormats";
-import { AlertTriangle, RefreshCw, Expand, Shrink } from "lucide-react";
+import { AlertTriangle, RefreshCw, Expand, Shrink, X } from "lucide-react";
+import {
+  loadNoDragHandlesNoticeDismissed,
+  saveNoDragHandlesNoticeDismissed,
+} from "@/lib/experimentalMode";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BufferGeometry, Group } from "three";
 import { parseColoredOff } from "@/utils/offParser";
@@ -115,6 +119,16 @@ export function LocalOpenScadPreview({
   const isMobile = useIsMobile();
   const [partsOpen, setPartsOpen] = usePersistedOpen("brepia-parts-colors-open", false);
   const [viewerExpanded, setViewerExpanded] = useState(false);
+  const [noHandlesNoticeDismissed, setNoHandlesNoticeDismissed] = useState(
+    () => loadNoDragHandlesNoticeDismissed(modelId),
+  );
+  useEffect(() => {
+    setNoHandlesNoticeDismissed(loadNoDragHandlesNoticeDismissed(modelId));
+  }, [modelId]);
+  const dismissNoHandlesNotice = useCallback(() => {
+    setNoHandlesNoticeDismissed(true);
+    saveNoDragHandlesNoticeDismissed(modelId);
+  }, [modelId]);
   useEffect(() => {
     if (!viewerExpanded) return;
     const onKey = (event: KeyboardEvent) => {
@@ -689,11 +703,13 @@ export function LocalOpenScadPreview({
       )}
       {/* Overlay chip, not in-flow: taking layout height shortened the
           mobile canvas enough to push the model under the top controls.
-          Pointer-events-none so it never blocks a drag. */}
+          Pointer-events-none so it never blocks a drag. On narrow
+          viewports it sits above the wrapped two-row viewer toolbar
+          (bottom-2 + two 2rem rows) instead of across it. */}
       {printReadiness && !fastStlOnly && (
         <p
           data-testid="model-dimension-strip"
-          className="pointer-events-none absolute bottom-12 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-white/10 bg-black/60 px-2 py-1 text-[11px] text-white/80"
+          className="pointer-events-none absolute bottom-[5.25rem] left-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-white/10 bg-black/60 px-2 py-1 text-[11px] text-white/80 sm:bottom-12"
         >
           <span className="font-medium text-white">
             {printReadiness.dimensionsMm.map((value) => (value >= 100 ? value.toFixed(1) : value.toFixed(2))).join(" × ")} mm
@@ -706,15 +722,33 @@ export function LocalOpenScadPreview({
           </span>
         </p>
       )}
-      {directManipulationEnabled && dimensionHandles.length === 0 && !viewerExpanded && (
-        <p
-          role="status"
-          data-testid="direct-manipulation-no-handles"
-          className="pointer-events-none absolute bottom-12 right-2 z-10 max-w-[calc(100%-1rem)] rounded-md border border-white/10 bg-black/60 px-2 py-1 text-[11px] text-white/80"
-        >
-          Drag handles: no main width, height, or depth parameter found for this model.
-        </p>
-      )}
+      {/* In-flow row under the canvas, never an overlay: as a banner
+          across the bottom of the 3D view it covered the dimension
+          strip, the view presets and the toolbar icons on mobile.
+          Dismissible, remembered per model on this device. */}
+      {directManipulationEnabled &&
+        dimensionHandles.length === 0 &&
+        !viewerExpanded &&
+        !noHandlesNoticeDismissed &&
+        (geometry || coloredGroup) && (
+          <div
+            role="status"
+            data-testid="direct-manipulation-no-handles"
+            className="relative z-10 flex shrink-0 items-center gap-2 border-t border-white/10 bg-adam-neutral-800 py-0.5 pl-3 pr-1 text-[11px] leading-snug text-white/75"
+          >
+            <span className="min-w-0 flex-1">
+              No drag handles for this model — adjust in Customize.
+            </span>
+            <button
+              type="button"
+              aria-label="Dismiss drag handles notice"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              onClick={dismissNoHandlesNotice}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} physicalStl={output??null} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} onThreeMfExportChange={setGradientThreeMf} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
       {!viewerExpanded && sourceMoveEnabled && !fastStlOnly && onApplySourceMove && (
         <SourceMovePanel

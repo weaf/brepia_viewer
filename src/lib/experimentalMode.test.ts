@@ -3,8 +3,10 @@ import {
   DIRECT_MANIPULATION_EXPERIMENT_KEY,
   STICKY_VIEWER_EXPERIMENT_KEY,
   loadExperiment,
+  loadNoDragHandlesNoticeDismissed,
   readExperimentalMode,
   saveExperiment,
+  saveNoDragHandlesNoticeDismissed,
 } from "./experimentalMode";
 
 describe("experimental mode preference", () => {
@@ -43,5 +45,34 @@ describe("persisted experiment toggles", () => {
     };
     expect(loadExperiment(STICKY_VIEWER_EXPERIMENT_KEY, storage)).toBe(false);
     expect(() => saveExperiment(STICKY_VIEWER_EXPERIMENT_KEY, true, storage)).not.toThrow();
+  });
+});
+
+describe("no-drag-handles notice dismissal", () => {
+  it("is remembered per model, not for other models", () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+    };
+    expect(loadNoDragHandlesNoticeDismissed("megabot", storage)).toBe(false);
+    saveNoDragHandlesNoticeDismissed("megabot", storage);
+    expect(loadNoDragHandlesNoticeDismissed("megabot", storage)).toBe(true);
+    expect(loadNoDragHandlesNoticeDismissed("snowflake", storage)).toBe(false);
+    expect(loadNoDragHandlesNoticeDismissed(undefined, storage)).toBe(false);
+  });
+
+  it("tolerates corrupt storage and storage that throws", () => {
+    const corrupt = {
+      getItem: () => "not json",
+      setItem: () => undefined,
+    };
+    expect(loadNoDragHandlesNoticeDismissed("megabot", corrupt)).toBe(false);
+    const denied = {
+      getItem: () => { throw new Error("denied"); },
+      setItem: () => { throw new Error("denied"); },
+    };
+    expect(loadNoDragHandlesNoticeDismissed("megabot", denied)).toBe(false);
+    expect(() => saveNoDragHandlesNoticeDismissed("megabot", denied)).not.toThrow();
   });
 });
