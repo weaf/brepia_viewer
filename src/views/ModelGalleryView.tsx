@@ -177,8 +177,9 @@ export function ModelGalleryView() {
     setLayoutLockPreference(next);
     saveLayoutScrollLockPreference(next);
   };
-  const rawControlTab = controlsForModel?.tab ?? 'source';
-  const controlTab = !isMobileGallery && rawControlTab === 'info' ? 'source' : rawControlTab;
+  // The info sections hide behind the info tab on desktop too, exactly
+  // as on mobile — no rows under the viewer by default.
+  const controlTab = controlsForModel?.tab ?? 'source';
   const gradientEnabled = controlsForModel?.gradientOpened ?? false;
   const [gradientControlsHost, setGradientControlsHost] = useState<HTMLDivElement | null>(null);
   const [infoControlsHost, setInfoControlsHost] = useState<HTMLDivElement | null>(null);
@@ -1025,7 +1026,7 @@ export function ModelGalleryView() {
                 onKeyDown={event => {
                   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                   event.preventDefault();
-                  const tabs: readonly ('source' | 'gradient' | 'info')[] = isMobileGallery ? ['source', 'gradient', 'info'] : ['source', 'gradient'];
+                  const tabs: readonly ('source' | 'gradient' | 'info')[] = ['source', 'gradient', 'info'];
                   const current = tabs.indexOf(controlTab);
                   const next = event.key === 'Home' ? 'source' : event.key === 'End' ? tabs[tabs.length - 1]
                     : tabs[(current + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
@@ -1039,8 +1040,8 @@ export function ModelGalleryView() {
                   className={cn("min-h-11 whitespace-nowrap rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
                   {tab === 'source' ? 'Customize' : 'Gradient'}
                 </button>)}
-                {isMobileGallery && <ModelInfoTab selected={controlTab === 'info'} warningCount={infoWarningCount}
-                  tabIndex={controlTab === 'info' ? 0 : -1} onSelect={() => selectControlTab('info')} />}
+                <ModelInfoTab selected={controlTab === 'info'} warningCount={infoWarningCount}
+                  tabIndex={controlTab === 'info' ? 0 : -1} onSelect={() => selectControlTab('info')} />
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {controlTab === 'source' && <button
@@ -1148,9 +1149,9 @@ export function ModelGalleryView() {
             <div ref={setGradientControlsHost} id="model-gradient-panel" role="tabpanel"
               aria-labelledby="model-gradient-tab" hidden={!gradientActive}
               className={cn("min-h-0 flex-1 overflow-y-auto", !gradientActive && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />
-            {isMobileGallery && <div ref={setInfoControlsHost} id="model-info-panel" role="tabpanel"
+            <div ref={setInfoControlsHost} id="model-info-panel" role="tabpanel"
               aria-labelledby="model-info-tab" hidden={controlTab !== 'info'}
-              className={cn("min-h-0 flex-1 overflow-y-auto", controlTab !== 'info' && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />}
+              className={cn("min-h-0 flex-1 overflow-y-auto", controlTab !== 'info' && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />
           </aside>
         </div>
       </main>
@@ -1797,7 +1798,7 @@ export function ModelGalleryView() {
                           key={item.key}
                           card={item}
                           repositoryLabel={getModelRepositories().find((source) => source.id === item.repositoryId)?.label ?? "Built-in models"}
-                          thumbnailUrl={thumbnails[previewId]?.revision === item.representative.sha ? thumbnails[previewId]?.url : undefined}
+                          thumbnailUrl={thumbnails[previewId]?.revision === (item.representative.thumbnailRevision ?? item.representative.sha) ? thumbnails[previewId]?.url : undefined}
                           thumbnailStatus={thumbnailStatus[previewId]}
                           disabled={isOpeningModel}
                           compact={compactGallery}
@@ -1828,7 +1829,7 @@ export function ModelGalleryView() {
                       >
                         <ModelThumbnail
                           name={entry.name}
-                          url={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.revision === entry.sha ? thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)].url : undefined}
+                          url={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.revision === (entry.thumbnailRevision ?? entry.sha) ? thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)].url : undefined}
                           status={thumbnailStatus[builtInModelRecordId(entry.path, entry.repositoryId)]}
                           className={compactGallery ? "mb-2.5" : "mb-4"}
                         />

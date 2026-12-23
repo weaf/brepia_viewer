@@ -39,6 +39,38 @@ describe("buildBuiltInModels", () => {
     });
   });
 
+  it("fingerprints thumbnails from the model folder, not other folders", () => {
+    const tree = [
+      { path: "Box/box.scad", type: "blob", size: 10, sha },
+      { path: "Box/box.json", type: "blob", size: 5, sha: "b".repeat(40) },
+      { path: "Box/helper.scad", type: "blob", size: 5, sha: "c".repeat(40) },
+      { path: "Other/other.scad", type: "blob", size: 5, sha: "d".repeat(40) },
+      { path: "shared.scad", type: "blob", size: 5, sha: "e".repeat(40) },
+    ];
+    const boxRevision = (entries: typeof tree) =>
+      buildBuiltInModels(source, entries).find(
+        (model) => model.path === "Box/box.scad",
+      )?.thumbnailRevision;
+    const revision = boxRevision(tree);
+    expect(revision).toBeTruthy();
+    // An unrelated folder changing must not invalidate the thumbnail.
+    const otherChanged = tree.map((entry) =>
+      entry.path === "Other/other.scad"
+        ? { ...entry, sha: "f".repeat(40) }
+        : entry,
+    );
+    expect(boxRevision(otherChanged)).toBe(
+      revision,
+    );
+    // A dependency, preset or shared root file changing must.
+    for (const path of ["Box/box.scad", "Box/box.json", "Box/helper.scad", "shared.scad"]) {
+      const changed = tree.map((entry) =>
+        entry.path === path ? { ...entry, sha: "f".repeat(40) } : entry,
+      );
+      expect(boxRevision(changed), path).not.toBe(revision);
+    }
+  });
+
   it("honours the configured library folder and rejects parent paths", () => {
     const models = buildBuiltInModels({ ...source, path: "models" }, [
       { path: "models/inside.scad", type: "blob", size: 1, sha },

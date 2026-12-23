@@ -5,9 +5,29 @@ import {
   BUILT_IN_MODELS_REFRESH_INTERVAL_MS,
   getBuiltInCatalog,
   getLocalModels,
+  type BuiltInCatalogResult,
   type BuiltInModel,
   type LocalModelRecord,
 } from "@/services/localModelLibrary";
+
+/**
+ * A catalog served from the local cache is shown immediately, then
+ * revalidated in the background once it is a few minutes old, so a
+ * normal page reload picks up repository updates without waiting for
+ * the 24-hour cache to expire or pressing Reload. The short grace
+ * period keeps rapid reloads from burning the unauthenticated GitHub
+ * API quota; the Reload button always forces a fresh fetch.
+ */
+export const CATALOG_REVALIDATE_AFTER_MS = 5 * 60 * 1000;
+
+export function shouldRevalidateCatalog(
+  result: Pick<BuiltInCatalogResult, "fromCache" | "updatedAt">,
+  now: number,
+): boolean {
+  return (
+    result.fromCache && now - result.updatedAt >= CATALOG_REVALIDATE_AFTER_MS
+  );
+}
 
 /** Built-in models matching the gallery search and library filter. */
 export function filterBuiltIns(
@@ -68,28 +88,39 @@ export function useModelCatalog({
   }, []);
 
   const reloadBuiltIns = useCallback(
-    async (force = false) => {
-      setIsReloading(true);
-      onError(null);
+    async (
+      force = false,
+      options: { background?: boolean } = {},
+    ): Promise<BuiltInCatalogResult | null> => {
+      if (!options.background) {
+        setIsReloading(true);
+        onError(null);
+      }
       try {
         const result = await getBuiltInCatalog(force);
         setBuiltIns(result.models);
         setBuiltInsUpdatedAt(result.updatedAt);
         setIsBuiltInCache(result.fromCache);
         setIsBuiltInSnapshot(result.fromSnapshot);
+        return result;
       } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Could not load built-in models.";
-        onError(message);
-        toast({
-          title: "Built-in models could not be loaded",
-          description: message,
-          variant: "destructive",
-        });
+        // A background revalidation that fails keeps the catalog that
+        // is already on screen; only foreground loads report errors.
+        if (!options.background) {
+          const message =
+            error instanceof Error
+              ? error.message
+              : "Could not load built-in models.";
+          onError(message);
+          toast({
+            title: "Built-in models could not be loaded",
+            description: message,
+            variant: "destructive",
+          });
+        }
+        return null;
       } finally {
-        setIsReloading(false);
+        if (!options.background) setIsReloading(false);
         setIsLoadingGallery(false);
       }
     },
@@ -97,7 +128,14 @@ export function useModelCatalog({
   );
 
   useEffect(() => {
-    void Promise.all([reloadBuiltIns(), refreshLocalModels()]).catch(
+    void Promise.all([
+      reloadBuiltIns().then((result) => {
+        if (result && shouldRevalidateCatalog(result, Date.now())) {
+          void reloadBuiltIns(true, { background: true });
+        }
+      }),
+      refreshLocalModels(),
+    ]).catch(
       (error: unknown) => {
         const message =
           error instanceof Error

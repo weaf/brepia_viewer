@@ -12,7 +12,12 @@ vi.mock("@/services/localModelLibrary", () => ({
   getLocalModels: vi.fn(),
 }));
 
-import { filterBuiltIns, filterUploads } from "./useModelCatalog";
+import {
+  CATALOG_REVALIDATE_AFTER_MS,
+  filterBuiltIns,
+  filterUploads,
+  shouldRevalidateCatalog,
+} from "./useModelCatalog";
 import type {
   BuiltInModel,
   LocalModelRecord,
@@ -74,5 +79,27 @@ describe("filterUploads", () => {
     expect(filterUploads(uploads, "box", "all")).toEqual([uploads[0]]);
     expect(filterUploads(uploads, "VASE.SCAD", "uploads")).toEqual([uploads[1]]);
     expect(filterUploads(uploads, "missing", "all")).toEqual([]);
+  });
+});
+
+describe("shouldRevalidateCatalog", () => {
+  it("revalidates a cached catalog once it is a few minutes old", () => {
+    const now = 1_000_000_000;
+    expect(
+      shouldRevalidateCatalog(
+        { fromCache: true, updatedAt: now - CATALOG_REVALIDATE_AFTER_MS },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      shouldRevalidateCatalog({ fromCache: true, updatedAt: now - 1000 }, now),
+    ).toBe(false);
+    // A catalog that just came from the API needs no revalidation.
+    expect(
+      shouldRevalidateCatalog(
+        { fromCache: false, updatedAt: now - CATALOG_REVALIDATE_AFTER_MS * 10 },
+        now,
+      ),
+    ).toBe(false);
   });
 });

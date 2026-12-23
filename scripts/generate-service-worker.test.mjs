@@ -277,6 +277,48 @@ describe("generated service worker runtime", () => {
     expect(intercepted).toBe(false);
   });
 
+  it("serves updated model data from the network, cache only offline", async () => {
+    // Regression: stale-while-revalidate answered Reload with the old
+    // tree/source while the fresh copy only landed in the cache, so
+    // repository updates stayed invisible until local data was cleared.
+    let online = true;
+    let version = 1;
+    const fetchImpl = vi.fn(async () => {
+      if (!online) throw new Error("offline");
+      return new Response(`model v${version}`);
+    });
+    const worker = makeWorker(fetchImpl);
+    const raw =
+      "https://raw.githubusercontent.com/Noty-design/Parametric-designs/main/a.scad";
+    const tree =
+      "https://api.github.com/repos/Noty-design/Parametric-designs/git/trees/main?recursive=1";
+
+    const first = await worker.dispatch("fetch", {
+      request: worker.request(raw),
+    });
+    expect(await first.text()).toBe("model v1");
+    await worker.dispatch("fetch", { request: worker.request(tree) });
+
+    // The repository updates; the very next fetch (Reload, reopening
+    // the model) must see v2, not the cached v1.
+    version = 2;
+    const reloaded = await worker.dispatch("fetch", {
+      request: worker.request(raw),
+    });
+    expect(await reloaded.text()).toBe("model v2");
+    const reloadedTree = await worker.dispatch("fetch", {
+      request: worker.request(tree),
+    });
+    expect(await reloadedTree.text()).toBe("model v2");
+
+    // Offline, the last fetched copy is served instead of failing.
+    online = false;
+    const offline = await worker.dispatch("fetch", {
+      request: worker.request(raw),
+    });
+    expect(await offline.text()).toBe("model v2");
+  });
+
   it("skipWaiting only when the page asks for the update", async () => {
     const worker = makeWorker(vi.fn(async () => new Response("net")));
     await worker.dispatch("message", { data: { type: "OTHER" } });

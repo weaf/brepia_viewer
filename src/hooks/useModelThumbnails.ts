@@ -5,8 +5,10 @@ import type { useOpenSCAD } from "@/hooks/useOpenSCAD";
 import {
   builtInModelRecordId,
   getCachedModelThumbnail,
+  getCachedThumbnailRevision,
   loadBuiltInProject,
   saveCachedModelThumbnail,
+  saveCachedThumbnailRevision,
   type BuiltInModel,
   type LocalModelRecord,
 } from "@/services/localModelLibrary";
@@ -131,28 +133,39 @@ export function useModelThumbnails({
     [previewProjectColored, writeFile],
   );
 
+  /**
+   * Show the locally cached thumbnail for this exact revision when one
+   * exists; only on a miss is the model loaded (loadRecord) and rendered
+   * once, then saved under the revision. An unchanged model therefore
+   * costs one IndexedDB read per gallery visit — no download, no
+   * compile, no render — and a changed revision renders a fresh image
+   * automatically.
+   */
   const ensureModelThumbnail = useCallback(
-    async (
-      record: LocalModelRecord,
-      revision: string,
-      displayRevision = revision,
-    ) => {
-      const cacheKey = `${record.id}:${revision}`;
+    async (input: {
+      id: string;
+      name: string;
+      revision: string;
+      displayRevision: string;
+      loadRecord: () => Promise<LocalModelRecord>;
+    }) => {
+      const { id, name, revision, displayRevision, loadRecord } = input;
+      const cacheKey = `${id}:${revision}`;
       if (thumbnailInFlightRef.current.has(cacheKey)) return;
       thumbnailInFlightRef.current.add(cacheKey);
-      setThumbnailStatus((current) => ({ ...current, [record.id]: "loading" }));
+      setThumbnailStatus((current) => ({ ...current, [id]: "loading" }));
       try {
-        let cached: Blob | undefined;
+        let blob: Blob | undefined;
         try {
-          cached = await getCachedModelThumbnail(record.id, revision);
+          blob = await getCachedModelThumbnail(id, revision);
         } catch (error) {
           console.warn(
-            `[Model gallery] Could not read cached thumbnail for ${record.name}; rendering a fresh one:`,
+            `[Model gallery] Could not read cached thumbnail for ${name}; rendering a fresh one:`,
             error,
           );
         }
-        let blob = cached;
         if (!blob) {
+          const record = await loadRecord();
           const renderJob = thumbnailQueueRef.current.then(() =>
             createModelThumbnail(record),
           );
@@ -162,30 +175,30 @@ export function useModelThumbnails({
           );
           blob = await renderJob;
           try {
-            await saveCachedModelThumbnail(record.id, revision, blob);
+            await saveCachedModelThumbnail(id, revision, blob);
           } catch (error) {
             console.warn(
-              `[Model gallery] Could not cache thumbnail for ${record.name}:`,
+              `[Model gallery] Could not cache thumbnail for ${name}:`,
               error,
             );
           }
         }
         const url = URL.createObjectURL(blob);
-        const previousUrl = thumbnailUrlsRef.current.get(record.id);
+        const previousUrl = thumbnailUrlsRef.current.get(id);
         if (previousUrl) URL.revokeObjectURL(previousUrl);
-        thumbnailUrlsRef.current.set(record.id, url);
+        thumbnailUrlsRef.current.set(id, url);
         setThumbnails((current) => ({
           ...current,
-          [record.id]: { revision: displayRevision, url },
+          [id]: { revision: displayRevision, url },
         }));
         setThumbnailStatus((current) => {
           const next = { ...current };
-          delete next[record.id];
+          delete next[id];
           return next;
         });
       } catch (error) {
-        console.warn(`[Model gallery] Could not render ${record.name}:`, error);
-        setThumbnailStatus((current) => ({ ...current, [record.id]: "failed" }));
+        console.warn(`[Model gallery] Could not render ${name}:`, error);
+        setThumbnailStatus((current) => ({ ...current, [id]: "failed" }));
       } finally {
         thumbnailInFlightRef.current.delete(cacheKey);
       }
@@ -203,16 +216,34 @@ export function useModelThumbnails({
           observer.unobserve(entry.target);
           const uploaded = localModels.find((model) => model.id === id);
           if (uploaded) {
-            void getModelRevision(uploaded)
-              .then((revision) =>
-                ensureModelThumbnail(uploaded, revision, uploaded.updatedAt),
-              )
-              .catch((error: unknown) => {
-                console.warn(
-                  `[Model gallery] Could not fingerprint ${uploaded.name}:`,
-                  error,
-                );
+            void (async () => {
+              // Reuse the remembered content revision while the record
+              // is untouched; re-hash only after an actual change.
+              let revision = await getCachedThumbnailRevision(
+                uploaded.id,
+                uploaded.updatedAt,
+              ).catch(() => undefined);
+              if (!revision) {
+                revision = await getModelRevision(uploaded);
+                await saveCachedThumbnailRevision(
+                  uploaded.id,
+                  uploaded.updatedAt,
+                  revision,
+                ).catch(() => undefined);
+              }
+              await ensureModelThumbnail({
+                id: uploaded.id,
+                name: uploaded.name,
+                revision,
+                displayRevision: uploaded.updatedAt,
+                loadRecord: async () => uploaded,
               });
+            })().catch((error: unknown) => {
+              console.warn(
+                `[Model gallery] Could not fingerprint ${uploaded.name}:`,
+                error,
+              );
+            });
             continue;
           }
           const builtIn = builtIns.find(
@@ -220,9 +251,21 @@ export function useModelThumbnails({
               builtInModelRecordId(model.path, model.repositoryId) === id,
           );
           if (builtIn) {
-            void loadBuiltInProject(builtIn)
-              .then(async ({ project, assetBlobs }) => {
-                const record: LocalModelRecord = {
+            // The catalog fingerprint (blob SHAs of the model folder)
+            // decides cache validity up front: a hit never downloads
+            // the model, a changed model gets a new revision and is
+            // re-rendered once. Catalogs cached by older app versions
+            // lack the fingerprint and fall back to the entry SHA.
+            const revision = builtIn.thumbnailRevision ?? builtIn.sha;
+            void ensureModelThumbnail({
+              id,
+              name: builtIn.name,
+              revision,
+              displayRevision: revision,
+              loadRecord: async () => {
+                const { project, assetBlobs } =
+                  await loadBuiltInProject(builtIn);
+                return {
                   id,
                   name: builtIn.name,
                   origin: "built-in",
@@ -233,16 +276,8 @@ export function useModelThumbnails({
                   sourceRepositoryId: builtIn.repositoryId,
                   sourceSha: builtIn.sha,
                 };
-                const revision = await getModelRevision(record);
-                await ensureModelThumbnail(record, revision, builtIn.sha);
-              })
-              .catch((error: unknown) => {
-                console.warn(
-                  `[Model gallery] Could not load ${builtIn.name} for its thumbnail:`,
-                  error,
-                );
-                setThumbnailStatus((current) => ({ ...current, [id]: "failed" }));
-              });
+              },
+            });
           }
         }
       },

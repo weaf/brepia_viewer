@@ -5,8 +5,9 @@
 // hashed JS/CSS, the OpenSCAD WASM binary, fonts, library zips, HDR), and
 // the cache version is a content hash of those files, so any changed file
 // produces a new service worker with fresh caches. Built-in models are
-// fetched from GitHub at runtime and are handled with a stale-while-
-// revalidate runtime cache in the worker itself.
+// fetched from GitHub at runtime and are handled network-first with a
+// runtime-cache fallback in the worker itself, so repository updates
+// are visible on reload while browsed models stay available offline.
 //
 // Public directory resolution mirrors vite.config.ts: the Nitro output is
 // .output/public, or $BREPIA_PUBLIC_ARTIFACT_DIR/nitro/public when the
@@ -91,9 +92,14 @@ export function renderServiceWorker({ version, precacheUrls }) {
 // - Hashed /assets/ and other same-origin files: cache-first. The
 //   precache version changes whenever any file changes, so cache-first
 //   can never serve a stale build.
-// - Built-in model data (GitHub API tree + raw .scad files) and Google
-//   Fonts: stale-while-revalidate in a runtime cache that survives
-//   app updates, so previously browsed models stay available offline.
+// - Built-in model data (GitHub API tree + raw .scad files):
+//   network-first with a runtime-cache fallback that survives app
+//   updates. Stale-while-revalidate here hid repository updates: the
+//   page always parsed the cached tree/source while the fresh copy
+//   only landed in the cache for next time, so even the Reload button
+//   showed the old model. Online, the network answer wins and refreshes
+//   the cache; offline, previously browsed models stay available.
+// - Google Fonts: stale-while-revalidate in the same runtime cache.
 // - Everything else (user-chosen URL imports etc.) is network-only.
 //
 // Updates never interrupt work: a new worker installs and precaches in
@@ -171,6 +177,22 @@ async function trimCache(cache, maxEntries) {
   }
 }
 
+async function networkFirst(request) {
+  const cache = await caches.open(MODELS);
+  try {
+    const response = await fetch(request);
+    if (isCacheable(response)) {
+      await cache.put(request, response.clone());
+      await trimCache(cache, MODELS_MAX_ENTRIES);
+    }
+    return response;
+  } catch (error) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    throw error;
+  }
+}
+
 async function staleWhileRevalidate(request, event) {
   const cache = await caches.open(MODELS);
   const cached = await cache.match(request);
@@ -222,12 +244,13 @@ async function navigationResponse(request) {
 
 function isModelData(url) {
   if (url.hostname === "raw.githubusercontent.com") return true;
-  if (
+  return (
     url.hostname === "api.github.com" &&
     url.pathname.includes("/git/trees/")
-  ) {
-    return true;
-  }
+  );
+}
+
+function isFontData(url) {
   return (
     url.hostname === "fonts.googleapis.com" ||
     url.hostname === "fonts.gstatic.com"
@@ -256,6 +279,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (isModelData(url)) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
+  if (isFontData(url)) {
     event.respondWith(staleWhileRevalidate(request, event));
   }
   // All other cross-origin requests (user URL imports, analytics, ...)

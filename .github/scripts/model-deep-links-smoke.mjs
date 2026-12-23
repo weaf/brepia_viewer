@@ -117,12 +117,10 @@ try {
       } else {
         await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 60000 });
         await page.getByRole('region', { name: '3D model preview' }).waitFor({ timeout: 45000 });
-        if (device.name === 'mobile') {
-          await page.getByTestId('model-info-tab').waitFor({ timeout: 120000 });
-          await page.getByTestId('model-info-tab').click();
-        }
+        await page.getByTestId('model-info-tab').waitFor({ timeout: 120000 });
+        await page.getByTestId('model-info-tab').click();
         await page.getByTestId('print-readiness').getByText(/Nothing to fix|to check before printing/).waitFor({ timeout: 120000 });
-        if (device.mobile || device.name === 'mobile') await page.getByRole('tab', { name: 'Customize' }).click();
+        await page.getByRole('tab', { name: 'Customize' }).click();
         // Successful OpenSCAD compilation does not imply Three.js has mounted or painted.
         const canvas = page.locator('section[aria-label="3D model preview"] canvas').first();
         await canvas.waitFor({ state: 'visible', timeout: 90000 });

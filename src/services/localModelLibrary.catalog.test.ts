@@ -223,6 +223,53 @@ describe("getBuiltInCatalog fallback", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("forced reload bypasses caches and sees a model updated in the repo", async () => {
+    // Yesterday's catalog is cached locally and still fresh (<24 h).
+    fake.seedCatalogCache(Date.now(), [cachedModel]);
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      Response.json({
+        truncated: false,
+        tree: [
+          {
+            path: "Cached/cached.scad",
+            type: "blob",
+            size: 2,
+            sha: "e".repeat(40),
+          },
+          {
+            path: "New/brand_new.scad",
+            type: "blob",
+            size: 3,
+            sha: "d".repeat(40),
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    // Normal load serves the fresh cache without an API call…
+    const before = await getBuiltInCatalog();
+    expect(before.models.map((model) => model.sha)).toEqual([
+      cachedModel.sha,
+    ]);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // …but Reload forces a network fetch (no-store, so neither the
+    // browser nor the service worker can answer with the old tree)
+    // and the updated + new models appear without clearing local data.
+    const after = await getBuiltInCatalog(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: "no-store" });
+    expect(after.fromCache).toBe(false);
+    expect(after.models.map((model) => model.path).sort()).toEqual([
+      "Cached/cached.scad",
+      "New/brand_new.scad",
+    ]);
+    expect(
+      after.models.find((model) => model.path === "Cached/cached.scad")?.sha,
+    ).toBe("e".repeat(40));
+  });
+
   it("prefers a stale cache that is newer than the snapshot", async () => {
     // Far-future clock: the cache is stale (>24 h) but still newer than
     // the snapshot baked into this build.

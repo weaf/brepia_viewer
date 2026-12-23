@@ -192,6 +192,12 @@ export async function getCachedModelThumbnail(
     : undefined;
 }
 
+const THUMBNAIL_KEY_PREFIX = "model-thumbnail:";
+/** Bounds for the local thumbnail cache: one image per model, oldest
+ * evicted first, so a large gallery cannot grow storage without limit. */
+export const MAX_CACHED_THUMBNAILS = 120;
+export const MAX_CACHED_THUMBNAIL_BYTES = 24 * 1024 * 1024;
+
 export async function saveCachedModelThumbnail(
   modelId: string,
   revision: string,
@@ -199,10 +205,81 @@ export async function saveCachedModelThumbnail(
 ): Promise<void> {
   await withStore(CACHE_STORE, "readwrite", (store) =>
     store.put({
-      key: `model-thumbnail:${modelId}`,
+      key: `${THUMBNAIL_KEY_PREFIX}${modelId}`,
       revision,
       blob,
       updatedAt: Date.now(),
+    }),
+  );
+  // Best-effort eviction; a pruning failure must not fail the save.
+  try {
+    await pruneCachedModelThumbnails(`${THUMBNAIL_KEY_PREFIX}${modelId}`);
+  } catch (error) {
+    console.warn("Could not prune the thumbnail cache.", error);
+  }
+}
+
+async function pruneCachedModelThumbnails(keepKey: string): Promise<void> {
+  const entries = (await withStore(CACHE_STORE, "readonly", (store) =>
+    store.getAll(
+      IDBKeyRange.bound(
+        THUMBNAIL_KEY_PREFIX,
+        THUMBNAIL_KEY_PREFIX + "\uffff",
+      ),
+    ),
+  )) as Array<{ key?: unknown; blob?: unknown; updatedAt?: unknown }>;
+  const thumbnails = entries
+    .filter(
+      (entry): entry is { key: string; blob: Blob; updatedAt: number } =>
+        typeof entry.key === "string" &&
+        entry.blob instanceof Blob &&
+        typeof entry.updatedAt === "number",
+    )
+    .sort((left, right) => left.updatedAt - right.updatedAt);
+  let totalBytes = thumbnails.reduce((sum, entry) => sum + entry.blob.size, 0);
+  let count = thumbnails.length;
+  for (const entry of thumbnails) {
+    if (count <= MAX_CACHED_THUMBNAILS && totalBytes <= MAX_CACHED_THUMBNAIL_BYTES) {
+      break;
+    }
+    if (entry.key === keepKey) continue;
+    await withStore(CACHE_STORE, "readwrite", (store) =>
+      store.delete(entry.key),
+    );
+    totalBytes -= entry.blob.size;
+    count -= 1;
+  }
+}
+
+/**
+ * Remember which content revision a local model's thumbnail was rendered
+ * from, keyed by the record's updatedAt stamp. While updatedAt is
+ * unchanged the gallery can reuse the revision (and thus the cached
+ * thumbnail) without re-hashing every source file and asset blob.
+ */
+export async function getCachedThumbnailRevision(
+  modelId: string,
+  updatedAt: string,
+): Promise<string | undefined> {
+  const cached = (await withStore(CACHE_STORE, "readonly", (store) =>
+    store.get(`model-thumbnail-revision:${modelId}`),
+  )) as { updatedAt?: unknown; revision?: unknown } | undefined;
+  return cached?.updatedAt === updatedAt &&
+    typeof cached.revision === "string"
+    ? cached.revision
+    : undefined;
+}
+
+export async function saveCachedThumbnailRevision(
+  modelId: string,
+  updatedAt: string,
+  revision: string,
+): Promise<void> {
+  await withStore(CACHE_STORE, "readwrite", (store) =>
+    store.put({
+      key: `model-thumbnail-revision:${modelId}`,
+      updatedAt,
+      revision,
     }),
   );
 }
@@ -596,6 +673,11 @@ async function getRepositoryCatalog(
   try {
     const response = await fetch(modelRepositoryApiTreeUrl(source), {
       headers: { Accept: "application/vnd.github+json" },
+      // A forced reload must reach GitHub, not a browser/service-worker
+      // cache: stale-while-revalidate here is exactly why updated repo
+      // models used to stay invisible until local data was cleared.
+      // Normal refreshes revalidate instead of trusting a stored copy.
+      cache: forceRefresh ? "no-store" : "no-cache",
     });
     if (!response.ok) {
       throw new Error(
@@ -663,7 +745,12 @@ async function fetchRepoBytes(
   maxBytes: number,
 ): Promise<Uint8Array> {
   const source = getModelRepository(repositoryId);
-  const response = await fetch(modelRepositoryRawUrl(source, path));
+  // Revalidate against the network so a model updated in its repository
+  // opens as the new version; the service worker falls back to its
+  // cached copy only when the network cannot be reached (offline).
+  const response = await fetch(modelRepositoryRawUrl(source, path), {
+    cache: "no-cache",
+  });
   if (!response.ok) {
     throw new Error(
       `Could not load ${path} from ${source.label} (HTTP ${response.status}).`,

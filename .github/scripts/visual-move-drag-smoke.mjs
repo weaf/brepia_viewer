@@ -185,7 +185,9 @@ try {
       name: "move-desktop.scad", mimeType: "text/plain",
       buffer: Buffer.from("cube([20,20,20],center=true);\n"),
     });
+    await desktopPage.getByTestId("model-info-tab").click();
     await desktopPage.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 90000 });
+    await desktopPage.getByRole("tab", { name: "Customize" }).click();
     await desktopPage.getByRole("button", { name: "Cancel preview" })
       .waitFor({ state: "hidden", timeout: 90000 });
     const desktopMoveToggle = desktopPage.getByRole("button", { name: "Preview visual movement" });
