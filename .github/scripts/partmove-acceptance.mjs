@@ -270,19 +270,42 @@ try {
         if(!ctx)return null;
         ctx.drawImage(bitmap,0,0);
         const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
-        let sx=0,sy=0,count=0;
+        // Cluster blue columns: the centroid of the whole right half
+        // lands between the two components, so take the rightmost
+        // cluster (the moved part) separated by an empty gap.
+        const columns=new Map();
         for(let y=0;y<probe.height;y++){
-          for(let x=Math.floor(probe.width*0.55);x<probe.width;x++){
+          for(let x=Math.floor(probe.width*0.4);x<probe.width;x++){
             const o=(y*probe.width+x)*4;
             const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
-            if(blue>80 && blue>red+30 && blue>green+15){sx+=x;sy+=y;count++;}
+            if(blue>80 && blue>red+30 && blue>green+15){
+              const col=columns.get(x)??{sx:0,sy:0,count:0};
+              col.sx+=x;col.sy+=y;col.count++;
+              columns.set(x,col);
+            }
           }
+        }
+        const xs=[...columns.keys()].sort((a,b)=>a-b);
+        if(!xs.length)return null;
+        let clusterStart=xs[xs.length-1];
+        for(let i=xs.length-1;i>0;i--){
+          if(xs[i]-xs[i-1]>12){clusterStart=xs[i];break;}
+          clusterStart=xs[i-1];
+        }
+        let sx=0,sy=0,count=0;
+        for(const x of xs){
+          if(x<clusterStart)continue;
+          const col=columns.get(x);
+          sx+=col.sx;sy+=col.sy;count+=col.count;
         }
         return count>=20?{x:sx/count,y:sy/count,count}:null;
       },Array.from(repickPng));
       console.log('REPICK_MODEL_POINT',device.name,JSON.stringify(repickPoint));
       const repickPoints=repickPoint
-        ? [{fx:repickPoint.x/repickBounds.width,fy:repickPoint.y/repickBounds.height}]
+        ? [0,-14,14,-28,28].map(dx=>({
+            fx:(repickPoint.x+dx)/repickBounds.width,
+            fy:repickPoint.y/repickBounds.height,
+          }))
         : [];
       for(const fy of [0.3,0.4,0.5,0.2,0.6]){
         for(const fx of [0.9,0.95,0.85,0.8,0.75,0.7,0.65,0.55,0.45,0.35,0.25]){
