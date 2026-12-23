@@ -18,6 +18,8 @@ interface ViewGizmoProps {
   onViewChange?: () => void;
   alignment?: Alignment;
   margin?: [number, number];
+  /** Cube size relative to drei's default (~100px across in the HUD). */
+  scale?: number;
 }
 
 type ControlsWithTarget = {
@@ -53,6 +55,7 @@ export function ViewGizmo({
   onViewChange,
   alignment = 'bottom-right',
   margin = [80, 80],
+  scale = 1,
 }: ViewGizmoProps) {
   const camera = useThree((state) => state.camera);
   const rawControls = useThree((state) => state.controls);
@@ -95,8 +98,10 @@ export function ViewGizmo({
   );
   return (
     <GizmoHelper alignment={alignment} margin={margin}>
-      {/* @ts-expect-error drei 10.0.7 types this ignored callback return as null. */}
-      <GizmoViewcube onClick={handleClick} />
+      <group scale={scale}>
+        {/* @ts-expect-error drei 10.0.7 types this ignored callback return as null. */}
+        <GizmoViewcube onClick={handleClick} />
+      </group>
     </GizmoHelper>
   );
 }

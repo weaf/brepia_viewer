@@ -422,11 +422,12 @@ test("sticky viewer and dimension handle experiments are opt-in and persist", as
   });
   await expect(page.getByTestId("dimension-handle-x")).toContainText("Width");
   // The handle label is offset inward and must not cover the
-  // dimension strip, view presets, or toolbar on mobile.
+  // toolbar on mobile. No dimension strip or view-preset text row
+  // sits over the model any more.
+  await expect(page.getByTestId("model-dimension-strip")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Model view" })).toHaveCount(0);
   const handleLabel = page.getByTestId("dimension-handle-x");
   for (const control of [
-    page.getByTestId("model-dimension-strip"),
-    page.getByRole("group", { name: "Model view" }),
     page.getByTestId("viewer-fit-toolbar-button"),
     page.getByRole("button", { name: "Orthographic view" }),
   ]) {
@@ -492,22 +493,38 @@ test("no-drag-handles notice never overlaps viewer controls and dismisses per mo
     });
   const workspace = page.getByTestId("model-workspace");
   await expect(workspace).toBeVisible();
-  const strip = page.getByTestId("model-dimension-strip");
-  await expect(strip).toBeVisible({ timeout: 60_000 });
-  const viewPresets = page.getByRole("group", { name: "Model view" });
   const fitButton = page.getByTestId("viewer-fit-toolbar-button");
   const orthoButton = page.getByRole("button", { name: "Orthographic view" });
 
-  // The one-time gesture hint also stays clear of strip/presets/tools.
+  // Clean 3D view: no dimension strip, no Front/Top/Side/Fit text
+  // pill. Orientation cube visible by default; projection is the
+  // restored square/cube icons and Fit is an icon (accessible
+  // names, no visible text), all in one compact toolbar row.
+  await expect(
+    page.getByRole("button", { name: "Hide orientation cube" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(orthoButton).toHaveText("");
+  await expect(
+    page.getByRole("button", { name: "Perspective view" }),
+  ).toHaveText("");
+  await expect(page.getByTestId("model-dimension-strip")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Model view" })).toHaveCount(0);
+  await expect(fitButton).toBeVisible({ timeout: 60_000 });
+  await expect(fitButton).toHaveText("");
+  const [fitBox, orthoBox] = await Promise.all([
+    fitButton.boundingBox(),
+    orthoButton.boundingBox(),
+  ]);
+  expect(fitBox).not.toBeNull();
+  expect(orthoBox).not.toBeNull();
+  expect(Math.abs(fitBox!.y - orthoBox!.y)).toBeLessThan(8);
+
+  // The one-time gesture hint also stays clear of the toolbar.
   const gestureHint = page.locator("p", { hasText: "Drag to rotate" });
   if (await gestureHint.isVisible().catch(() => false)) {
-    expect(await overlaps(gestureHint, strip)).toBe(false);
-    expect(await overlaps(gestureHint, viewPresets)).toBe(false);
+    expect(await overlaps(gestureHint, fitButton)).toBe(false);
     expect(await overlaps(gestureHint, orthoButton)).toBe(false);
   }
-  // The dimension strip itself clears the wrapped toolbar.
-  expect(await overlaps(strip, viewPresets)).toBe(false);
-  expect(await overlaps(strip, orthoButton)).toBe(false);
 
   const enableExperiment = async (name: string) => {
     await page.getByRole("button", { name: "Experimental menu" }).click();
@@ -522,7 +539,7 @@ test("no-drag-handles notice never overlaps viewer controls and dismisses per mo
     "No drag handles for this model — adjust in Customize.",
   );
   // Sticky off: the notice is its own row under the canvas.
-  for (const control of [strip, viewPresets, fitButton, orthoButton]) {
+  for (const control of [fitButton, orthoButton]) {
     expect(await overlaps(notice, control)).toBe(false);
   }
 
@@ -530,7 +547,7 @@ test("no-drag-handles notice never overlaps viewer controls and dismisses per mo
   await enableExperiment("Enable sticky 3D view on mobile");
   await expect(workspace).toHaveAttribute("data-sticky-viewer", "true");
   await expect(notice).toBeVisible();
-  for (const control of [strip, viewPresets, fitButton, orthoButton]) {
+  for (const control of [fitButton, orthoButton]) {
     expect(await overlaps(notice, control)).toBe(false);
   }
 
