@@ -559,7 +559,10 @@ test("experimental theme applies at once, persists, and Default restores", async
   expect(ocean.mainBackground).toBe("rgb(11, 22, 34)");
   expect(ocean.headerBackground).toBe("rgb(11, 22, 34)");
   expect(ocean.headingColor).toBe("rgb(227, 238, 247)");
-  expect(ocean.uploadBackground).toBe("rgb(76, 195, 255)");
+  // Button colors transition; poll until the animation lands.
+  await expect
+    .poll(async () => (await appearance()).uploadBackground)
+    .toBe("rgb(76, 195, 255)");
   expect(ocean.accent).toBe("76 195 255");
   expect(ocean.stored).toBe("ocean");
   expect(ocean.viewerLightness).toBe("16");
@@ -583,7 +586,9 @@ test("experimental theme applies at once, persists, and Default restores", async
   expect(light.mainBackground).toBe("rgb(246, 246, 246)");
   expect(light.headerBackground).toBe("rgb(246, 246, 246)");
   expect(light.headingColor).toBe("rgb(25, 26, 26)");
-  expect(light.uploadBackground).toBe("rgb(0, 114, 188)");
+  await expect
+    .poll(async () => (await appearance()).uploadBackground)
+    .toBe("rgb(0, 114, 188)");
 
   // Back to Default restores the established look and clears the dot.
   await page.getByRole("button", { name: "Experimental menu" }).click();
