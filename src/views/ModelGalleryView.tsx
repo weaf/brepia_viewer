@@ -723,14 +723,14 @@ export function ModelGalleryView() {
       <main className="flex h-full min-h-0 flex-col bg-[#191a1a] text-adam-text-primary">
         <header
           data-testid="model-editor-header"
-          className="flex shrink-0 flex-row items-center justify-between gap-2 border-b border-adam-neutral-700 px-2 py-1.5 sm:px-3"
+          className="flex shrink-0 flex-row items-center justify-between gap-1.5 border-b border-adam-neutral-700 px-1.5 py-1.5 sm:gap-2 sm:px-3"
         >
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-11 w-11 shrink-0"
+              className="h-11 w-10 shrink-0 sm:w-11"
               aria-label="Back to model gallery"
               onClick={backToGallery}
             >
@@ -749,11 +749,11 @@ export function ModelGalleryView() {
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center justify-end gap-1">
+          <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1">
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
                 ref={shareButtonRef}
-                className="h-11 w-11 shrink-0 gap-1 px-0"
+                className="h-11 w-10 shrink-0 gap-1 px-0 sm:w-11"
                 disabled={!!historyPreviewSnapshot}
                 aria-label="Share model link"
                 aria-expanded={shareLink !== null}
@@ -801,7 +801,7 @@ export function ModelGalleryView() {
                   size="sm"
                   variant="outline"
                   disabled={exportingFormat !== null}
-                  className="h-11 min-h-11 shrink-0 gap-1.5 px-2.5 text-xs sm:px-3"
+                  className="h-11 min-h-11 shrink-0 gap-1.5 px-2 text-[11px] sm:px-3 sm:text-xs"
                   aria-label="Export model"
                   title={exportingFormat !== null
                     ? "Export in progress…"
@@ -944,7 +944,7 @@ export function ModelGalleryView() {
               size="sm"
               onClick={() => void saveActiveRecord()}
               disabled={!!historyPreviewSnapshot}
-              className="h-11 min-h-11 shrink-0 gap-1.5 px-2 text-xs sm:px-3"
+              className="h-11 min-h-11 shrink-0 gap-1.5 px-1.5 text-[11px] sm:px-3 sm:text-xs"
               aria-label="Save locally"
               title="Save this model in this browser"
             >

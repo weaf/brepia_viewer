@@ -895,8 +895,11 @@ export function ThreeScene({
       </div>
 
 
+      {/* Above the dimension strip and the (possibly wrapped) toolbar,
+          below the path chip and expand button, and under them in
+          z-order: the hint must never cover viewer controls. */}
       {!gestureHintDismissed && (
-        <p className="pointer-events-none absolute left-2 top-14 z-10 flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
+        <p className="pointer-events-none absolute bottom-[8.5rem] left-2 z-[5] flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85 sm:bottom-[5.5rem]">
           <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
           <button
             type="button"

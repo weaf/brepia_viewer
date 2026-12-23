@@ -84,7 +84,9 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   const nameBox = await modelName.boundingBox();
   expect(nameBox).not.toBeNull();
   expect(nameBox!.height).toBeLessThan(24);
-  expect(nameBox!.width).toBeGreaterThan(40);
+  // Narrower mobile icon buttons/padding give the name a usable
+  // column (it used to truncate to a few characters, e.g. "Big…").
+  expect(nameBox!.width).toBeGreaterThan(72);
   const nameStyle = await modelName.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
@@ -419,6 +421,28 @@ test("sticky viewer and dimension handle experiments are opt-in and persist", as
     timeout: 60_000,
   });
   await expect(page.getByTestId("dimension-handle-x")).toContainText("Width");
+  // The handle label is offset inward and must not cover the
+  // dimension strip, view presets, or toolbar on mobile.
+  const handleLabel = page.getByTestId("dimension-handle-x");
+  for (const control of [
+    page.getByTestId("model-dimension-strip"),
+    page.getByRole("group", { name: "Model view" }),
+    page.getByTestId("viewer-fit-toolbar-button"),
+    page.getByRole("button", { name: "Orthographic view" }),
+  ]) {
+    const [labelBox, controlBox] = await Promise.all([
+      handleLabel.boundingBox(),
+      control.boundingBox(),
+    ]);
+    expect(labelBox).not.toBeNull();
+    expect(controlBox).not.toBeNull();
+    const intersects =
+      labelBox!.x < controlBox!.x + controlBox!.width &&
+      labelBox!.x + labelBox!.width > controlBox!.x &&
+      labelBox!.y < controlBox!.y + controlBox!.height &&
+      labelBox!.y + labelBox!.height > controlBox!.y;
+    expect(intersects).toBe(false);
+  }
 
   // Choices persist per device across a reload.
   await page.reload();
@@ -434,4 +458,89 @@ test("sticky viewer and dimension handle experiments are opt-in and persist", as
       name: "Enable direct manipulation dimension handles",
     }),
   ).toHaveAttribute("aria-checked", "true");
+});
+
+test("no-drag-handles notice never overlaps viewer controls and dismisses per model", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Radix menu tap is covered in Chromium");
+  const overlaps = async (
+    a: ReturnType<typeof page.getByTestId>,
+    b: ReturnType<typeof page.getByTestId>,
+  ) => {
+    const [boxA, boxB] = await Promise.all([a.boundingBox(), b.boundingBox()]);
+    expect(boxA).not.toBeNull();
+    expect(boxB).not.toBeNull();
+    return (
+      boxA!.x < boxB!.x + boxB!.width &&
+      boxA!.x + boxA!.width > boxB!.x &&
+      boxA!.y < boxB!.y + boxB!.height &&
+      boxA!.y + boxA!.height > boxB!.y
+    );
+  };
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  // A parameter that is not a safely identifiable main dimension:
+  // no drag handles, so the notice appears.
+  await page
+    .locator('input[type="file"][accept=".scad,.scad.txt"]')
+    .setInputFiles({
+      name: "plain-cube.scad",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        ["// Size", "size = 10; // [5:1:50]", "cube(size);", ""].join("\n"),
+      ),
+    });
+  const workspace = page.getByTestId("model-workspace");
+  await expect(workspace).toBeVisible();
+  const strip = page.getByTestId("model-dimension-strip");
+  await expect(strip).toBeVisible({ timeout: 60_000 });
+  const viewPresets = page.getByRole("group", { name: "Model view" });
+  const fitButton = page.getByTestId("viewer-fit-toolbar-button");
+  const orthoButton = page.getByRole("button", { name: "Orthographic view" });
+
+  // The one-time gesture hint also stays clear of strip/presets/tools.
+  const gestureHint = page.locator("p", { hasText: "Drag to rotate" });
+  if (await gestureHint.isVisible().catch(() => false)) {
+    expect(await overlaps(gestureHint, strip)).toBe(false);
+    expect(await overlaps(gestureHint, viewPresets)).toBe(false);
+    expect(await overlaps(gestureHint, orthoButton)).toBe(false);
+  }
+  // The dimension strip itself clears the wrapped toolbar.
+  expect(await overlaps(strip, viewPresets)).toBe(false);
+  expect(await overlaps(strip, orthoButton)).toBe(false);
+
+  const enableExperiment = async (name: string) => {
+    await page.getByRole("button", { name: "Experimental menu" }).click();
+    await page.getByRole("menuitemcheckbox", { name }).click();
+    await page.keyboard.press("Escape");
+  };
+  await enableExperiment("Enable direct manipulation dimension handles");
+
+  const notice = page.getByTestId("direct-manipulation-no-handles");
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText(
+    "No drag handles for this model — adjust in Customize.",
+  );
+  // Sticky off: the notice is its own row under the canvas.
+  for (const control of [strip, viewPresets, fitButton, orthoButton]) {
+    expect(await overlaps(notice, control)).toBe(false);
+  }
+
+  // Sticky on: same guarantee in the pinned layout.
+  await enableExperiment("Enable sticky 3D view on mobile");
+  await expect(workspace).toHaveAttribute("data-sticky-viewer", "true");
+  await expect(notice).toBeVisible();
+  for (const control of [strip, viewPresets, fitButton, orthoButton]) {
+    expect(await overlaps(notice, control)).toBe(false);
+  }
+
+  // Dismissing is remembered for this model: toggling the experiment
+  // off and on does not bring the notice back.
+  await page
+    .getByRole("button", { name: "Dismiss drag handles notice" })
+    .click();
+  await expect(notice).toHaveCount(0);
+  await enableExperiment("Enable direct manipulation dimension handles");
+  await enableExperiment("Enable direct manipulation dimension handles");
+  await expect(notice).toHaveCount(0);
 });
