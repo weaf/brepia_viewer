@@ -403,6 +403,8 @@ test("sticky viewer and dimension handle experiments are opt-in and persist", as
   await page
     .getByRole("menuitemcheckbox", { name: "Enable sticky 3D view on mobile" })
     .click();
+  // The menu closes on toggle; reopen for the second experiment.
+  await page.getByRole("button", { name: "Experimental menu" }).click();
   await page
     .getByRole("menuitemcheckbox", {
       name: "Enable direct manipulation dimension handles",
