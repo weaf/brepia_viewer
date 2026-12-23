@@ -255,23 +255,50 @@ try {
       assert.equal(await selector.inputValue(),'0');
       // Selecting a moved part from the 3D canvas (not just the fallback
       // selector) must remain possible after switching to another part.
-      await hitCanvas.screenshot({path:path.join(proof,device.name+'-moved-part-before-repick.png')});
+      const repickPng=await hitCanvas.screenshot({path:path.join(proof,device.name+'-moved-part-before-repick.png')});
       const repickBounds=await hitCanvas.boundingBox();
       assert.ok(repickBounds,'3D canvas vanished after moving the part');
-      // The selected box starts at the far right of the test viewport.
-      // Moving +X shifts it farther right. The old grid capped at 75%
-      // width and never hit the displaced geometry, a test defect.
-      let repicked=false;
-      for(const fy of [0.3,0.4,0.5,0.2,0.6,0.7,0.8]){
+      // Aim at the rendered moved component (blue pixels in the right
+      // half), like the initial pick. A fixed grid misses it now that
+      // the scroll-locked mobile canvas is shorter, and taps low in
+      // the canvas hit the toolbar overlay instead of the model.
+      const repickPoint=await page.evaluate(async (pngBytes) => {
+        const bitmap=await createImageBitmap(new Blob([Uint8Array.from(pngBytes)],{type:'image/png'}));
+        const probe=document.createElement('canvas');
+        probe.width=bitmap.width;probe.height=bitmap.height;
+        const ctx=probe.getContext('2d',{willReadFrequently:true});
+        if(!ctx)return null;
+        ctx.drawImage(bitmap,0,0);
+        const pixels=ctx.getImageData(0,0,probe.width,probe.height).data;
+        let sx=0,sy=0,count=0;
+        for(let y=0;y<probe.height;y++){
+          for(let x=Math.floor(probe.width*0.55);x<probe.width;x++){
+            const o=(y*probe.width+x)*4;
+            const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
+            if(blue>80 && blue>red+30 && blue>green+15){sx+=x;sy+=y;count++;}
+          }
+        }
+        return count>=20?{x:sx/count,y:sy/count,count}:null;
+      },Array.from(repickPng));
+      console.log('REPICK_MODEL_POINT',device.name,JSON.stringify(repickPoint));
+      const repickPoints=repickPoint
+        ? [{fx:repickPoint.x/repickBounds.width,fy:repickPoint.y/repickBounds.height}]
+        : [];
+      for(const fy of [0.3,0.4,0.5,0.2,0.6]){
         for(const fx of [0.9,0.95,0.85,0.8,0.75,0.7,0.65,0.55,0.45,0.35,0.25]){
+          if(device.mobile && fy < 0.4 && fx >= 0.65) continue;
+          repickPoints.push({fx,fy});
+        }
+      }
+      let repicked=false;
+      for(const {fx,fy} of repickPoints){
           const x=repickBounds.x+repickBounds.width*fx;
           const y=repickBounds.y+repickBounds.height*fy;
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
           await pause(150);
+          if((await selector.count())===0)break;
           if((await selector.inputValue())==='1'){repicked=true;break;}
-        }
-        if(repicked)break;
       }
       if(!repicked) {
         await page.screenshot({path:path.join(proof,device.name+'-repick-failed.png'),fullPage:true});
