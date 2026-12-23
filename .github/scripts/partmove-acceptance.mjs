@@ -274,7 +274,8 @@ try {
         // lands between the two components, so take the rightmost
         // cluster (the moved part) separated by an empty gap.
         const columns=new Map();
-        for(let y=0;y<probe.height;y++){
+        // Exclude the bottom toolbar row: its blue buttons are not model.
+        for(let y=0;y<Math.floor(probe.height*0.72);y++){
           for(let x=Math.floor(probe.width*0.4);x<probe.width;x++){
             const o=(y*probe.width+x)*4;
             const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
