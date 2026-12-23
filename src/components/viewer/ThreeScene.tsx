@@ -11,6 +11,8 @@ import * as THREE from "three";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Lock, Moon, Move3D, Ruler, Sun, Undo2, Unlock, X } from "lucide-react";
 import { ViewGizmo } from "@/components/viewer/ViewGizmo";
+import OrthographicCube from "@/components/viewer/OrthographicCube";
+import PerspectiveCube from "@/components/viewer/PerspectiveCube";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -179,11 +181,12 @@ export function ThreeScene({
   const sceneHostRef = useRef<HTMLDivElement>(null);
   const renderedModelRef = useRef<THREE.Group>(null);
   const [measurementPoints, setMeasurementPoints] = useState<ModelPoint[]>([]);
-  // Keep the initial layout stable across responsive resizes. Desktop retains
-  // the existing visible cube by default, while mobile gains an explicit cube
-  // toggle without permanently consuming the smaller viewport.
+  // Keep the initial layout stable across responsive resizes. The
+  // orientation cube is visible by default on mobile and desktop
+  // alike (Tony asked for it back); the cube button in the toolbar
+  // toggles it off/on for the session.
   const [initialIsMobile] = useState(isMobile);
-  const [showViewGizmo, setShowViewGizmo] = useState(() => !isMobile);
+  const [showViewGizmo, setShowViewGizmo] = useState(true);
   const defaultBackgroundLightness = useMemo(
     () => hexColorToLightness(backgroundColor),
     [backgroundColor],
@@ -772,7 +775,13 @@ export function ThreeScene({
             <ViewGizmo
               onViewChange={preserveCamera}
               alignment={initialIsMobile ? "top-right" : "bottom-right"}
-              margin={initialIsMobile ? [58, 58] : [80, 80]}
+              // Smaller than drei's default cube. On mobile the centre
+              // sits below the expand button (right-3 top-3, 40px) and
+              // right of the file-name chip (max-w calc(100%-5rem)), so
+              // the ~62px cube overlaps neither; on desktop it clears
+              // the bottom toolbar.
+              margin={initialIsMobile ? [40, 94] : [48, 100]}
+              scale={initialIsMobile ? 0.62 : 0.72}
             />
           )}
         </Canvas>
@@ -874,7 +883,7 @@ export function ThreeScene({
       )}
       <div
         className={cn(
-          "absolute bottom-2 left-2 z-10 flex w-20 items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-1 py-1 backdrop-blur-sm sm:w-44 sm:gap-2 sm:px-2",
+          "absolute bottom-2 left-2 z-10 flex w-16 items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-1 py-1 backdrop-blur-sm sm:w-44 sm:gap-2 sm:px-2",
         )}
         title="Viewer background"
       >
@@ -899,7 +908,7 @@ export function ThreeScene({
           below the path chip and expand button, and under them in
           z-order: the hint must never cover viewer controls. */}
       {!gestureHintDismissed && (
-        <p className="pointer-events-none absolute bottom-[8.5rem] left-2 z-[5] flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85 sm:bottom-[5.5rem]">
+        <p className="pointer-events-none absolute bottom-[5.5rem] left-2 z-[5] flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
           <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
           <button
             type="button"
@@ -914,13 +923,15 @@ export function ThreeScene({
 
       <div
         className={cn(
-          "absolute z-10 flex max-w-[calc(100%-6.5rem)] flex-col items-end",
+          "absolute z-10 flex max-w-[calc(100%-5.25rem)] flex-col items-end sm:max-w-[calc(100%-13rem)]",
           initialIsMobile ? "bottom-2 right-2" : "bottom-2 right-9",
         )}
       >
-        {/* Wrap instead of sliding under the background-brightness
-            control on narrow viewports. */}
-        <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
+        {/* One compact row beside the background-brightness control:
+            icon projection toggle instead of the Ortho/Persp text pill
+            keeps presets + tools on a single line on mobile. Wrap is
+            only a fallback on very narrow viewports. */}
+        <div className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-2">
           <div
             role="group"
             aria-label="Model view"
@@ -934,7 +945,7 @@ export function ThreeScene({
                 title={`${preset.label} view, fitted`}
                 disabled={framingRadius === null}
                 onClick={() => applyViewPreset(preset)}
-                className="h-8 rounded-full px-2 text-[11px] font-medium text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+                className="h-8 rounded-full px-1.5 text-[11px] font-medium text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue sm:px-2"
               >
                 {preset.label}
               </button>
@@ -946,7 +957,7 @@ export function ThreeScene({
               data-testid="viewer-fit-toolbar-button"
               disabled={framingRadius === null}
               onClick={resetView}
-              className="h-8 rounded-full px-2 text-[11px] font-semibold text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              className="h-8 rounded-full px-1.5 text-[11px] font-semibold text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue sm:px-2"
             >
               Fit
             </button>
@@ -954,7 +965,7 @@ export function ThreeScene({
           {visualEditAllowed && (
             <Button type="button" size="icon"
               variant={visualMoving ? "secondary" : "ghost"}
-              className="h-8 w-8 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm"
+              className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
               aria-label="Preview visual movement"
               title="Move model or selected part"
               aria-pressed={visualMoving}
@@ -974,7 +985,7 @@ export function ThreeScene({
             type="button"
             size="icon"
             variant={measuring ? "secondary" : "ghost"}
-            className="h-8 w-8 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm"
+            className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
             aria-label={measuring ? "Turn off measurement" : "Measure distance or angle"}
             title={measuring ? "Turn off measurement" : "Measure distance or angle"}
             aria-pressed={measuring}
@@ -999,7 +1010,7 @@ export function ThreeScene({
           <Button
             type="button"
             variant={uprightLocked ? "secondary" : "ghost"}
-            className="h-8 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-1.5 text-adam-text-primary backdrop-blur-sm sm:px-2"
+            className="h-8 w-7 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-0 text-adam-text-primary backdrop-blur-sm sm:w-auto sm:px-2"
             aria-label="Lock rotation upright"
             aria-pressed={uprightLocked}
             title={
@@ -1022,7 +1033,7 @@ export function ThreeScene({
             type="button"
             variant={showViewGizmo ? "secondary" : "ghost"}
             size="icon"
-            className="h-8 w-8 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm"
+            className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
             aria-label={
               showViewGizmo ? "Hide orientation cube" : "Show orientation cube"
             }
@@ -1034,10 +1045,10 @@ export function ThreeScene({
           >
             <Box className="h-4 w-4" />
           </Button>
-          {/* Labeled segmented control instead of the ambiguous
-              cube-icon switch (which read as a wireframe toggle and
-              had no accessible name): the pressed segment is the
-              active projection. */}
+          {/* The original cube icons (square = orthographic, cube =
+              perspective), restored at Tony's request instead of the
+              Ortho/Persp text pill. Accessible names and pressed
+              state carry the meaning the text used to. */}
           <div
             role="group"
             aria-label="Projection"
@@ -1050,13 +1061,13 @@ export function ThreeScene({
               title="Orthographic view (parallel lines stay parallel, true scale)"
               onClick={() => setIsOrthographic(true)}
               className={cn(
-                "h-7 rounded-full px-1.5 text-[11px] font-medium text-adam-text-primary sm:px-2",
+                "flex h-7 w-7 items-center justify-center rounded-full text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",
                 isOrthographic
                   ? "bg-adam-blue text-white"
                   : "opacity-70 hover:opacity-100",
               )}
             >
-              Ortho
+              <OrthographicCube className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -1065,13 +1076,13 @@ export function ThreeScene({
               title="Perspective view (nearer parts look larger)"
               onClick={() => setIsOrthographic(false)}
               className={cn(
-                "h-7 rounded-full px-1.5 text-[11px] font-medium text-adam-text-primary sm:px-2",
+                "flex h-7 w-7 items-center justify-center rounded-full text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",
                 !isOrthographic
                   ? "bg-adam-blue text-white"
                   : "opacity-70 hover:opacity-100",
               )}
             >
-              Persp
+              <PerspectiveCube className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

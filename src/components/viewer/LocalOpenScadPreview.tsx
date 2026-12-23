@@ -704,12 +704,12 @@ export function LocalOpenScadPreview({
       {/* Overlay chip, not in-flow: taking layout height shortened the
           mobile canvas enough to push the model under the top controls.
           Pointer-events-none so it never blocks a drag. On narrow
-          viewports it sits above the wrapped two-row viewer toolbar
-          (bottom-2 + two 2rem rows) instead of across it. */}
+          viewports it sits above the one-row viewer toolbar
+          (bottom-2 + one 2rem row) instead of across it. */}
       {printReadiness && !fastStlOnly && (
         <p
           data-testid="model-dimension-strip"
-          className="pointer-events-none absolute bottom-[5.25rem] left-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-white/10 bg-black/60 px-2 py-1 text-[11px] text-white/80 sm:bottom-12"
+          className="pointer-events-none absolute bottom-[3.25rem] left-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-white/10 bg-black/60 px-2 py-1 text-[11px] text-white/80 sm:bottom-12"
         >
           <span className="font-medium text-white">
             {printReadiness.dimensionsMm.map((value) => (value >= 100 ? value.toFixed(1) : value.toFixed(2))).join(" × ")} mm

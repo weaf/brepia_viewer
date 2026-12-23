@@ -498,6 +498,27 @@ test("no-drag-handles notice never overlaps viewer controls and dismisses per mo
   const fitButton = page.getByTestId("viewer-fit-toolbar-button");
   const orthoButton = page.getByRole("button", { name: "Orthographic view" });
 
+  // Orientation cube visible by default; projection is the restored
+  // square/cube icons (accessible names, no Ortho/Persp text), and
+  // presets + tools share one compact toolbar row on mobile.
+  await expect(
+    page.getByRole("button", { name: "Hide orientation cube" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(orthoButton).toHaveText("");
+  await expect(
+    page.getByRole("button", { name: "Perspective view" }),
+  ).toHaveText("");
+  const [presetsBox, orthoBox, stripBox] = await Promise.all([
+    viewPresets.boundingBox(),
+    orthoButton.boundingBox(),
+    strip.boundingBox(),
+  ]);
+  expect(presetsBox).not.toBeNull();
+  expect(orthoBox).not.toBeNull();
+  expect(stripBox).not.toBeNull();
+  expect(Math.abs(presetsBox!.y - orthoBox!.y)).toBeLessThan(8);
+  expect(stripBox!.y + stripBox!.height).toBeLessThanOrEqual(presetsBox!.y);
+
   // The one-time gesture hint also stays clear of strip/presets/tools.
   const gestureHint = page.locator("p", { hasText: "Drag to rotate" });
   if (await gestureHint.isVisible().catch(() => false)) {
