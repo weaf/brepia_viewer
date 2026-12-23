@@ -21,11 +21,7 @@ import {
 import type { DxfExporter } from "@/utils/downloadUtils";
 import { createDXFProjectionCode } from "@/utils/dxfUtils";
 import { type EnabledOpenScadExportFormat } from "@/lib/openScadExportFormats";
-import { AlertTriangle, RefreshCw, Expand, Shrink, X } from "lucide-react";
-import {
-  loadNoDragHandlesNoticeDismissed,
-  saveNoDragHandlesNoticeDismissed,
-} from "@/lib/experimentalMode";
+import { AlertTriangle, RefreshCw, Expand, Shrink } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BufferGeometry, Group } from "three";
 import { parseColoredOff } from "@/utils/offParser";
@@ -37,8 +33,6 @@ import type { PreparedOffMesh } from "@/utils/preparedOffMesh";
 import type { PreparedOffPartsResult } from "@/utils/preparedOffParts";
 import { exportColoredOffAsOrcaThreeMf, exportColoredOffAsStandardThreeMf } from "@/utils/orcaThreeMfExport";
 import { exportColoredOffAsOrcaPartsThreeMf } from "@/utils/orcaSplitSafeThreeMf";
-import type { DimensionHandle } from "@/lib/directManipulation";
-import type { Parameter } from "@shared/types";
 import {
   buildColoredGroupFromOff,
   buildColoredGroupFromPreparedOff,
@@ -73,9 +67,6 @@ export function LocalOpenScadPreview({
   sourceMoveEnabled = false,
   onApplySourceMove,
   fitKey,
-  directManipulationEnabled = false,
-  dimensionHandles = [],
-  onDimensionCommit,
 }: {
   project: OpenScadProject;
   assets: Record<string, Blob>;
@@ -94,9 +85,6 @@ export function LocalOpenScadPreview({
   onInfoWarningCountChange?: (count: number) => void;
   sourceMoveEnabled?: boolean;
   onApplySourceMove?: (path: string, content: string) => Promise<void>;
-  directManipulationEnabled?: boolean;
-  dimensionHandles?: DimensionHandle[];
-  onDimensionCommit?: (parameter: Parameter, value: number) => void;
 }) {
   const {
     compileProject,
@@ -119,16 +107,6 @@ export function LocalOpenScadPreview({
   const isMobile = useIsMobile();
   const [partsOpen, setPartsOpen] = usePersistedOpen("brepia-parts-colors-open", false);
   const [viewerExpanded, setViewerExpanded] = useState(false);
-  const [noHandlesNoticeDismissed, setNoHandlesNoticeDismissed] = useState(
-    () => loadNoDragHandlesNoticeDismissed(modelId),
-  );
-  useEffect(() => {
-    setNoHandlesNoticeDismissed(loadNoDragHandlesNoticeDismissed(modelId));
-  }, [modelId]);
-  const dismissNoHandlesNotice = useCallback(() => {
-    setNoHandlesNoticeDismissed(true);
-    saveNoDragHandlesNoticeDismissed(modelId);
-  }, [modelId]);
   useEffect(() => {
     if (!viewerExpanded) return;
     const onKey = (event: KeyboardEvent) => {
@@ -694,40 +672,11 @@ export function LocalOpenScadPreview({
             onPartMoveChange={reportPartMove}
             modelKey={modelId}
             fitKey={fitKey}
-            dimensionHandles={directManipulationEnabled ? dimensionHandles : []}
-            onDimensionCommit={onDimensionCommit}
             color="#00A6FF"
             isMobile={isMobile}
           />
         </div>
       )}
-      {/* In-flow row under the canvas, never an overlay: as a banner
-          across the bottom of the 3D view it covered the toolbar
-          icons on mobile.
-          Dismissible, remembered per model on this device. */}
-      {directManipulationEnabled &&
-        dimensionHandles.length === 0 &&
-        !viewerExpanded &&
-        !noHandlesNoticeDismissed &&
-        (geometry || coloredGroup) && (
-          <div
-            role="status"
-            data-testid="direct-manipulation-no-handles"
-            className="relative z-10 flex shrink-0 items-center gap-2 border-t border-white/10 bg-adam-neutral-800 py-0.5 pl-3 pr-1 text-[11px] leading-snug text-white/75"
-          >
-            <span className="min-w-0 flex-1">
-              No drag handles for this model — adjust in Customize.
-            </span>
-            <button
-              type="button"
-              aria-label="Dismiss drag handles notice"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
-              onClick={dismissNoHandlesNotice}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        )}
       {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} physicalStl={output??null} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} onThreeMfExportChange={setGradientThreeMf} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
       {!viewerExpanded && sourceMoveEnabled && !fastStlOnly && onApplySourceMove && (
         <SourceMovePanel

@@ -129,7 +129,11 @@ async function deviceCheck(device) {
       const workspace=page.getByTestId('model-workspace');
       const scroller=page.getByTestId('model-parameters-scroll');
       const viewer=page.getByRole('region', {name:'3D model preview'});
-      await page.getByRole('button',{name:'Lock viewer and parameters layout'}).click();
+      // Scroll lock is on by default on mobile, off on desktop.
+      assert.equal(await workspace.getAttribute('data-layout-locked'), device.mobile ? 'true' : 'false');
+      if(!device.mobile) {
+        await page.getByRole('button',{name:'Lock viewer and parameters layout'}).click();
+      }
       assert.equal(await workspace.getAttribute('data-layout-locked'),'true');
       const previewBefore=await viewer.boundingBox();
       assert.ok(previewBefore && previewBefore.height>95);

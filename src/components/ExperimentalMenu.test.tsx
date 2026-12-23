@@ -34,12 +34,6 @@ describe("ExperimentalMenu active dot", () => {
     expect(renderMenu({ sourceMoveEnabled: true })).toContain(
       "An experimental tool is active",
     );
-    expect(renderMenu({ stickyViewerEnabled: true })).toContain(
-      "An experimental tool is active",
-    );
-    expect(renderMenu({ directManipulationEnabled: true })).toContain(
-      "An experimental tool is active",
-    );
     const nonDefaultLimit = OPENSCAD_OUTPUT_LIMIT_CHOICES.find(
       (limit) => limit !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB,
     );

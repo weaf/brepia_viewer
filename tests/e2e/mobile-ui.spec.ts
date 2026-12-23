@@ -382,8 +382,18 @@ test("mobile export menu leads with the recommended choice and color consequence
   await page.keyboard.press("Escape");
 });
 
-test("sticky viewer and dimension handle experiments are opt-in and persist", async ({ page, browserName }) => {
+test("scroll lock is on by default on mobile and the choice persists", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Radix menu tap is covered in Chromium");
+  // Legacy experiment choices from the removed sticky/handles
+  // experiments must be cleaned up, not resurrected.
+  await page.addInitScript(() => {
+    localStorage.setItem("brepia-experiment-sticky-viewer", "true");
+    localStorage.setItem("brepia-experiment-direct-manipulation", "true");
+    localStorage.setItem(
+      "brepia-no-drag-handles-notice-dismissed",
+      JSON.stringify(["megabot"]),
+    );
+  });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
   await page
@@ -395,106 +405,17 @@ test("sticky viewer and dimension handle experiments are opt-in and persist", as
     });
   const workspace = page.getByTestId("model-workspace");
   await expect(workspace).toBeVisible();
-  // Both experiments off by default: layout and viewer exactly as before.
-  await expect(workspace).toHaveAttribute("data-sticky-viewer", "false");
-  await expect(workspace).toHaveAttribute("data-layout-locked", "false");
-  await expect(page.getByTestId("dimension-handle-x")).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Experimental menu" }).click();
-  await expect(page.getByRole("menu")).toBeVisible();
-  await page
-    .getByRole("menuitemcheckbox", { name: "Enable sticky 3D view on mobile" })
-    .click();
-  // The menu closes on toggle; reopen for the second experiment.
-  await page.getByRole("button", { name: "Experimental menu" }).click();
-  await page
-    .getByRole("menuitemcheckbox", {
-      name: "Enable direct manipulation dimension handles",
-    })
-    .click();
-  await page.keyboard.press("Escape");
-
-  // Sticky layout pins the viewer; the width handle appears on the model.
-  await expect(workspace).toHaveAttribute("data-sticky-viewer", "true");
+  // Locked by default on mobile: the viewer stays at the top while
+  // the panels scroll below it. No sticky/handles experiments, no
+  // handles and no notice row remain.
   await expect(workspace).toHaveAttribute("data-layout-locked", "true");
-  await expect(page.getByTestId("dimension-handle-x")).toBeVisible({
-    timeout: 60_000,
+  await expect(workspace).not.toHaveAttribute("data-sticky-viewer", /.*/);
+  await expect(page.getByTestId("dimension-handle-x")).toHaveCount(0);
+  await expect(page.getByTestId("direct-manipulation-no-handles")).toHaveCount(0);
+  const lockButton = page.getByRole("button", {
+    name: "Unlock viewer and parameters layout",
   });
-  await expect(page.getByTestId("dimension-handle-x")).toContainText("Width");
-  // The handle label is offset inward and must not cover the
-  // toolbar on mobile. No dimension strip or view-preset text row
-  // sits over the model any more.
-  await expect(page.getByTestId("model-dimension-strip")).toHaveCount(0);
-  await expect(page.getByRole("group", { name: "Model view" })).toHaveCount(0);
-  const handleLabel = page.getByTestId("dimension-handle-x");
-  for (const control of [
-    page.getByTestId("viewer-fit-toolbar-button"),
-    page.getByRole("button", { name: "Orthographic view" }),
-  ]) {
-    const [labelBox, controlBox] = await Promise.all([
-      handleLabel.boundingBox(),
-      control.boundingBox(),
-    ]);
-    expect(labelBox).not.toBeNull();
-    expect(controlBox).not.toBeNull();
-    const intersects =
-      labelBox!.x < controlBox!.x + controlBox!.width &&
-      labelBox!.x + labelBox!.width > controlBox!.x &&
-      labelBox!.y < controlBox!.y + controlBox!.height &&
-      labelBox!.y + labelBox!.height > controlBox!.y;
-    expect(intersects).toBe(false);
-  }
-
-  // Choices persist per device across a reload.
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
-  await page.getByRole("button", { name: "Experimental menu" }).click();
-  await expect(
-    page.getByRole("menuitemcheckbox", {
-      name: "Enable sticky 3D view on mobile",
-    }),
-  ).toHaveAttribute("aria-checked", "true");
-  await expect(
-    page.getByRole("menuitemcheckbox", {
-      name: "Enable direct manipulation dimension handles",
-    }),
-  ).toHaveAttribute("aria-checked", "true");
-});
-
-test("no-drag-handles notice never overlaps viewer controls and dismisses per model", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "Radix menu tap is covered in Chromium");
-  const overlaps = async (
-    a: ReturnType<typeof page.getByTestId>,
-    b: ReturnType<typeof page.getByTestId>,
-  ) => {
-    const [boxA, boxB] = await Promise.all([a.boundingBox(), b.boundingBox()]);
-    expect(boxA).not.toBeNull();
-    expect(boxB).not.toBeNull();
-    return (
-      boxA!.x < boxB!.x + boxB!.width &&
-      boxA!.x + boxA!.width > boxB!.x &&
-      boxA!.y < boxB!.y + boxB!.height &&
-      boxA!.y + boxA!.height > boxB!.y
-    );
-  };
-
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
-  // A parameter that is not a safely identifiable main dimension:
-  // no drag handles, so the notice appears.
-  await page
-    .locator('input[type="file"][accept=".scad,.scad.txt"]')
-    .setInputFiles({
-      name: "plain-cube.scad",
-      mimeType: "text/plain",
-      buffer: Buffer.from(
-        ["// Size", "size = 10; // [5:1:50]", "cube(size);", ""].join("\n"),
-      ),
-    });
-  const workspace = page.getByTestId("model-workspace");
-  await expect(workspace).toBeVisible();
-  const fitButton = page.getByTestId("viewer-fit-toolbar-button");
-  const orthoButton = page.getByRole("button", { name: "Orthographic view" });
+  await expect(lockButton).toHaveAttribute("aria-pressed", "true");
 
   // Clean 3D view: no dimension strip, no Front/Top/Side/Fit text
   // pill. Orientation cube visible by default; projection is the
@@ -503,6 +424,8 @@ test("no-drag-handles notice never overlaps viewer controls and dismisses per mo
   await expect(
     page.getByRole("button", { name: "Hide orientation cube" }),
   ).toHaveAttribute("aria-pressed", "true");
+  const fitButton = page.getByTestId("viewer-fit-toolbar-button");
+  const orthoButton = page.getByRole("button", { name: "Orthographic view" });
   await expect(orthoButton).toHaveText("");
   await expect(
     page.getByRole("button", { name: "Perspective view" }),
@@ -519,45 +442,54 @@ test("no-drag-handles notice never overlaps viewer controls and dismisses per mo
   expect(orthoBox).not.toBeNull();
   expect(Math.abs(fitBox!.y - orthoBox!.y)).toBeLessThan(8);
 
-  // The one-time gesture hint also stays clear of the toolbar.
+  // The one-time gesture hint stays clear of the toolbar.
   const gestureHint = page.locator("p", { hasText: "Drag to rotate" });
   if (await gestureHint.isVisible().catch(() => false)) {
+    const overlaps = async (
+      a: ReturnType<typeof page.getByTestId>,
+      b: ReturnType<typeof page.getByTestId>,
+    ) => {
+      const [boxA, boxB] = await Promise.all([a.boundingBox(), b.boundingBox()]);
+      expect(boxA).not.toBeNull();
+      expect(boxB).not.toBeNull();
+      return (
+        boxA!.x < boxB!.x + boxB!.width &&
+        boxA!.x + boxA!.width > boxB!.x &&
+        boxA!.y < boxB!.y + boxB!.height &&
+        boxA!.y + boxA!.height > boxB!.y
+      );
+    };
     expect(await overlaps(gestureHint, fitButton)).toBe(false);
     expect(await overlaps(gestureHint, orthoButton)).toBe(false);
   }
 
-  const enableExperiment = async (name: string) => {
-    await page.getByRole("button", { name: "Experimental menu" }).click();
-    await page.getByRole("menuitemcheckbox", { name }).click();
-    await page.keyboard.press("Escape");
-  };
-  await enableExperiment("Enable direct manipulation dimension handles");
+  // The removed experiments are gone from the Experimental menu.
+  await page.getByRole("button", { name: "Experimental menu" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(
+    page.getByRole("menuitemcheckbox", { name: /sticky/i }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("menuitemcheckbox", { name: /dimension handles/i }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
 
-  const notice = page.getByTestId("direct-manipulation-no-handles");
-  await expect(notice).toBeVisible();
-  await expect(notice).toContainText(
-    "No drag handles for this model — adjust in Customize.",
-  );
-  // Sticky off: the notice is its own row under the canvas.
-  for (const control of [fitButton, orthoButton]) {
-    expect(await overlaps(notice, control)).toBe(false);
-  }
-
-  // Sticky on: same guarantee in the pinned layout.
-  await enableExperiment("Enable sticky 3D view on mobile");
-  await expect(workspace).toHaveAttribute("data-sticky-viewer", "true");
-  await expect(notice).toBeVisible();
-  for (const control of [fitButton, orthoButton]) {
-    expect(await overlaps(notice, control)).toBe(false);
-  }
-
-  // Dismissing is remembered for this model: toggling the experiment
-  // off and on does not bring the notice back.
-  await page
-    .getByRole("button", { name: "Dismiss drag handles notice" })
-    .click();
-  await expect(notice).toHaveCount(0);
-  await enableExperiment("Enable direct manipulation dimension handles");
-  await enableExperiment("Enable direct manipulation dimension handles");
-  await expect(notice).toHaveCount(0);
+  // Unlocking works and the choice persists across a reload; the
+  // legacy experiment keys are cleaned up.
+  await lockButton.click();
+  await expect(workspace).toHaveAttribute("data-layout-locked", "false");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  const stored = await page.evaluate(() => ({
+    lock: localStorage.getItem("brepia-layout-scroll-locked"),
+    sticky: localStorage.getItem("brepia-experiment-sticky-viewer"),
+    handles: localStorage.getItem("brepia-experiment-direct-manipulation"),
+    notice: localStorage.getItem("brepia-no-drag-handles-notice-dismissed"),
+  }));
+  expect(stored).toEqual({
+    lock: "false",
+    sticky: null,
+    handles: null,
+    notice: null,
+  });
 });

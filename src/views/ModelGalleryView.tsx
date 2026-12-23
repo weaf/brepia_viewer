@@ -15,12 +15,10 @@ import {
 } from "@/lib/galleryDensity";
 import { OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
 import {
-  DIRECT_MANIPULATION_EXPERIMENT_KEY,
-  STICKY_VIEWER_EXPERIMENT_KEY,
-  loadExperiment,
-  saveExperiment,
-} from "@/lib/experimentalMode";
-import { dimensionHandles as findDimensionHandles } from "@/lib/directManipulation";
+  effectiveLayoutLocked,
+  loadLayoutScrollLockPreference,
+  saveLayoutScrollLockPreference,
+} from "@/lib/layoutScrollLock";
 import { createChain } from "@/lib/chainGenerator/chainGenerator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -157,7 +155,6 @@ export function ModelGalleryView() {
   const [pendingFolder, setPendingFolder] =
     useState<PendingScadFolderImport | null>(null);
   const [folderEntrypoint, setFolderEntrypoint] = useState("");
-  const [layoutLocked, setLayoutLocked] = useState(false);
   // Fast STL preview remains session-only and does not enable visual movement.
   const [fastPreviewEnabled, setFastPreviewEnabled] = useState(false);
   const [outputLimitMiB, setOutputLimitMiB] = useState<OpenScadOutputLimitMiB>(OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB);
@@ -168,6 +165,18 @@ export function ModelGalleryView() {
   } | null>(null);
   const controlsForModel = modelControls?.modelId === activeRecord?.id ? modelControls : null;
   const isMobileGallery = useIsMobile();
+  // Scroll lock is on by default on mobile (the viewer stays at the
+  // top while panels scroll below); an explicit lock-button choice
+  // is persisted per device and wins on both form factors.
+  const [layoutLockPreference, setLayoutLockPreference] = useState<boolean | null>(
+    loadLayoutScrollLockPreference,
+  );
+  const layoutLocked = effectiveLayoutLocked(layoutLockPreference, isMobileGallery);
+  const toggleLayoutLocked = () => {
+    const next = !layoutLocked;
+    setLayoutLockPreference(next);
+    saveLayoutScrollLockPreference(next);
+  };
   const rawControlTab = controlsForModel?.tab ?? 'source';
   const controlTab = !isMobileGallery && rawControlTab === 'info' ? 'source' : rawControlTab;
   const gradientEnabled = controlsForModel?.gradientOpened ?? false;
@@ -201,22 +210,6 @@ export function ModelGalleryView() {
   };
   const gradientActive = gradientEnabled && controlTab === 'gradient';
   const [sourceMoveEnabled, setSourceMoveEnabled] = useState(false);
-  // P3 experiments (Tony 2026-12-23): off by default, persisted per
-  // device. With both off the UI is exactly as before.
-  const [stickyViewerEnabled, setStickyViewerEnabled] = useState(() =>
-    loadExperiment(STICKY_VIEWER_EXPERIMENT_KEY),
-  );
-  const changeStickyViewer = (enabled: boolean) => {
-    setStickyViewerEnabled(enabled);
-    saveExperiment(STICKY_VIEWER_EXPERIMENT_KEY, enabled);
-  };
-  const [directManipulationEnabled, setDirectManipulationEnabled] = useState(() =>
-    loadExperiment(DIRECT_MANIPULATION_EXPERIMENT_KEY),
-  );
-  const changeDirectManipulation = (enabled: boolean) => {
-    setDirectManipulationEnabled(enabled);
-    saveExperiment(DIRECT_MANIPULATION_EXPERIMENT_KEY, enabled);
-  };
   // Compact gallery grid is the standard; the toolbar icon switches to the
   // previous roomier cards and the choice persists per device.
   const [galleryDensity, setGalleryDensity] = useState<GalleryDensity>(loadGalleryDensity);
@@ -641,18 +634,6 @@ export function ModelGalleryView() {
     return entrypoint ? parseParameters(entrypoint.content) : [];
   }, [displayProject]);
 
-  // Sticky experiment: on mobile the viewer stays pinned while the
-  // panels scroll below (same mechanics as the manual scroll lock).
-  const stickyLayoutActive = stickyViewerEnabled && isMobileGallery;
-  const effectiveLayoutLocked = layoutLocked || stickyLayoutActive;
-  const modelDimensionHandles = useMemo(
-    () =>
-      directManipulationEnabled && !historyPreviewSnapshot
-        ? findDimensionHandles(parameters)
-        : [],
-    [directManipulationEnabled, historyPreviewSnapshot, parameters],
-  );
-
   // Original parameter values for changed-marking/reset: the baseline
   // captured when the model was first opened, or the untouched base
   // project for built-ins. Undefined means "unknown" — no marking.
@@ -786,10 +767,6 @@ export function ModelGalleryView() {
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
               onSourceMoveChange={setSourceMoveEnabled}
-              stickyViewerEnabled={stickyViewerEnabled}
-              onStickyViewerChange={changeStickyViewer}
-              directManipulationEnabled={directManipulationEnabled}
-              onDirectManipulationChange={changeDirectManipulation}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
               compact
@@ -1010,18 +987,17 @@ export function ModelGalleryView() {
 
         <div
           data-testid="model-workspace"
-          data-layout-locked={effectiveLayoutLocked}
-          data-sticky-viewer={stickyLayoutActive ? "true" : "false"}
+          data-layout-locked={layoutLocked}
           className={cn(
             "grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(350px,0.8fr)] lg:p-5",
-            effectiveLayoutLocked
+            layoutLocked
               ? "grid-rows-[minmax(0,55fr)_minmax(0,45fr)] overflow-hidden lg:grid-rows-1"
               : "overflow-auto lg:overflow-hidden",
           )}
         >
           <Suspense fallback={workspaceFallback}>
           <LocalOpenScadPreview
-            constrained={effectiveLayoutLocked}
+            constrained={layoutLocked}
             key={activeRecord.id}
             modelId={activeRecord.id}
             project={displayProject ?? activeRecord.project}
@@ -1036,18 +1012,13 @@ export function ModelGalleryView() {
             onInfoWarningCountChange={setInfoWarningCount}
             sourceMoveEnabled={sourceMoveEnabled}
             onApplySourceMove={saveProjectFile}
-            directManipulationEnabled={directManipulationEnabled && !historyPreviewSnapshot}
-            dimensionHandles={modelDimensionHandles}
-            onDimensionCommit={(parameter, value) => {
-              void changeParameter(parameter, value);
-            }}
             onExportStateChange={handlePreviewExportStateChange}
             fitKey={historyPreviewSnapshot ? `history:${historyPreviewSnapshot.id}` : "current"}
           />
           </Suspense>
           <aside className={cn(
             "flex min-w-0 flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-bg-secondary-dark",
-            effectiveLayoutLocked ? "min-h-0" : "min-h-[32rem] lg:min-h-0",
+            layoutLocked ? "min-h-0" : "min-h-[32rem] lg:min-h-0",
           )}>
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-adam-neutral-700 px-3 py-1.5 text-xs font-semibold">
               <div role="tablist" aria-label="Model controls" className="flex min-w-0 gap-1"
@@ -1113,7 +1084,7 @@ export function ModelGalleryView() {
                     aria-label={layoutLocked ? "Unlock viewer and parameters layout" : "Lock viewer and parameters layout"}
                   aria-pressed={layoutLocked}
                   title={layoutLocked ? "Return to normal page scrolling" : "Keep the 3D viewer visible while scrolling parameters"}
-                  onClick={() => setLayoutLocked(value => !value)}
+                  onClick={toggleLayoutLocked}
                   className={cn(
                     "inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-0 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue lg:w-auto lg:px-2",
                     layoutLocked
@@ -1134,7 +1105,7 @@ export function ModelGalleryView() {
               className={cn(
                 "min-h-0 flex-1 overflow-y-auto",
                 controlTab !== 'source' && "hidden",
-                effectiveLayoutLocked && "overscroll-contain touch-pan-y",
+                layoutLocked && "overscroll-contain touch-pan-y",
               )}
             >
               <Suspense fallback={workspaceFallback}>
@@ -1176,10 +1147,10 @@ export function ModelGalleryView() {
             </div>
             <div ref={setGradientControlsHost} id="model-gradient-panel" role="tabpanel"
               aria-labelledby="model-gradient-tab" hidden={!gradientActive}
-              className={cn("min-h-0 flex-1 overflow-y-auto", !gradientActive && "hidden", effectiveLayoutLocked && "overscroll-contain touch-pan-y")} />
+              className={cn("min-h-0 flex-1 overflow-y-auto", !gradientActive && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />
             {isMobileGallery && <div ref={setInfoControlsHost} id="model-info-panel" role="tabpanel"
               aria-labelledby="model-info-tab" hidden={controlTab !== 'info'}
-              className={cn("min-h-0 flex-1 overflow-y-auto", controlTab !== 'info' && "hidden", effectiveLayoutLocked && "overscroll-contain touch-pan-y")} />}
+              className={cn("min-h-0 flex-1 overflow-y-auto", controlTab !== 'info' && "hidden", layoutLocked && "overscroll-contain touch-pan-y")} />}
           </aside>
         </div>
       </main>
@@ -1296,10 +1267,6 @@ export function ModelGalleryView() {
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
               onSourceMoveChange={setSourceMoveEnabled}
-              stickyViewerEnabled={stickyViewerEnabled}
-              onStickyViewerChange={changeStickyViewer}
-              directManipulationEnabled={directManipulationEnabled}
-              onDirectManipulationChange={changeDirectManipulation}
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />
