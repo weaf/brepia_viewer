@@ -134,7 +134,7 @@ describe("resolvePublicDir", () => {
 // Execute the generated worker against fake Cache Storage / fetch so the
 // fetch strategies are proven without a browser (CI also runs the real
 // offline flow in tests/e2e/offline.spec.ts).
-function makeWorker(fetchImpl) {
+function makeWorker(fetchImpl, putImpl) {
   const scope = "https://viewer.example/";
   const stores = new Map();
   const keyOf = (request) =>
@@ -153,6 +153,7 @@ function makeWorker(fetchImpl) {
         entries.set(keyOf(url), new Response("shell"));
       },
       put: async (request, response) => {
+        if (putImpl) await putImpl();
         entries.set(keyOf(request), response);
       },
       match: async (request) => entries.get(keyOf(request)),
@@ -201,13 +202,28 @@ function makeWorker(fetchImpl) {
     await Promise.all(waits);
     return response ? await response : undefined;
   };
+  // Like dispatch, but hands back the response promise without
+  // waiting for waitUntil work, so tests can prove a response is not
+  // blocked behind background cache writes.
+  const dispatchRaw = (type, event = {}) => {
+    const waits = [];
+    let response;
+    listeners[type]({
+      waitUntil: (promise) => waits.push(promise),
+      respondWith: (promise) => {
+        response = promise;
+      },
+      ...event,
+    });
+    return { response, waits };
+  };
   const request = (url, mode = "cors") => ({
     url,
     method: "GET",
     mode,
     headers: new Headers(),
   });
-  return { self, stores, dispatch, request };
+  return { self, stores, dispatch, dispatchRaw, request };
 }
 
 describe("generated service worker runtime", () => {
@@ -317,6 +333,30 @@ describe("generated service worker runtime", () => {
       request: worker.request(raw),
     });
     expect(await offline.text()).toBe("model v2");
+  });
+
+  it("answers model data before the background cache write finishes", async () => {
+    let releasePut;
+    const putGate = new Promise((resolve) => {
+      releasePut = resolve;
+    });
+    const worker = makeWorker(
+      vi.fn(async () => new Response("scad source")),
+      () => putGate,
+    );
+    const { response, waits } = worker.dispatchRaw("fetch", {
+      request: worker.request(
+        "https://raw.githubusercontent.com/Noty-design/Parametric-designs/main/a.scad",
+      ),
+    });
+    // The response resolves while cache.put is still pending; the
+    // copy lands via waitUntil once released.
+    const answered = await response;
+    expect(await answered.text()).toBe("scad source");
+    expect(worker.stores.get("brepia-models-v1").size).toBe(0);
+    releasePut();
+    await Promise.all(waits);
+    expect(worker.stores.get("brepia-models-v1").size).toBe(1);
   });
 
   it("skipWaiting only when the page asks for the update", async () => {

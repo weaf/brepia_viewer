@@ -25,7 +25,7 @@ export const Route = createFileRoute("/about")({
 
 function AboutBrepiaViewer() {
   return (
-    <main className="h-dvh overflow-y-auto bg-[#191a1a] text-adam-text-primary">
+    <main className="h-dvh overflow-y-auto bg-adam-bg-dark text-adam-text-primary">
       <article className="mx-auto w-full max-w-3xl px-5 pb-20 pt-8 sm:px-8 sm:pt-14">
         <nav aria-label="Page navigation">
           <Link

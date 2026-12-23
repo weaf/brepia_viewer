@@ -670,7 +670,7 @@ export function ModelGalleryView() {
   };
 
   if (chainVisible) {
-    return <main className="flex h-full min-h-0 flex-col bg-[#191a1a] p-2 text-adam-text-primary sm:p-4">
+    return <main className="flex h-full min-h-0 flex-col bg-adam-bg-dark p-2 text-adam-text-primary sm:p-4">
       <Suspense fallback={workspaceFallback}>
         <ChainGeneratorPanel config={chainConfig} onConfigChange={setChainConfig} onClose={() => setChainVisible(false)} onOpenPreview={openChainPreview} />
       </Suspense>
@@ -704,10 +704,10 @@ export function ModelGalleryView() {
       />
     );
     return (
-      <main className="flex h-full min-h-0 flex-col bg-[#191a1a] text-adam-text-primary">
+      <main className="flex h-full min-h-0 flex-col bg-adam-bg-dark text-adam-text-primary">
         <header
           data-testid="model-editor-header"
-          className="flex shrink-0 flex-row items-center justify-between gap-1.5 border-b border-adam-neutral-700 px-1.5 py-1.5 sm:gap-2 sm:px-3"
+          className="flex shrink-0 flex-row items-center justify-between gap-1.5 border-b border-adam-neutral-700 bg-adam-bg-dark px-1.5 py-1.5 sm:gap-2 sm:px-3"
         >
           <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
             <Button
@@ -823,7 +823,7 @@ export function ModelGalleryView() {
                       <span className="flex items-center gap-2 font-medium">
                         {formatId === "3mf" ? ".3MF" : ".STL"}
                         {guidance.recommended && (
-                          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-brepia-success">
                             Recommended
                           </span>
                         )}
@@ -854,7 +854,7 @@ export function ModelGalleryView() {
                         <span className="flex items-center gap-2 font-medium">
                           {orcaFormat === "orca3mf" ? "Single Object" : "Parts"}
                           {guidance.recommended && (
-                            <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                            <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-brepia-success">
                               Recommended
                             </span>
                           )}
@@ -952,13 +952,13 @@ export function ModelGalleryView() {
                   </a>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="mx-2 sm:hidden" />
-                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-red-300">
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-brepia-danger">
                   Danger zone
                 </DropdownMenuLabel>
                 <DropdownMenuItem
                   onSelect={() => void clearViewerData()}
                   title="Clear local data (requires confirmation)"
-                  className="min-h-11 gap-2 text-red-300 focus:bg-red-950/50 focus:text-red-200"
+                  className="min-h-11 gap-2 text-brepia-danger focus:bg-brepia-danger/15 focus:text-brepia-danger"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" /> Clear local data
                 </DropdownMenuItem>
@@ -974,7 +974,7 @@ export function ModelGalleryView() {
         {errorMessage && (
           <div
             role="alert"
-            className="mx-4 mt-3 flex items-start gap-2 rounded-md border border-red-500/30 bg-red-950/30 px-3 py-2 text-xs text-red-200 sm:mx-6"
+            className="mx-4 mt-3 flex items-start gap-2 rounded-md border border-red-500/30 bg-brepia-danger/15 px-3 py-2 text-xs text-brepia-danger sm:mx-6"
           >
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
             {errorMessage}
@@ -1184,7 +1184,7 @@ export function ModelGalleryView() {
 
   return (
     <main
-      className="relative h-full min-h-0 overflow-auto bg-[#191a1a] text-adam-text-primary"
+      className="relative h-full min-h-0 overflow-auto bg-adam-bg-dark text-adam-text-primary"
       onDragEnter={(event) => {
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
@@ -1213,7 +1213,7 @@ export function ModelGalleryView() {
       {isDraggingFiles && (
         <div
           role="status"
-          className="pointer-events-none fixed inset-4 z-50 flex items-center justify-center border-2 border-dashed border-adam-blue bg-black/70 text-center"
+          className="pointer-events-none fixed inset-4 z-50 flex items-center justify-center border-2 border-dashed border-adam-blue bg-brepia-overlay/70 text-center"
         >
           <p className="px-6 text-lg font-semibold">
             Drop a .scad file or project folder to import
@@ -1221,7 +1221,7 @@ export function ModelGalleryView() {
         </div>
       )}
       <section className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-4 sm:px-8 sm:pt-10">
-        <header className="flex flex-col justify-between gap-3 border-b border-adam-neutral-700 pb-4 sm:flex-row sm:items-end sm:gap-6 sm:pb-7">
+        <header className="flex flex-col justify-between gap-3 border-b border-adam-neutral-700 bg-adam-bg-dark pb-4 sm:flex-row sm:items-end sm:gap-6 sm:pb-7">
           <div className="max-w-2xl">
             <p className="mb-2 hidden font-mono text-[10px] uppercase tracking-[0.2em] text-adam-neutral-400 sm:block">
               Brepia-viewer / model library
@@ -1246,7 +1246,7 @@ export function ModelGalleryView() {
                 {storageStatus.nearQuota && (
                   <>
                     {" "}
-                    <span className="text-amber-300">Storage is nearly full.</span>{" "}
+                    <span className="text-brepia-warning">Storage is nearly full.</span>{" "}
                     <button
                       type="button"
                       className="font-medium underline underline-offset-4"
@@ -1350,7 +1350,7 @@ export function ModelGalleryView() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="gap-2 bg-adam-neutral-50 text-adam-neutral-800 hover:bg-adam-neutral-200"
+              className="gap-2 bg-brepia-primary-button text-brepia-primary-button-text hover:bg-brepia-primary-button-hover"
             >
               {isUploading ? (
                 <ActivityIndicator label="Uploading model" size="sm" />
@@ -1411,14 +1411,14 @@ export function ModelGalleryView() {
                     <a href="https://github.com/weaf/brepia_viewer" target="_blank" rel="noopener noreferrer">GitHub repository</a>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="mx-2" />
-                  <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-red-300">
+                  <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-brepia-danger">
                     Danger zone
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     disabled={isLoadingGallery}
                     onSelect={() => void clearViewerData()}
                     title="Clear local data (requires confirmation)"
-                    className="min-h-11 gap-2 text-red-300 focus:bg-red-950/50 focus:text-red-200"
+                    className="min-h-11 gap-2 text-brepia-danger focus:bg-brepia-danger/15 focus:text-brepia-danger"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" /> Clear local data
                   </DropdownMenuItem>
@@ -1451,7 +1451,7 @@ export function ModelGalleryView() {
                 }}
                 placeholder="https://github.com/owner/repository/tree/main"
                 aria-label="OpenSCAD file or GitHub project URL"
-                className="!border-[#818b92] hover:!border-[#a8b1b8] focus:!border-[#38bdf8] focus:!ring-2 focus:!ring-[#38bdf8]"
+                className="!border-adam-neutral-500 hover:!border-adam-neutral-400 focus:!border-adam-blue focus:!ring-2 focus:!ring-adam-blue"
                 disabled={isUploading}
                 required
               />
@@ -1526,7 +1526,7 @@ export function ModelGalleryView() {
         {errorMessage && !pendingFolder && (
           <div
             role="alert"
-            className="mt-5 flex items-start gap-2 rounded-md border border-red-500/30 bg-red-950/30 px-3 py-2 text-xs text-red-200"
+            className="mt-5 flex items-start gap-2 rounded-md border border-red-500/30 bg-brepia-danger/15 px-3 py-2 text-xs text-brepia-danger"
           >
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
             {errorMessage}
@@ -1663,7 +1663,7 @@ export function ModelGalleryView() {
         {isBuiltInSnapshot && !isLoadingGallery && (
           <p
             role="status"
-            className="mt-3 flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-xs text-amber-200"
+            className="mt-3 flex items-start gap-2 rounded-md border border-amber-500/30 bg-brepia-warning/10 px-3 py-2 text-xs text-brepia-warning-soft"
           >
             <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
@@ -1735,7 +1735,7 @@ export function ModelGalleryView() {
                         </div>
                         <button
                           type="button"
-                          className="pointer-events-auto relative z-20 -mr-2 -mt-2 rounded p-2 text-adam-neutral-400 transition-colors hover:bg-red-950/50 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                          className="pointer-events-auto relative z-20 -mr-2 -mt-2 rounded p-2 text-adam-neutral-400 transition-colors hover:bg-brepia-danger/15 hover:text-brepia-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                           aria-label={`Remove ${record.name}`}
                           title="Remove uploaded model"
                           onClick={() => void deleteUpload(record)}

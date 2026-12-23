@@ -20,6 +20,27 @@
   --brepia-neutral-800: 229 229 229;
   --brepia-neutral-900: 241 241 241;
   --brepia-neutral-950: 246 246 246;
+  --brepia-on-accent: 255 255 255;
+  --brepia-button: 255 255 255;
+  --brepia-button-hover: 229 229 229;
+  --brepia-button-text: 25 26 26;
+  --brepia-primary-button: 33 33 33;
+  --brepia-primary-button-hover: 69 69 69;
+  --brepia-primary-button-text: 229 229 229;
+  --brepia-secondary-button: transparent;
+  --brepia-input-border: rgba(0, 0, 0, 0.04);
+  --brepia-overlay: 0 0 0;
+  --brepia-overlay-text: 255 255 255;
+  --brepia-overlay-border: 255 255 255;
+  --brepia-thumbnail: 241 241 241;
+  --brepia-slider: 14 165 233;
+  --brepia-slider-strong: 56 189 248;
+  --brepia-slider-soft: 125 211 252;
+  --brepia-toast: 255 255 255;
+  --brepia-warning: 146 64 14;
+  --brepia-warning-soft: 120 53 15;
+  --brepia-danger: 185 28 28;
+  --brepia-success: 4 120 87;
 }
 
 @font-face {
@@ -49,6 +70,18 @@
   --brepia-neutral-800: 45 45 45;
   --brepia-neutral-900: 23 24 24;
   --brepia-neutral-950: 17 17 17;
+  --brepia-button: 25 26 26;
+  --brepia-button-hover: 45 45 45;
+  --brepia-button-text: 229 229 229;
+  --brepia-primary-button: 229 229 229;
+  --brepia-primary-button-hover: 173 173 173;
+  --brepia-primary-button-text: 45 45 45;
+  --brepia-thumbnail: 23 24 24;
+  --brepia-toast: 10 10 10;
+  --brepia-warning: 252 211 77;
+  --brepia-warning-soft: 253 230 138;
+  --brepia-danger: 252 165 165;
+  --brepia-success: 110 231 183;
 }
 
 
@@ -68,10 +101,66 @@ html[data-experimental-theme='light'] {
      light surfaces (the default accent is tuned for dark). */
   --brepia-accent: 0 114 188;
   --brepia-accent-soft: 51 153 214;
+  --brepia-on-accent: 255 255 255;
+  --brepia-button: 0 114 188;
+  --brepia-button-hover: 0 95 160;
+  --brepia-button-text: 255 255 255;
+  --brepia-primary-button: 0 114 188;
+  --brepia-primary-button-hover: 0 95 160;
+  --brepia-primary-button-text: 255 255 255;
+  --brepia-secondary-button: rgb(255 255 255);
+  --brepia-input-border: rgb(160 160 160);
+  --brepia-overlay: 255 255 255;
+  --brepia-overlay-text: 25 26 26;
+  --brepia-overlay-border: 120 120 120;
+  --brepia-thumbnail: 232 238 242;
+  --brepia-slider: 0 114 188;
+  --brepia-slider-strong: 0 114 188;
+  --brepia-slider-soft: 51 153 214;
+  --brepia-toast: 255 255 255;
+  --brepia-warning: 146 64 14;
+  --brepia-warning-soft: 120 53 15;
+  --brepia-danger: 185 28 28;
+  --brepia-success: 4 120 87;
+  --background: 0 0% 96%;
+  --foreground: 180 2% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 180 2% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 180 2% 10%;
+  --primary: 204 100% 37%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 92%;
+  --secondary-foreground: 180 2% 10%;
+  --muted: 0 0% 92%;
+  --muted-foreground: 0 0% 27%;
+  --accent: 204 45% 90%;
+  --accent-foreground: 180 2% 10%;
+  --border: 0 0% 72%;
+  --input: 0 0% 72%;
   --ring: 204 100% 37%;
+  --color-background: #F6F6F6;
+  --color-muted-foreground: #454545;
 }
 
 html[data-experimental-theme='ocean'] {
+  --brepia-on-accent: 6 15 24;
+  --brepia-button: 76 195 255;
+  --brepia-button-hover: 143 216 255;
+  --brepia-button-text: 6 15 24;
+  --brepia-primary-button: 76 195 255;
+  --brepia-primary-button-hover: 143 216 255;
+  --brepia-primary-button-text: 6 15 24;
+  --brepia-secondary-button: rgb(16 32 47);
+  --brepia-input-border: rgb(36 64 90);
+  --brepia-overlay: 10 24 38;
+  --brepia-overlay-text: 227 238 247;
+  --brepia-overlay-border: 76 195 255;
+  --brepia-thumbnail: 16 32 47;
+  --brepia-slider: 76 195 255;
+  --brepia-slider-strong: 76 195 255;
+  --brepia-slider-soft: 143 216 255;
+  --brepia-toast: 16 32 47;
   --brepia-canvas: 11 22 34;
   --brepia-surface-1: 16 32 47;
   --brepia-surface-2: 13 27 41;
@@ -115,6 +204,23 @@ html[data-experimental-theme='ocean'] {
 }
 
 html[data-experimental-theme='forest'] {
+  --brepia-on-accent: 6 15 10;
+  --brepia-button: 74 222 128;
+  --brepia-button-hover: 134 239 172;
+  --brepia-button-text: 6 15 10;
+  --brepia-primary-button: 74 222 128;
+  --brepia-primary-button-hover: 134 239 172;
+  --brepia-primary-button-text: 6 15 10;
+  --brepia-secondary-button: rgb(21 36 26);
+  --brepia-input-border: rgb(42 69 49);
+  --brepia-overlay: 11 23 16;
+  --brepia-overlay-text: 228 240 230;
+  --brepia-overlay-border: 74 222 128;
+  --brepia-thumbnail: 21 36 26;
+  --brepia-slider: 74 222 128;
+  --brepia-slider-strong: 74 222 128;
+  --brepia-slider-soft: 134 239 172;
+  --brepia-toast: 21 36 26;
   --brepia-canvas: 14 26 19;
   --brepia-surface-1: 21 36 26;
   --brepia-surface-2: 16 30 21;
@@ -158,6 +264,23 @@ html[data-experimental-theme='forest'] {
 }
 
 html[data-experimental-theme='ember'] {
+  --brepia-on-accent: 16 10 7;
+  --brepia-button: 251 146 60;
+  --brepia-button-hover: 253 186 116;
+  --brepia-button-text: 16 10 7;
+  --brepia-primary-button: 251 146 60;
+  --brepia-primary-button-hover: 253 186 116;
+  --brepia-primary-button-text: 16 10 7;
+  --brepia-secondary-button: rgb(41 27 20);
+  --brepia-input-border: rgb(74 50 34);
+  --brepia-overlay: 23 15 11;
+  --brepia-overlay-text: 245 233 223;
+  --brepia-overlay-border: 251 146 60;
+  --brepia-thumbnail: 41 27 20;
+  --brepia-slider: 251 146 60;
+  --brepia-slider-strong: 251 146 60;
+  --brepia-slider-soft: 253 186 116;
+  --brepia-toast: 41 27 20;
   --brepia-canvas: 29 20 16;
   --brepia-surface-1: 41 27 20;
   --brepia-surface-2: 33 22 17;
@@ -201,6 +324,23 @@ html[data-experimental-theme='ember'] {
 }
 
 html[data-experimental-theme='contrast'] {
+  --brepia-on-accent: 0 0 0;
+  --brepia-button: 255 214 10;
+  --brepia-button-hover: 255 228 92;
+  --brepia-button-text: 0 0 0;
+  --brepia-primary-button: 255 214 10;
+  --brepia-primary-button-hover: 255 228 92;
+  --brepia-primary-button-text: 0 0 0;
+  --brepia-secondary-button: rgb(10 10 10);
+  --brepia-input-border: rgb(154 154 154);
+  --brepia-overlay: 0 0 0;
+  --brepia-overlay-text: 255 255 255;
+  --brepia-overlay-border: 255 255 255;
+  --brepia-thumbnail: 10 10 10;
+  --brepia-slider: 255 214 10;
+  --brepia-slider-strong: 255 214 10;
+  --brepia-slider-soft: 255 228 92;
+  --brepia-toast: 10 10 10;
   --brepia-canvas: 0 0 0;
   --brepia-surface-1: 10 10 10;
   --brepia-surface-2: 0 0 0;
@@ -250,6 +390,43 @@ body {
   color: rgb(var(--brepia-text-primary));
 }
 
+/* A non-default theme owns the whole surface, scrollbars included.
+   Default keeps the browser's established scrollbar. */
+html[data-experimental-theme]:not([data-experimental-theme='default']) {
+  scrollbar-color: rgb(var(--brepia-neutral-700)) rgb(var(--brepia-canvas));
+}
+html[data-experimental-theme]:not([data-experimental-theme='default']) ::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+html[data-experimental-theme]:not([data-experimental-theme='default']) ::-webkit-scrollbar-track {
+  background: rgb(var(--brepia-canvas));
+}
+html[data-experimental-theme]:not([data-experimental-theme='default']) ::-webkit-scrollbar-thumb {
+  background: rgb(var(--brepia-neutral-700));
+  border: 3px solid rgb(var(--brepia-canvas));
+  border-radius: 999px;
+}
+
+/* Gallery placeholder: the established per-model hue gradient in
+   Default; in a theme it is tinted from the theme's own canvas/accent
+   so pending cards belong to the same surface as rendered ones. */
+.model-thumbnail-placeholder {
+  background: linear-gradient(
+    135deg,
+    hsl(var(--thumbnail-hue) 45% 22%),
+    hsl(calc(var(--thumbnail-hue) + 40) 55% 12%)
+  );
+}
+html[data-experimental-theme]:not([data-experimental-theme='default'])
+  .model-thumbnail-placeholder {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, rgb(var(--brepia-accent)) 28%, rgb(var(--brepia-thumbnail))),
+    rgb(var(--brepia-thumbnail))
+  );
+}
+
 /* The legacy user-message bubble still carries the original dark-only
    `text-white` utility. This exact class combination is unique to UserBubble;
    keep it readable in Light without changing intentionally white controls. */
@@ -280,6 +457,15 @@ a:focus-visible {
 
 /* R2 public product surface. Kept outside the application utility layer so
    the authenticated CAD workspace can retain its established density. */
+html[data-experimental-theme]:not([data-experimental-theme='default']) .landing-shell {
+  --landing-bg: rgb(var(--brepia-canvas));
+  --landing-panel: rgb(var(--brepia-surface-1));
+  --landing-line: rgb(var(--brepia-border) / 0.65);
+  --landing-muted: rgb(var(--brepia-text-secondary));
+  --landing-ink: rgb(var(--brepia-text-primary));
+  --landing-accent: rgb(var(--brepia-accent));
+}
+
 .landing-shell {
   --landing-bg: #101212;
   --landing-panel: #171b1a;

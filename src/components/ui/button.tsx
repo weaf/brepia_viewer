@@ -15,7 +15,7 @@ const buttonVariants = cva(
         light:
           'bg-adam-neutral-10 text-adam-neutral-950 hover:bg-adam-neutral-100 duration-150 ease-out',
         default:
-          'bg-adam-background-2 text-adam-text-primary shadow hover:bg-adam-neutral-800 hover:text-adam-neutral-100',
+          'bg-brepia-button text-brepia-button-text shadow hover:bg-brepia-button-hover',
         destructive:
           'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
         outline:

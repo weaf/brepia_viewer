@@ -9,6 +9,8 @@ it('keeps same-render ASCII STL/OFF companions and the binary STL-only fast path
  expect(execute).toHaveBeenLastCalledWith(project,'stl',['--backend=manifold','--enable=lazy-union','--enable=roof'],[{path:'/out.off',key:'off'}]);
  await wrapper.preview({project,fileType:'stl',params:[],includeColorData:false});
  expect(execute).toHaveBeenLastCalledWith(project,'stl',['--backend=manifold','--enable=lazy-union','--enable=roof','--export-format=binstl'],[]);
+ await wrapper.preview({project,fileType:'off',params:[],includeColorData:false});
+ expect(execute).toHaveBeenLastCalledWith(project,'off',['--backend=manifold','--enable=lazy-union','--enable=roof'],[]);
  await wrapper.exportFile({project,fileType:'stl',params:[]});
  expect(execute).toHaveBeenLastCalledWith(project,'stl',['--export-format=binstl','--backend=manifold','--enable=lazy-union']);
 });

@@ -177,13 +177,22 @@ async function trimCache(cache, maxEntries) {
   }
 }
 
-async function networkFirst(request) {
+async function networkFirst(request, event) {
   const cache = await caches.open(MODELS);
   try {
     const response = await fetch(request);
     if (isCacheable(response)) {
-      await cache.put(request, response.clone());
-      await trimCache(cache, MODELS_MAX_ENTRIES);
+      // Answer first, cache in the background: awaiting put+trim here
+      // put Cache Storage latency on every model file download (the
+      // gallery fetches one per thumbnail), for a copy that only
+      // matters offline or on a later visit.
+      const copy = response.clone();
+      event.waitUntil(
+        cache
+          .put(request, copy)
+          .then(() => trimCache(cache, MODELS_MAX_ENTRIES))
+          .catch(() => {}),
+      );
     }
     return response;
   } catch (error) {
@@ -279,7 +288,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (isModelData(url)) {
-    event.respondWith(networkFirst(request));
+    event.respondWith(networkFirst(request, event));
     return;
   }
   if (isFontData(url)) {

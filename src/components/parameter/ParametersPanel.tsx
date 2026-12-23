@@ -86,7 +86,7 @@ export function ParametersPanel({
               originalValue={original}
             />
             {isChanged && (
-              <span className="mt-0.5 inline-block rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+              <span className="mt-0.5 inline-block rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-semibold text-brepia-warning-soft">
                 Changed
               </span>
             )}
@@ -191,7 +191,7 @@ export function ParametersPanel({
                     className={
                       "inline-flex min-h-9 items-center rounded-full border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue " +
                       (changedOnly
-                        ? "border-amber-300/60 bg-amber-300/20 text-amber-100"
+                        ? "border-amber-300/60 bg-amber-300/20 text-brepia-warning-soft"
                         : "border-adam-neutral-700 text-adam-neutral-200 hover:border-adam-neutral-500")
                     }
                   >
@@ -275,7 +275,7 @@ export function ParametersPanel({
                         {group.parameters.length}
                       </span>
                       {groupChanged > 0 && (
-                        <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
+                        <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[11px] font-semibold text-brepia-warning-soft">
                           {groupChanged} changed
                         </span>
                       )}

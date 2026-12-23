@@ -571,7 +571,7 @@ export function LocalOpenScadPreview({
   const infoSections = (
     <>
       {!viewerExpanded && offInspection && !fastStlOnly && (
-        <details open={partsOpen} onToggle={(e)=>setPartsOpen(e.currentTarget.open)} className="group z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary" data-testid="off-component-inspector">
+        <details open={partsOpen} onToggle={(e)=>setPartsOpen(e.currentTarget.open)} className="group z-10 shrink-0 border-t border-brepia-overlay-border/15 bg-adam-neutral-800 text-adam-text-primary" data-testid="off-component-inspector">
           <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
             <span className="shrink-0">Parts & colors</span>
@@ -604,7 +604,7 @@ export function LocalOpenScadPreview({
             ) : offInspection.components.length > 1 ? (
               <ul className="grid gap-1 sm:grid-cols-2" aria-label="Model pieces">
                 {offInspection.components.slice(0, 40).map((part) => (
-                  <li key={part.index} className="rounded border border-white/10 p-1.5 text-adam-neutral-300">
+                  <li key={part.index} className="rounded border border-brepia-overlay-border/10 p-1.5 text-adam-neutral-300">
                     <strong className="text-adam-text-primary">Piece {part.index}</strong>: {part.edgeClosed ? "closed surface" : "open surface — may need repair in the slicer"}
                     {" · "}{part.palette.length} {part.palette.length===1?"color":"colors"}
                   </li>
@@ -614,8 +614,8 @@ export function LocalOpenScadPreview({
             ) : null}
             <div className="flex flex-wrap gap-1.5" aria-label="Model colors">
               {offInspection.palette.slice(0, 96).map((color, colorIndex) => (
-                <span key={color.hex} className="inline-flex items-center gap-1 rounded border border-white/15 px-1.5 py-1">
-                  <span className="h-3 w-3 shrink-0 rounded-sm border border-white/25" style={{ backgroundColor: color.hex }} aria-hidden="true" />
+                <span key={color.hex} className="inline-flex items-center gap-1 rounded border border-brepia-overlay-border/15 px-1.5 py-1">
+                  <span className="h-3 w-3 shrink-0 rounded-sm border border-brepia-overlay-border/25" style={{ backgroundColor: color.hex }} aria-hidden="true" />
                   <span className="font-medium text-adam-text-primary">Color {colorIndex + 1}</span>
                   <span className="font-mono text-adam-neutral-400">{color.hex}</span>
                   {offInspection.triangleCount > 0 && (
@@ -626,7 +626,7 @@ export function LocalOpenScadPreview({
                 </span>
               ))}
               {offInspection.palette.length > 96 && <span>{offInspection.palette.length - 96} further colors not shown</span>}
-              {offInspection.uncoloredTriangles > 0 && <span className="rounded border border-white/15 px-1.5 py-1">No color set on part of the surface — it takes the filament you assign in the slicer</span>}
+              {offInspection.uncoloredTriangles > 0 && <span className="rounded border border-brepia-overlay-border/15 px-1.5 py-1">No color set on part of the surface — it takes the filament you assign in the slicer</span>}
             </div>
           </div>
         </details>
@@ -646,11 +646,11 @@ export function LocalOpenScadPreview({
         : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-[16rem]" : "min-h-[22rem]"}`}
       aria-label="3D model preview"
     >
-      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-words [word-break:normal] rounded-md border border-white/10 bg-black/45 px-2.5 py-1.5 font-mono text-[10px] leading-snug text-white/75">
+      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-words [word-break:normal] rounded-md border border-brepia-overlay-border/10 bg-brepia-overlay/45 px-2.5 py-1.5 font-mono text-[10px] leading-snug text-brepia-overlay-text/75">
         {entrypoint.path}
       </div>
       <button type="button"
-        className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white"
+        className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-brepia-overlay-border/25 bg-brepia-overlay/75 text-brepia-overlay-text"
         aria-label={viewerExpanded ? "Exit expanded viewer" : "Expand 3D viewer"}
         aria-pressed={viewerExpanded}
         title={viewerExpanded ? "Restore viewer" : "Expand viewer"}
@@ -693,7 +693,7 @@ export function LocalOpenScadPreview({
       {infoControlsHost && createPortal(infoSections, infoControlsHost)}
       {experimentalFastPreview && !isCompiling && output instanceof Blob && (
         <p
-          className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-amber-200"
+          className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-brepia-warning-soft"
           role="status"
           data-testid="fast-preview-color-notice"
         >
@@ -702,7 +702,7 @@ export function LocalOpenScadPreview({
         </p>
       )}
       {previewColorFallback && !isCompiling && output instanceof Blob && (
-        <p role="status" data-testid="mesh-output-fallback-notice" className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-amber-200">
+        <p role="status" data-testid="mesh-output-fallback-notice" className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-brepia-warning-soft">
           Mesh output limit ({outputLimitMiB} MiB): using binary STL preview without colors or parts inspection. Source geometry is unchanged; color export builds color data on demand and remains subject to the selected limit.
         </p>
       )}
@@ -720,7 +720,7 @@ export function LocalOpenScadPreview({
         />
       )}
       {!isCompiling && (failure || isPreviewCancelled) && (geometry || coloredGroup) && (
-        <div role="alert" className="absolute inset-x-3 top-14 z-30 flex items-center gap-3 rounded-md border border-amber-400/40 bg-amber-950/90 px-3 py-2 text-xs text-amber-100">
+        <div role="alert" className="absolute inset-x-3 top-14 z-30 flex items-center gap-3 rounded-md border border-amber-400/40 bg-brepia-warning/15 px-3 py-2 text-xs text-brepia-warning-soft">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
           <p className="min-w-0 flex-1">
             <span className="font-semibold">{isPreviewCancelled ? "Preview cancelled" : failure?.title}</span>{" "}
@@ -742,11 +742,11 @@ export function LocalOpenScadPreview({
           <div
             role="progressbar"
             aria-label="Compiling model"
-            className="h-1 overflow-hidden bg-white/10"
+            className="h-1 overflow-hidden bg-brepia-overlay-border/20"
           >
             <div className="h-full w-1/3 animate-[compiling-slide_1.2s_ease-in-out_infinite] bg-adam-blue" />
           </div>
-          <div className="mx-3 mt-3 flex items-center gap-3 rounded-md border border-white/15 bg-black/70 px-3 py-2 text-xs text-white">
+          <div className="mx-3 mt-3 flex items-center gap-3 rounded-md border border-brepia-overlay-border/15 bg-brepia-overlay/70 px-3 py-2 text-xs text-brepia-overlay-text">
             <ActivityIndicator label="Compiling model" size="sm" />
             <p role="status" className="min-w-0 flex-1">
               <span className="font-semibold">Compiling…</span>{" "}
@@ -757,7 +757,7 @@ export function LocalOpenScadPreview({
             <button
               type="button"
               aria-label="Cancel preview"
-              className="pointer-events-auto min-h-11 shrink-0 rounded-md border border-white/30 bg-adam-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-adam-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              className="pointer-events-auto min-h-11 shrink-0 rounded-md border border-brepia-overlay-border/30 bg-brepia-overlay px-4 py-2 text-sm font-medium text-brepia-overlay-text hover:bg-brepia-overlay/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
               onClick={cancelPreview}
             >
               Cancel
@@ -779,7 +779,7 @@ export function LocalOpenScadPreview({
               <p>The OpenSCAD worker was stopped. You can retry without reopening the model.</p>
               <button
                 type="button"
-                className="min-h-11 rounded-md border border-white/25 px-4 py-2 font-medium"
+                className="min-h-11 rounded-md border border-brepia-overlay-border/25 bg-brepia-overlay px-4 py-2 font-medium text-brepia-overlay-text"
                 onClick={() => void compileProject(project, { includeColorData: experimentalFastPreview ? false : undefined })}
               >
                 Retry preview
@@ -800,7 +800,7 @@ export function LocalOpenScadPreview({
               {failure.canRetry && (
                 <button
                   type="button"
-                  className="rounded-md border border-white/25 px-3 py-2 font-medium"
+                  className="rounded-md border border-brepia-overlay-border/25 bg-brepia-overlay px-3 py-2 font-medium text-brepia-overlay-text"
                   onClick={() => void compileProject(project, { includeColorData: experimentalFastPreview ? false : undefined })}
                 >
                   Retry preview

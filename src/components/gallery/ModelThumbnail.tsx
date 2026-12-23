@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Box, Folder } from "lucide-react";
 import {
   thumbnailHue,
@@ -30,7 +31,7 @@ export function ModelThumbnail({
     className;
   if (url) {
     return (
-      <div className={frame + " bg-adam-neutral-900/50"}>
+      <div className={frame + " bg-brepia-thumbnail"}>
         <img
           src={url}
           alt={`Preview of ${name}`}
@@ -44,19 +45,17 @@ export function ModelThumbnail({
   const Icon = folder ? Folder : Box;
   return (
     <div
-      className={frame}
+      className={frame + " model-thumbnail-placeholder"}
       role="img"
       aria-label={`${name}: ${thumbnailStatusLabel(status)}`}
       data-thumbnail-status={status ?? "pending"}
-      style={{
-        background: `linear-gradient(135deg, hsl(${hue} 45% 22%), hsl(${(hue + 40) % 360} 55% 12%))`,
-      }}
+      style={{ "--thumbnail-hue": hue } as CSSProperties}
     >
       <div className="flex flex-col items-center gap-1 px-2 text-center">
         <span className="relative flex items-center justify-center">
-          <Icon className="h-9 w-9 text-white/35" aria-hidden="true" />
+          <Icon className="h-9 w-9 text-brepia-overlay-text/35" aria-hidden="true" />
           <span
-            className="absolute text-[11px] font-bold tracking-wide text-white/85"
+            className="absolute text-[11px] font-bold tracking-wide text-brepia-overlay-text/85"
             aria-hidden="true"
           >
             {thumbnailInitials(name)}
@@ -64,7 +63,7 @@ export function ModelThumbnail({
         </span>
         <span
           className={
-            "text-[10px] leading-tight text-white/70" +
+            "text-[10px] leading-tight text-brepia-overlay-text/70" +
             (status === "loading" ? " animate-pulse" : "")
           }
         >

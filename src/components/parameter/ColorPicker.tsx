@@ -78,7 +78,7 @@ export function ColorPicker({ color, onChange, label }: ColorPickerProps) {
                   e.stopPropagation();
                   e.currentTarget.select();
                 }}
-                className="w-[7ch] cursor-text rounded bg-transparent px-1 py-0.5 leading-none text-adam-text-primary outline-none transition-colors duration-200 ease-out selection:bg-[#70B8FF7A] selection:text-white focus:bg-adam-neutral-900 [@media(hover:hover)]:hover:bg-adam-neutral-950/50"
+                className="w-[7ch] cursor-text rounded bg-transparent px-1 py-0.5 leading-none text-adam-text-primary outline-none transition-colors duration-200 ease-out selection:bg-adam-blue/50 selection:text-brepia-on-accent focus:bg-adam-neutral-900 [@media(hover:hover)]:hover:bg-adam-neutral-950/50"
                 spellCheck="false"
               />
             </div>

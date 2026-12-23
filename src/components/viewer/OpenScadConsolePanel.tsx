@@ -14,8 +14,8 @@ const LEVEL_LABELS: Record<OpenScadConsoleLevel, string> = {
 
 const LEVEL_CLASSES: Record<OpenScadConsoleLevel, string> = {
   echo: "text-adam-text-primary",
-  warning: "text-amber-300",
-  error: "text-red-300",
+  warning: "text-brepia-warning",
+  error: "text-brepia-danger",
   info: "text-adam-neutral-300",
 };
 
@@ -66,12 +66,12 @@ export function OpenScadConsolePanel({ log }: { log: OpenScadConsoleLog }) {
       data-testid="openscad-console"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="group z-10 shrink-0 border-t border-white/15 bg-adam-neutral-800 text-adam-text-primary"
+      className="group z-10 shrink-0 border-t border-brepia-overlay-border/15 bg-adam-neutral-800 text-adam-text-primary"
     >
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
         <span className="shrink-0">OpenSCAD console</span>
-        <span className={hasProblems ? "font-semibold text-amber-300" : "text-adam-neutral-300"}>
+        <span className={hasProblems ? "font-semibold text-brepia-warning" : "text-adam-neutral-300"}>
           {hasProblems
             ? `${countLabel(entries)} — needs attention`
             : `${countLabel(entries)} — no action needed`}

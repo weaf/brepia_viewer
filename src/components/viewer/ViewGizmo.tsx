@@ -2,6 +2,8 @@ import { useCallback, useMemo } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { GizmoHelper, GizmoViewcube } from '@react-three/drei';
 import * as THREE from 'three';
+import { useAppearance } from '@/contexts/AppearanceContext';
+import { experimentalThemeOption } from '@/lib/experimentalTheme';
 
 type Alignment =
   | 'top-left'
@@ -61,6 +63,8 @@ export function ViewGizmo({
   const rawControls = useThree((state) => state.controls);
   const controls = isControlsWithTarget(rawControls) ? rawControls : null;
   const invalidate = useThree((state) => state.invalidate);
+  const { experimentalTheme } = useAppearance();
+  const theme = experimentalThemeOption(experimentalTheme);
   const fallbackTarget = useMemo(() => new THREE.Vector3(), []);
 
   const handleClick = useCallback(
@@ -99,8 +103,19 @@ export function ViewGizmo({
   return (
     <GizmoHelper alignment={alignment} margin={margin}>
       <group scale={scale}>
-        {/* @ts-expect-error drei 10.0.7 types this ignored callback return as null. */}
-        <GizmoViewcube onClick={handleClick} />
+        <GizmoViewcube
+          // drei 10.0.7 types this ignored callback return as null.
+          onClick={handleClick as never}
+          {...(experimentalTheme === 'default'
+            ? {}
+            : {
+                color: theme.swatches[1],
+                hoverColor: theme.swatches[2],
+                textColor:
+                  experimentalTheme === 'light' ? '#191A1A' : '#F2F2F2',
+                strokeColor: theme.swatches[2],
+              })}
+        />
       </group>
     </GizmoHelper>
   );
