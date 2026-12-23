@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 const cubeScad = [
   "// Width",
   "width = 10; // [5:1:50]",
+  'echo("hello from cube");',
   "cube([width, 10, 10]);",
   "",
 ].join("\n");
