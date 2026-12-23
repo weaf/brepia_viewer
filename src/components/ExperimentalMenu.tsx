@@ -59,6 +59,7 @@ export function ExperimentalMenu({
         <DropdownMenuCheckboxItem
           checked={fastPreviewEnabled}
           onCheckedChange={(checked) => onFastPreviewChange(checked === true)}
+          onSelect={(event) => event.preventDefault()}
           className="min-h-14 rounded-md border border-transparent px-2 py-2 pl-8 focus:bg-adam-neutral-800 focus:text-adam-neutral-100"
           aria-label="Enable fast STL-only preview"
         >
@@ -72,6 +73,7 @@ export function ExperimentalMenu({
         <DropdownMenuCheckboxItem
           checked={sourceMoveEnabled}
           onCheckedChange={(checked) => onSourceMoveChange(checked === true)}
+          onSelect={(event) => event.preventDefault()}
           className="min-h-14 rounded-md border border-transparent px-2 py-2 pl-8 focus:bg-adam-neutral-800 focus:text-adam-neutral-100"
           aria-label="Enable source-aware Part Move"
         >
@@ -85,6 +87,7 @@ export function ExperimentalMenu({
         <DropdownMenuCheckboxItem
           checked={stickyViewerEnabled}
           onCheckedChange={(checked) => onStickyViewerChange?.(checked === true)}
+          onSelect={(event) => event.preventDefault()}
           className="min-h-14 rounded-md border border-transparent px-2 py-2 pl-8 focus:bg-adam-neutral-800 focus:text-adam-neutral-100"
           aria-label="Enable sticky 3D view on mobile"
         >
@@ -98,6 +101,7 @@ export function ExperimentalMenu({
         <DropdownMenuCheckboxItem
           checked={directManipulationEnabled}
           onCheckedChange={(checked) => onDirectManipulationChange?.(checked === true)}
+          onSelect={(event) => event.preventDefault()}
           className="min-h-14 rounded-md border border-transparent px-2 py-2 pl-8 focus:bg-adam-neutral-800 focus:text-adam-neutral-100"
           aria-label="Enable direct manipulation dimension handles"
         >
