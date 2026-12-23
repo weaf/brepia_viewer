@@ -379,3 +379,59 @@ test("mobile export menu leads with the recommended choice and color consequence
   expect(descriptionStyle).toBe("normal");
   await page.keyboard.press("Escape");
 });
+
+test("sticky viewer and dimension handle experiments are opt-in and persist", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Radix menu tap is covered in Chromium");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  await page
+    .locator('input[type="file"][accept=".scad,.scad.txt"]')
+    .setInputFiles({
+      name: "cube.scad",
+      mimeType: "text/plain",
+      buffer: Buffer.from(cubeScad),
+    });
+  const workspace = page.getByTestId("model-workspace");
+  await expect(workspace).toBeVisible();
+  // Both experiments off by default: layout and viewer exactly as before.
+  await expect(workspace).toHaveAttribute("data-sticky-viewer", "false");
+  await expect(workspace).toHaveAttribute("data-layout-locked", "false");
+  await expect(page.getByTestId("dimension-handle-x")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Experimental menu" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page
+    .getByRole("menuitemcheckbox", { name: "Enable sticky 3D view on mobile" })
+    .click();
+  // The menu closes on toggle; reopen for the second experiment.
+  await page.getByRole("button", { name: "Experimental menu" }).click();
+  await page
+    .getByRole("menuitemcheckbox", {
+      name: "Enable direct manipulation dimension handles",
+    })
+    .click();
+  await page.keyboard.press("Escape");
+
+  // Sticky layout pins the viewer; the width handle appears on the model.
+  await expect(workspace).toHaveAttribute("data-sticky-viewer", "true");
+  await expect(workspace).toHaveAttribute("data-layout-locked", "true");
+  await expect(page.getByTestId("dimension-handle-x")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("dimension-handle-x")).toContainText("Width");
+
+  // Choices persist per device across a reload.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  await page.getByRole("button", { name: "Experimental menu" }).click();
+  await expect(
+    page.getByRole("menuitemcheckbox", {
+      name: "Enable sticky 3D view on mobile",
+    }),
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(
+    page.getByRole("menuitemcheckbox", {
+      name: "Enable direct manipulation dimension handles",
+    }),
+  ).toHaveAttribute("aria-checked", "true");
+});

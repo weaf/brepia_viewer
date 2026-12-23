@@ -23,6 +23,9 @@ import { scadToViewerOffset, type VisualMoveOffset } from "@/lib/visualMoveAxes"
 import { sourceGroupBounds } from "@/lib/gradient/sourceGroupBounds";
 import { VIEWER_FIT_PADDING, doubleClickResetsView, modelRadius } from "@/lib/cameraFraming";
 import { snapNoticeLabel } from "@/lib/snapNotice";
+import { DimensionHandles } from "@/components/viewer/DimensionHandles";
+import type { DimensionHandle } from "@/lib/directManipulation";
+import type { Parameter } from "@shared/types";
 
 const DEFAULT_VIEWER_BACKGROUND_COLOR = "#3B3B3B";
 const VIEWER_BACKGROUND_STORAGE_KEY = "brepia.viewer.backgroundLightness";
@@ -64,6 +67,9 @@ interface ThreeSceneProps {
    * left clipped by the current version's framing.
    */
   fitKey?: string;
+  /** Experimental direct-manipulation handles (empty = none). */
+  dimensionHandles?: DimensionHandle[];
+  onDimensionCommit?: (parameter: Parameter, value: number) => void;
 }
 
 // Outside Stage: feedback must never contribute to model bounds or camera fit.
@@ -93,6 +99,8 @@ export function ThreeScene({
   onGradientCancel,
   modelKey,
   fitKey,
+  dimensionHandles = [],
+  onDimensionCommit,
 }: ThreeSceneProps) {
   const [isOrthographic, setIsOrthographic] = useState(true);
   const [uprightLocked, setUprightLocked] = useState(true);
@@ -279,6 +287,26 @@ export function ThreeScene({
       radius = radius === null ? candidate : Math.max(radius, candidate);
     }
     return radius;
+  }, [geometry, coloredGroup, partGroup]);
+  const [draggingDimension, setDraggingDimension] = useState(false);
+  // Largest current model size in OpenSCAD mm, for handle placement.
+  const modelSize = useMemo<readonly [number, number, number] | null>(() => {
+    const boxes = [
+      coloredGroup ? sourceGroupBounds(coloredGroup) : null,
+      partGroup ? sourceGroupBounds(partGroup) : null,
+      geometry
+        ? new THREE.Box3().setFromBufferAttribute(
+            geometry.getAttribute("position") as THREE.BufferAttribute,
+          )
+        : null,
+    ];
+    let size: THREE.Vector3 | null = null;
+    for (const box of boxes) {
+      if (!box || box.isEmpty()) continue;
+      const candidate = box.getSize(new THREE.Vector3());
+      if (!size || candidate.length() > size.length()) size = candidate;
+    }
+    return size ? [size.x, size.y, size.z] : null;
   }, [geometry, coloredGroup, partGroup]);
   const defaultCameraDirection = useMemo<readonly [number, number, number]>(
     () => (initialIsMobile ? [-100, 150, 100] : [-100, 100, 100]),
@@ -587,7 +615,7 @@ export function ThreeScene({
           />
         }
       >
-        <Canvas className="block h-full w-full" style={onGradientPick || isMobile && visualMoving ? { touchAction: "none" } : undefined}>
+        <Canvas className="block h-full w-full" style={onGradientPick || dimensionHandles.length > 0 || isMobile && visualMoving ? { touchAction: "none" } : undefined}>
           <color attach="background" args={[viewerBackgroundColor]} />
           {isOrthographic ? (
             <OrthographicCamera
@@ -721,7 +749,15 @@ export function ThreeScene({
           followCamera={false}
           infiniteGrid={true}
         /> */}
-          <ViewerControls uprightLocked={uprightLocked} enabled={!onGradientPick && !draggingMeasurement && !draggingVisualMove && !pinchingVisualMove} onUserCameraMove={preserveCamera} radius={framingRadius ?? 1} />
+          {dimensionHandles.length > 0 && modelSize && onDimensionCommit && !measuring && !visualMoving && (
+            <DimensionHandles
+              handles={dimensionHandles}
+              modelSize={modelSize}
+              onCommit={onDimensionCommit}
+              onDraggingChange={setDraggingDimension}
+            />
+          )}
+          <ViewerControls uprightLocked={uprightLocked} enabled={!onGradientPick && !draggingMeasurement && !draggingVisualMove && !pinchingVisualMove && !draggingDimension} onUserCameraMove={preserveCamera} radius={framingRadius ?? 1} />
           {framingRadius !== null && (
             <CameraFramingController
               radius={framingRadius}
