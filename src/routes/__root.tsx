@@ -15,7 +15,8 @@ const contentSecurityPolicy = "default-src 'self'; base-uri 'self'; object-src '
 const assetUrl = (path: string) =>
   `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}${path.replace(/^\//, '')}`;
 
-// Keep the inline first-paint bootstrap aligned with AppearanceContext.
+// Keep the inline first-paint bootstrap aligned with AppearanceContext and
+// the experimental theme ids in src/lib/experimentalTheme.ts.
 const appearanceStorageKey =
   import.meta.env.VITE_PREVIEW_STORAGE_NAMESPACE === 'pr10'
     ? 'brepia-appearance-preview-pr10'
@@ -29,21 +30,37 @@ const appearanceBootstrapScript = `
       stored === 'system' || stored === 'light' || stored === 'dark'
         ? stored
         : 'dark';
+    const storedTheme = window.localStorage.getItem('brepia-experimental-theme');
+    const experimentalTheme = [
+      'light',
+      'contrast',
+      'ocean',
+      'forest',
+      'ember',
+    ].includes(storedTheme)
+      ? storedTheme
+      : 'default';
     const resolved =
-      preference === 'system'
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      experimentalTheme === 'light'
+        ? 'light'
+        : experimentalTheme !== 'default'
           ? 'dark'
-          : 'light'
-        : preference;
+          : preference === 'system'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+            : preference;
     const root = document.documentElement;
     root.dataset.appearance = preference;
     root.dataset.theme = resolved;
+    root.dataset.experimentalTheme = experimentalTheme;
     root.classList.toggle('dark', resolved === 'dark');
     root.style.colorScheme = resolved;
   } catch {
     document.documentElement.classList.add('dark');
     document.documentElement.dataset.appearance = 'dark';
     document.documentElement.dataset.theme = 'dark';
+    document.documentElement.dataset.experimentalTheme = 'default';
     document.documentElement.style.colorScheme = 'dark';
   }
 })();

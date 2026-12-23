@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Experimental themes: the Experimental menu now offers six themes to choose between — Default (the current look, unchanged), Light, High contrast (black, white and yellow), Ocean (deep blue), Forest (dark green) and Ember (warm brown and orange). A theme recolors the whole interface coherently (backgrounds, surfaces, text and the accent color) through the same variables the light/dark appearance already uses, applies immediately without a reload, is remembered on the device, and marks the Experimental button with the usual dot while a non-default theme is active. Picking a theme also tints the 3D viewer's background to match and sets its brightness to a fitting starting point; the brightness slider in the viewer still adjusts it from there and that choice persists until another theme is picked. The model's own colors and the scene lighting are never changed by a theme, and warning/danger colors keep standing out. Text in every theme clears WCAG AA contrast on its backgrounds. The code editor keeps its dark theme in all themes, and the public landing/about pages keep their brand look.
+
 ## 0.10.0 - 2026-12-23 (Customize clarity, color-carrying 3MF, clean viewer)
 
 - Desktop viewer is clean by default too: "Parts & colors", "Print check" and the OpenSCAD console no longer sit as rows under the 3D view on desktop — they hide behind the same icon-only info tab as on mobile, with the warning badge on the tab. Opening the tab shows the sections in the side panel.

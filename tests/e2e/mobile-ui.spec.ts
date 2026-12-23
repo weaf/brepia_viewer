@@ -493,3 +493,74 @@ test("scroll lock is on by default on mobile and the choice persists", async ({ 
     notice: null,
   });
 });
+
+test("experimental theme applies at once, persists, and Default restores", async ({ page, browserName }) => {
+  // Firefox mobile emulation does not open the Radix menu on tap;
+  // Chromium covers the menu contents.
+  test.skip(browserName === "firefox", "Radix menu tap unsupported in Firefox mobile emulation");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+
+  const appearance = () =>
+    page.evaluate(() => {
+      const root = document.documentElement;
+      const style = getComputedStyle(root);
+      return {
+        theme: root.dataset.experimentalTheme,
+        canvas: getComputedStyle(document.body).backgroundColor,
+        accent: style.getPropertyValue("--brepia-accent").trim(),
+        stored: localStorage.getItem("brepia-experimental-theme"),
+        viewerLightness: localStorage.getItem(
+          "brepia.viewer.backgroundLightness",
+        ),
+      };
+    });
+
+  // No choice made: Default, the established dark canvas and accent.
+  const before = await appearance();
+  expect(before.theme).toBe("default");
+  expect(before.canvas).toBe("rgb(25, 26, 26)");
+  expect(before.accent).toBe("0 166 255");
+  expect(before.stored).toBeNull();
+
+  await page.getByRole("button", { name: "Experimental menu" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  for (const label of ["Default", "Light", "High contrast", "Ocean", "Forest", "Ember"]) {
+    await expect(
+      page.getByRole("menuitemradio", { name: `Theme: ${label}` }),
+    ).toBeVisible();
+  }
+  await page.getByRole("menuitemradio", { name: "Theme: Ocean" }).click();
+
+  // Applies without a reload: canvas and accent change, the choice and the
+  // suggested viewer brightness persist, and the menu button gains its dot.
+  await expect
+    .poll(async () => (await appearance()).theme)
+    .toBe("ocean");
+  const ocean = await appearance();
+  expect(ocean.canvas).toBe("rgb(11, 22, 34)");
+  expect(ocean.accent).toBe("76 195 255");
+  expect(ocean.stored).toBe("ocean");
+  expect(ocean.viewerLightness).toBe("16");
+  await expect(
+    page.getByLabel("An experimental tool is active"),
+  ).toBeVisible();
+
+  // Survives a reload (first-paint bootstrap included).
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  const reloaded = await appearance();
+  expect(reloaded.theme).toBe("ocean");
+  expect(reloaded.canvas).toBe("rgb(11, 22, 34)");
+
+  // Back to Default restores the established look and clears the dot.
+  await page.getByRole("button", { name: "Experimental menu" }).click();
+  await page.getByRole("menuitemradio", { name: "Theme: Default" }).click();
+  await expect
+    .poll(async () => (await appearance()).theme)
+    .toBe("default");
+  const restored = await appearance();
+  expect(restored.canvas).toBe(before.canvas);
+  expect(restored.accent).toBe(before.accent);
+  await expect(page.getByLabel("An experimental tool is active")).toHaveCount(0);
+});

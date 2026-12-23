@@ -1,6 +1,7 @@
 import { FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OPENSCAD_OUTPUT_LIMIT_CHOICES, OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, isOpenScadOutputLimitMiB, type OpenScadOutputLimitMiB } from "@/lib/openScadLimits";
+import { EXPERIMENTAL_THEMES, isExperimentalThemeId, type ExperimentalThemeId } from "@/lib/experimentalTheme";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -13,6 +14,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function ExperimentalMenu({
+  theme,
+  onThemeChange,
   fastPreviewEnabled,
   onFastPreviewChange,
   sourceMoveEnabled,
@@ -21,6 +24,8 @@ export function ExperimentalMenu({
   onOutputLimitChange,
   compact = false,
 }: {
+  theme: ExperimentalThemeId;
+  onThemeChange: (theme: ExperimentalThemeId) => void;
   fastPreviewEnabled: boolean;
   onFastPreviewChange: (enabled: boolean) => void;
   sourceMoveEnabled: boolean;
@@ -43,10 +48,47 @@ export function ExperimentalMenu({
         >
           <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className={compact ? "hidden" : "text-[11px]"}>Experimental</span>
-          {(fastPreviewEnabled || sourceMoveEnabled || outputLimitMiB !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-label="An experimental tool is active" />}
+          {(theme !== "default" || fastPreviewEnabled || sourceMoveEnabled || outputLimitMiB !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-label="An experimental tool is active" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-[min(85dvh,40rem)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto p-1">
+        <DropdownMenuLabel className="px-3 py-2">Theme</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={theme}
+          onValueChange={(value) => {
+            if (isExperimentalThemeId(value)) onThemeChange(value);
+          }}
+          aria-label="Theme"
+        >
+          {EXPERIMENTAL_THEMES.map((option) => (
+            <DropdownMenuRadioItem
+              key={option.id}
+              value={option.id}
+              className="min-h-11"
+              aria-label={`Theme: ${option.label}`}
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex shrink-0 -space-x-1" aria-hidden="true">
+                  {option.swatches.map((swatch) => (
+                    <span
+                      key={swatch}
+                      className="h-4 w-4 rounded-full border border-adam-neutral-500/60"
+                      style={{ backgroundColor: swatch }}
+                    />
+                  ))}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-sm font-medium leading-tight">{option.label}</span>
+                  <span className="text-xs leading-snug text-adam-neutral-300">{option.description}</span>
+                </span>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuLabel className="px-3 pb-2 pt-1 text-xs font-normal text-adam-neutral-300">
+          Applies right away and is remembered on this device. Picking a theme also sets the 3D background brightness; the slider in the viewer still adjusts it.
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
         <DropdownMenuLabel className="px-3 py-2">Experimental features</DropdownMenuLabel>
         <DropdownMenuCheckboxItem
           checked={fastPreviewEnabled}

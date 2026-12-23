@@ -29,8 +29,10 @@ export default {
           'rgb(var(--brepia-surface-1) / <alpha-value>)',
         'adam-bg-light': '#E5E5E3',
         'adam-bg-secondary-light': '#ECECEB',
-        'adam-blue': '#00A6FF',
-        'adam-blue-dark': '#00A6FF',
+        // Accent follows the experimental theme (see src/appearance.css);
+        // the variable defaults to the established #00A6FF.
+        'adam-blue': 'rgb(var(--brepia-accent) / <alpha-value>)',
+        'adam-blue-dark': 'rgb(var(--brepia-accent) / <alpha-value>)',
         'adam-text-primary': 'rgb(var(--brepia-text-primary) / <alpha-value>)',
         'adam-text-secondary':
           'rgb(var(--brepia-text-secondary) / <alpha-value>)',
@@ -55,7 +57,7 @@ export default {
         'adam-neutral-50': 'rgb(var(--brepia-neutral-50) / <alpha-value>)',
         'adam-neutral-10': 'rgb(var(--brepia-neutral-10) / <alpha-value>)',
         'adam-neutral-0': 'rgb(var(--brepia-neutral-0) / <alpha-value>)',
-        pink: '#5EBFFF',
+        pink: 'rgb(var(--brepia-accent-soft) / <alpha-value>)',
         'sidebar-color': 'rgb(var(--brepia-surface-1) / <alpha-value>)',
         'bg-gray': 'rgb(var(--brepia-surface-1) / <alpha-value>)',
         brepia: {

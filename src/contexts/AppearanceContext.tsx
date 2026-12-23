@@ -1,11 +1,22 @@
 import {
   createContext,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
+import {
+  EXPERIMENTAL_THEME_STORAGE_KEY,
+  experimentalThemeOption,
+  readStoredExperimentalTheme,
+  type ExperimentalThemeId,
+} from '@/lib/experimentalTheme';
+import {
+  VIEWER_BACKGROUND_LIGHTNESS_EVENT,
+  VIEWER_BACKGROUND_STORAGE_KEY,
+} from '@/lib/viewerBackground';
 
 export const APPEARANCE_STORAGE_KEY =
   import.meta.env.VITE_PREVIEW_STORAGE_NAMESPACE === 'pr10'
@@ -19,6 +30,9 @@ type AppearanceContextValue = {
   appearance: AppearancePreference;
   resolvedAppearance: ResolvedAppearance;
   setAppearance: (appearance: AppearancePreference) => void;
+  /** Experimental theme from the Experimental menu; 'default' = current look. */
+  experimentalTheme: ExperimentalThemeId;
+  setExperimentalTheme: (theme: ExperimentalThemeId) => void;
 };
 
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
@@ -54,10 +68,12 @@ export function resolveAppearance(
 function applyResolvedAppearance(
   preference: AppearancePreference,
   resolved: ResolvedAppearance,
+  experimentalTheme: ExperimentalThemeId,
 ) {
   const root = document.documentElement;
   root.dataset.appearance = preference;
   root.dataset.theme = resolved;
+  root.dataset.experimentalTheme = experimentalTheme;
   root.classList.toggle('dark', resolved === 'dark');
   root.style.colorScheme = resolved;
 
@@ -65,8 +81,25 @@ function applyResolvedAppearance(
     'meta[name="theme-color"]',
   );
   if (themeColor) {
-    themeColor.content = resolved === 'dark' ? '#191A1A' : '#F6F6F6';
+    themeColor.content =
+      experimentalThemeOption(experimentalTheme).canvasColor ??
+      (resolved === 'dark' ? '#191A1A' : '#F6F6F6');
   }
+}
+
+/**
+ * A non-default experimental theme forces its own light/dark variable set;
+ * Default follows the stored appearance preference exactly as before.
+ */
+export function resolveThemedAppearance(
+  preference: AppearancePreference,
+  systemPrefersDark: boolean,
+  experimentalTheme: ExperimentalThemeId,
+): ResolvedAppearance {
+  return (
+    experimentalThemeOption(experimentalTheme).resolvedAppearance ??
+    resolveAppearance(preference, systemPrefersDark)
+  );
 }
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
@@ -77,10 +110,13 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     useState<AppearancePreference>('dark');
   const [resolvedAppearance, setResolvedAppearance] =
     useState<ResolvedAppearance>('dark');
+  const [experimentalTheme, setExperimentalThemeState] =
+    useState<ExperimentalThemeId>('default');
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     setAppearanceState(readStoredAppearance());
+    setExperimentalThemeState(readStoredExperimentalTheme());
     setInitialized(true);
   }, []);
 
@@ -90,18 +126,22 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
     const syncAppearance = () => {
-      const resolved = resolveAppearance(appearance, mediaQuery.matches);
+      const resolved = resolveThemedAppearance(
+        appearance,
+        mediaQuery.matches,
+        experimentalTheme,
+      );
       setResolvedAppearance(resolved);
-      applyResolvedAppearance(appearance, resolved);
+      applyResolvedAppearance(appearance, resolved, experimentalTheme);
     };
 
     syncAppearance();
 
-    if (appearance !== 'system') return;
+    if (appearance !== 'system' || experimentalTheme !== 'default') return;
 
     mediaQuery.addEventListener('change', syncAppearance);
     return () => mediaQuery.removeEventListener('change', syncAppearance);
-  }, [appearance, initialized]);
+  }, [appearance, experimentalTheme, initialized]);
 
   const setAppearance = useCallback((nextAppearance: AppearancePreference) => {
     setInitialized(true);
@@ -114,9 +154,52 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setExperimentalTheme = useCallback(
+    (nextTheme: ExperimentalThemeId) => {
+      setInitialized(true);
+      setExperimentalThemeState(nextTheme);
+
+      try {
+        window.localStorage.setItem(
+          EXPERIMENTAL_THEME_STORAGE_KEY,
+          nextTheme,
+        );
+        // Start the 3D backdrop at the theme's suggested brightness so the
+        // viewer matches the UI; the brightness slider overrides it from
+        // there and its value persists until another theme is picked.
+        const lightness =
+          experimentalThemeOption(nextTheme).suggestedViewerLightness;
+        window.localStorage.setItem(
+          VIEWER_BACKGROUND_STORAGE_KEY,
+          String(lightness),
+        );
+        window.dispatchEvent(
+          new CustomEvent(VIEWER_BACKGROUND_LIGHTNESS_EVENT, {
+            detail: lightness,
+          }),
+        );
+      } catch {
+        // The theme still applies for the current session when storage is blocked.
+      }
+    },
+    [],
+  );
+
   const value = useMemo(
-    () => ({ appearance, resolvedAppearance, setAppearance }),
-    [appearance, resolvedAppearance, setAppearance],
+    () => ({
+      appearance,
+      resolvedAppearance,
+      setAppearance,
+      experimentalTheme,
+      setExperimentalTheme,
+    }),
+    [
+      appearance,
+      resolvedAppearance,
+      setAppearance,
+      experimentalTheme,
+      setExperimentalTheme,
+    ],
   );
 
   return (
@@ -126,3 +209,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   );
 }
 
+
+export function useAppearance(): AppearanceContextValue {
+  const context = useContext(AppearanceContext);
+  if (!context) {
+    throw new Error('useAppearance must be used within AppearanceProvider');
+  }
+  return context;
+}

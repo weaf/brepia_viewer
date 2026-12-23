@@ -20,14 +20,20 @@ import { distanceBetweenModelPoints, type ModelPoint } from "@/lib/measureDistan
 import { inclinationFromHorizontal, inclinationGuides, formatDistanceFromModelUnits, type DistanceUnit } from "@/lib/measurementGeometry";
 import { pickFeatureSnap } from "@/lib/featureSnap";
 import type { FeatureEdge } from "@/lib/featureEdgeTopology";
-import { resolveViewerBackgroundLightness } from "@/lib/viewerBackground";
+import {
+  resolveViewerBackgroundLightness,
+  themedViewerBackgroundColor,
+  VIEWER_BACKGROUND_LIGHTNESS_EVENT,
+  VIEWER_BACKGROUND_STORAGE_KEY,
+} from "@/lib/viewerBackground";
+import { useAppearance } from "@/contexts/AppearanceContext";
+import { experimentalThemeOption } from "@/lib/experimentalTheme";
 import { scadToViewerOffset, type VisualMoveOffset } from "@/lib/visualMoveAxes";
 import { sourceGroupBounds } from "@/lib/gradient/sourceGroupBounds";
 import { VIEWER_FIT_PADDING, doubleClickResetsView, modelRadius } from "@/lib/cameraFraming";
 import { snapNoticeLabel } from "@/lib/snapNotice";
 
 const DEFAULT_VIEWER_BACKGROUND_COLOR = "#3B3B3B";
-const VIEWER_BACKGROUND_STORAGE_KEY = "brepia.viewer.backgroundLightness";
 const VIEWER_GESTURE_HINT_KEY = "brepia.viewer.gestureHintDismissed";
 interface ThreeSceneProps {
   geometry: THREE.BufferGeometry | null;
@@ -84,6 +90,7 @@ export function ThreeScene({
   modelKey,
   fitKey,
 }: ThreeSceneProps) {
+  const { experimentalTheme } = useAppearance();
   const [isOrthographic, setIsOrthographic] = useState(true);
   const [uprightLocked, setUprightLocked] = useState(true);
   const [measuring, setMeasuring] = useState(false);
@@ -179,10 +186,35 @@ export function ThreeScene({
     setPartOffsets({});
   }, [geometry, coloredGroup, partGroup]);
 
+  // The theme tints the backdrop; the brightness slider below keeps
+  // owning lightness. Default/High contrast have no tint, so their
+  // backdrop is the same neutral gray as before themes existed.
   const viewerBackgroundColor = useMemo(
-    () => lightnessToGrayHex(backgroundLightness),
-    [backgroundLightness],
+    () =>
+      themedViewerBackgroundColor(
+        backgroundLightness,
+        experimentalThemeOption(experimentalTheme).viewerTint,
+      ),
+    [backgroundLightness, experimentalTheme],
   );
+
+  // Picking a theme suggests a matching backdrop brightness; move the
+  // slider there once. Adjusting the slider afterwards wins and persists
+  // until another theme is picked.
+  useEffect(() => {
+    const onThemeLightness = (event: Event) => {
+      const lightness = (event as CustomEvent<number>).detail;
+      if (Number.isFinite(lightness)) {
+        setBackgroundLightness(Math.min(100, Math.max(0, lightness)));
+      }
+    };
+    window.addEventListener(VIEWER_BACKGROUND_LIGHTNESS_EVENT, onThemeLightness);
+    return () =>
+      window.removeEventListener(
+        VIEWER_BACKGROUND_LIGHTNESS_EVENT,
+        onThemeLightness,
+      );
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1273,10 +1305,3 @@ function hexColorToLightness(color: string) {
   return Math.round(((red + green + blue) / 3 / 255) * 100);
 }
 
-function lightnessToGrayHex(lightness: number) {
-  const clamped = Math.min(100, Math.max(0, lightness));
-  const channel = Math.round((clamped / 100) * 255)
-    .toString(16)
-    .padStart(2, "0");
-  return `#${channel}${channel}${channel}`;
-}
