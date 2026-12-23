@@ -9,7 +9,7 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Lock, Moon, Move3D, Ruler, Sun, Undo2, Unlock, X } from "lucide-react";
+import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Lock, Moon, Move3D, Ruler, Scan, Sun, Undo2, Unlock, X } from "lucide-react";
 import { ViewGizmo } from "@/components/viewer/ViewGizmo";
 import OrthographicCube from "@/components/viewer/OrthographicCube";
 import PerspectiveCube from "@/components/viewer/PerspectiveCube";
@@ -32,18 +32,6 @@ import type { Parameter } from "@shared/types";
 const DEFAULT_VIEWER_BACKGROUND_COLOR = "#3B3B3B";
 const VIEWER_BACKGROUND_STORAGE_KEY = "brepia.viewer.backgroundLightness";
 const VIEWER_GESTURE_HINT_KEY = "brepia.viewer.gestureHintDismissed";
-/**
- * Named views in viewer coordinates (OpenSCAD Z is viewer Y, OpenSCAD
- * Y is viewer -Z): Front looks at the model's front face, Top down on
- * it, Side from its right. Text buttons, not icons — the old Fit icon
- * read as a grid.
- */
-const VIEW_PRESETS = [
-  { label: "Front", direction: [0, 0, 1], up: [0, 1, 0] },
-  { label: "Top", direction: [0, 1, 0], up: [0, 0, -1] },
-  { label: "Side", direction: [1, 0, 0], up: [0, 1, 0] },
-] as const;
-
 interface ThreeSceneProps {
   geometry: THREE.BufferGeometry | null;
   color: string;
@@ -122,22 +110,6 @@ export function ThreeScene({
     setCameraManuallyAdjusted(false);
     setFitRequest((request) => request + 1);
   }, []);
-  const [viewPreset, setViewPreset] = useState<{
-    direction: readonly [number, number, number];
-    up: readonly [number, number, number];
-    nonce: number;
-  } | null>(null);
-  const applyViewPreset = useCallback(
-    (preset: (typeof VIEW_PRESETS)[number]) => {
-      setCameraManuallyAdjusted(false);
-      setViewPreset((current) => ({
-        direction: preset.direction,
-        up: preset.up,
-        nonce: (current?.nonce ?? 0) + 1,
-      }));
-    },
-    [],
-  );
   const [gestureHintDismissed, setGestureHintDismissed] = useState(() => {
     if (typeof window === "undefined") return true;
     return window.localStorage.getItem(VIEWER_GESTURE_HINT_KEY) === "1";
@@ -766,7 +738,6 @@ export function ThreeScene({
               radius={framingRadius}
               autoFit={!cameraManuallyAdjusted}
               fitRequest={fitRequest}
-              viewPreset={viewPreset}
               defaultDirection={defaultCameraDirection}
               fitPadding={VIEWER_FIT_PADDING}
             />
@@ -883,7 +854,7 @@ export function ThreeScene({
       )}
       <div
         className={cn(
-          "absolute bottom-2 left-2 z-10 flex w-16 items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-1 py-1 backdrop-blur-sm sm:w-44 sm:gap-2 sm:px-2",
+          "absolute bottom-2 left-2 z-10 flex w-20 items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-1 py-1 backdrop-blur-sm sm:w-44 sm:gap-2 sm:px-2",
         )}
         title="Viewer background"
       >
@@ -904,11 +875,11 @@ export function ThreeScene({
       </div>
 
 
-      {/* Above the dimension strip and the (possibly wrapped) toolbar,
-          below the path chip and expand button, and under them in
-          z-order: the hint must never cover viewer controls. */}
+      {/* Above the toolbar, below the path chip and expand button,
+          and under them in z-order: the hint must never cover
+          viewer controls. */}
       {!gestureHintDismissed && (
-        <p className="pointer-events-none absolute bottom-[5.5rem] left-2 z-[5] flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
+        <p className="pointer-events-none absolute bottom-12 left-2 z-[5] flex max-w-[16rem] items-start gap-1 rounded-md border border-white/15 bg-black/70 px-2 py-1.5 text-[11px] leading-snug text-white/85">
           <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
           <button
             type="button"
@@ -927,41 +898,23 @@ export function ThreeScene({
           initialIsMobile ? "bottom-2 right-2" : "bottom-2 right-9",
         )}
       >
-        {/* One compact row beside the background-brightness control:
-            icon projection toggle instead of the Ortho/Persp text pill
-            keeps presets + tools on a single line on mobile. Wrap is
-            only a fallback on very narrow viewports. */}
+        {/* One compact icon row beside the background-brightness
+            control. No text rows over the model: no view-preset pill,
+            no dimension strip (dimensions live in the info tab). */}
         <div className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-2">
-          <div
-            role="group"
-            aria-label="Model view"
-            className="flex items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 p-0.5 backdrop-blur-sm"
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
+            aria-label="Fit model to view"
+            title="Fit / reset view (double-click the model)"
+            data-testid="viewer-fit-toolbar-button"
+            disabled={framingRadius === null}
+            onClick={resetView}
           >
-            {VIEW_PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                aria-label={`${preset.label} view`}
-                title={`${preset.label} view, fitted`}
-                disabled={framingRadius === null}
-                onClick={() => applyViewPreset(preset)}
-                className="h-8 rounded-full px-1.5 text-[11px] font-medium text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue sm:px-2"
-              >
-                {preset.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              aria-label="Fit model to view"
-              title="Fit / reset view (double-click the model)"
-              data-testid="viewer-fit-toolbar-button"
-              disabled={framingRadius === null}
-              onClick={resetView}
-              className="h-8 rounded-full px-1.5 text-[11px] font-semibold text-adam-text-primary transition-colors hover:bg-adam-neutral-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue sm:px-2"
-            >
-              Fit
-            </button>
-          </div>
+            <Scan className="h-4 w-4" aria-hidden="true" />
+          </Button>
           {visualEditAllowed && (
             <Button type="button" size="icon"
               variant={visualMoving ? "secondary" : "ghost"}

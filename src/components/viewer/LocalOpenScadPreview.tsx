@@ -701,30 +701,9 @@ export function LocalOpenScadPreview({
           />
         </div>
       )}
-      {/* Overlay chip, not in-flow: taking layout height shortened the
-          mobile canvas enough to push the model under the top controls.
-          Pointer-events-none so it never blocks a drag. On narrow
-          viewports it sits above the one-row viewer toolbar
-          (bottom-2 + one 2rem row) instead of across it. */}
-      {printReadiness && !fastStlOnly && (
-        <p
-          data-testid="model-dimension-strip"
-          className="pointer-events-none absolute bottom-[3.25rem] left-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-white/10 bg-black/60 px-2 py-1 text-[11px] text-white/80 sm:bottom-12"
-        >
-          <span className="font-medium text-white">
-            {printReadiness.dimensionsMm.map((value) => (value >= 100 ? value.toFixed(1) : value.toFixed(2))).join(" × ")} mm
-          </span>
-          <span>
-            {printReadiness.bodyCount} {printReadiness.bodyCount === 1 ? "piece" : "pieces"}
-            {offInspection && offInspection.palette.length > 0
-              ? ` · ${offInspection.palette.length} ${offInspection.palette.length === 1 ? "color" : "colors"}`
-              : " · one filament"}
-          </span>
-        </p>
-      )}
       {/* In-flow row under the canvas, never an overlay: as a banner
-          across the bottom of the 3D view it covered the dimension
-          strip, the view presets and the toolbar icons on mobile.
+          across the bottom of the 3D view it covered the toolbar
+          icons on mobile.
           Dismissible, remembered per model on this device. */}
       {directManipulationEnabled &&
         dimensionHandles.length === 0 &&
