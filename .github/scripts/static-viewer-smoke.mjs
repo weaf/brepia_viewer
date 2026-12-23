@@ -177,8 +177,13 @@ try {
     const previewPane=page.getByRole('region',{name:'3D model preview'});
 
     const originalPreview=await previewPane.boundingBox();
-    const lockButton=page.getByRole('button',{name:'Lock viewer and parameters layout'});
-    await lockButton.click();
+    // Scroll lock is on by default on mobile, off on desktop.
+    if(await modelWorkspace.getAttribute('data-layout-locked')!==(device.name==='mobile' ? 'true' : 'false')) {
+      violations.push(device.name+' scroll lock default is incorrect');
+    }
+    if(device.name!=='mobile') {
+      await page.getByRole('button',{name:'Lock viewer and parameters layout'}).click();
+    }
     if(await modelWorkspace.getAttribute('data-layout-locked')!=='true') {
       violations.push(device.name+' layout lock did not activate');
     }
