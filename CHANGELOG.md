@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - 2026-12-23 (Customize clarity, color-carrying 3MF, clean viewer)
 
 - Desktop viewer is clean by default too: "Parts & colors", "Print check" and the OpenSCAD console no longer sit as rows under the 3D view on desktop — they hide behind the same icon-only info tab as on mobile, with the warning badge on the tab. Opening the tab shows the sections in the side panel.
 - Gallery thumbnails are served from the local cache without downloading the model first: each built-in model's thumbnail is keyed by a fingerprint of its catalog folder (entry file, preset, dependencies/assets and shared root files), so an unchanged model costs one local lookup, and a model changed in its repository gets a fresh thumbnail automatically. Local models reuse their remembered content revision while untouched. The thumbnail cache is bounded (oldest images evicted beyond 120 images / 24 MiB).
