@@ -3,7 +3,6 @@ import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { GizmoHelper, GizmoViewcube } from '@react-three/drei';
 import * as THREE from 'three';
 import { useAppearance } from '@/contexts/AppearanceContext';
-import { experimentalThemeOption } from '@/lib/experimentalTheme';
 
 type Alignment =
   | 'top-left'
@@ -63,8 +62,7 @@ export function ViewGizmo({
   const rawControls = useThree((state) => state.controls);
   const controls = isControlsWithTarget(rawControls) ? rawControls : null;
   const invalidate = useThree((state) => state.invalidate);
-  const { experimentalTheme } = useAppearance();
-  const theme = experimentalThemeOption(experimentalTheme);
+  const { colorMode } = useAppearance();
   const fallbackTarget = useMemo(() => new THREE.Vector3(), []);
 
   const handleClick = useCallback(
@@ -106,24 +104,17 @@ export function ViewGizmo({
         <GizmoViewcube
           // drei 10.0.7 types this ignored callback return as null.
           onClick={handleClick as never}
-          {...(experimentalTheme === 'default'
-            ? {}
-            : experimentalTheme === 'light'
-              ? {
-                  // Warm mid-tone faces so the cube and its labels stay
-                  // readable against the light studio backdrop, where
-                  // near-white faces would disappear.
-                  color: '#D9D2C0',
-                  hoverColor: '#0E6E6B',
-                  textColor: '#26241F',
-                  strokeColor: '#8A8271',
-                }
-              : {
-                  color: theme.swatches[1],
-                  hoverColor: theme.swatches[2],
-                  textColor: '#F2F2F2',
-                  strokeColor: theme.swatches[2],
-                })}
+          {...(colorMode === 'light'
+            ? {
+                // Deeper warm faces with dark edges so the cube and
+                // its labels stay readable against the light studio
+                // backdrop, where pale faces would disappear.
+                color: '#C9BFA4',
+                hoverColor: '#0E6E6B',
+                textColor: '#26241F',
+                strokeColor: '#6E6450',
+              }
+            : {})}
         />
       </group>
     </GizmoHelper>

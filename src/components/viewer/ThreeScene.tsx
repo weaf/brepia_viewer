@@ -27,7 +27,7 @@ import {
   VIEWER_BACKGROUND_STORAGE_KEY,
 } from "@/lib/viewerBackground";
 import { useAppearance } from "@/contexts/AppearanceContext";
-import { experimentalThemeOption } from "@/lib/experimentalTheme";
+import { colorModeOption } from "@/lib/colorMode";
 import { scadToViewerOffset, type VisualMoveOffset } from "@/lib/visualMoveAxes";
 import { sourceGroupBounds } from "@/lib/gradient/sourceGroupBounds";
 import { VIEWER_FIT_PADDING, doubleClickResetsView, modelRadius } from "@/lib/cameraFraming";
@@ -90,7 +90,7 @@ export function ThreeScene({
   modelKey,
   fitKey,
 }: ThreeSceneProps) {
-  const { experimentalTheme } = useAppearance();
+  const { colorMode } = useAppearance();
   const [isOrthographic, setIsOrthographic] = useState(true);
   const [uprightLocked, setUprightLocked] = useState(true);
   const [measuring, setMeasuring] = useState(false);
@@ -186,21 +186,21 @@ export function ThreeScene({
     setPartOffsets({});
   }, [geometry, coloredGroup, partGroup]);
 
-  // The theme tints the backdrop; the brightness slider below keeps
-  // owning lightness. Default/High contrast have no tint, so their
-  // backdrop is the same neutral gray as before themes existed.
+  // Light mode tints the backdrop warm; the brightness slider below
+  // keeps owning lightness. Dark has no tint, so its backdrop is the
+  // same neutral gray as before.
   const viewerBackgroundColor = useMemo(
     () =>
       themedViewerBackgroundColor(
         backgroundLightness,
-        experimentalThemeOption(experimentalTheme).viewerTint,
+        colorModeOption(colorMode).viewerTint,
       ),
-    [backgroundLightness, experimentalTheme],
+    [backgroundLightness, colorMode],
   );
 
-  // Picking a theme suggests a matching backdrop brightness; move the
-  // slider there once. Adjusting the slider afterwards wins and persists
-  // until another theme is picked.
+  // Toggling light/dark suggests a matching backdrop brightness; move
+  // the slider there once. Adjusting the slider afterwards wins and
+  // persists until the next toggle.
   useEffect(() => {
     const onThemeLightness = (event: Event) => {
       const lightness = (event as CustomEvent<number>).detail;

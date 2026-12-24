@@ -26,7 +26,7 @@ export function resolveViewerBackgroundLightness(
 
 /**
  * Viewer background color for a slider lightness plus a theme tint.
- * Saturation 0 (Default and High contrast) yields exactly the neutral
+ * Saturation 0 (dark mode) yields exactly the neutral
  * gray the viewer has always used; other themes only tint the backdrop,
  * never the model's own colors or the scene lighting.
  */

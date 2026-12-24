@@ -9,8 +9,6 @@ import {
 function renderMenu(overrides: Partial<Parameters<typeof ExperimentalMenu>[0]> = {}) {
   return renderToString(
     <ExperimentalMenu
-      theme="default"
-      onThemeChange={() => {}}
       fastPreviewEnabled={false}
       onFastPreviewChange={() => {}}
       sourceMoveEnabled={false}
@@ -36,9 +34,6 @@ describe("ExperimentalMenu active dot", () => {
     expect(renderMenu({ sourceMoveEnabled: true })).toContain(
       "An experimental tool is active",
     );
-    expect(renderMenu({ theme: "ocean" })).toContain(
-      "An experimental tool is active",
-    );
     const nonDefaultLimit = OPENSCAD_OUTPUT_LIMIT_CHOICES.find(
       (limit) => limit !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB,
     );
@@ -55,5 +50,13 @@ describe("ExperimentalMenu active dot", () => {
     // Outside the compact header the label is visible at every width,
     // including mobile gallery, not icon-only.
     expect(renderMenu()).toContain('class="text-[11px]">Experimental</span>');
+  });
+});
+
+describe("ExperimentalMenu contents", () => {
+  it("offers no theme choices; light/dark lives in the header toggle", () => {
+    const html = renderMenu();
+    expect(html).not.toContain("Theme:");
+    expect(html).not.toContain("Ocean");
   });
 });

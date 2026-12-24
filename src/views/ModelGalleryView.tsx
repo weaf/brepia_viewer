@@ -8,7 +8,7 @@ import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { FilePathText } from "@/components/gallery/FilePathText";
 import { ShareLinkPanel } from "@/components/gallery/ShareLinkPanel";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
-import { useAppearance } from "@/contexts/AppearanceContext";
+import { ColorModeToggle } from "@/components/ColorModeToggle";
 import {
   loadGalleryDensity,
   saveGalleryDensity,
@@ -157,7 +157,6 @@ export function ModelGalleryView() {
     useState<PendingScadFolderImport | null>(null);
   const [folderEntrypoint, setFolderEntrypoint] = useState("");
   // Fast STL preview remains session-only and does not enable visual movement.
-  const { experimentalTheme, setExperimentalTheme } = useAppearance();
   const [fastPreviewEnabled, setFastPreviewEnabled] = useState(false);
   const [outputLimitMiB, setOutputLimitMiB] = useState<OpenScadOutputLimitMiB>(OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB);
   // Gradient is a standard per-model tab. Mount its worker only after the
@@ -707,9 +706,9 @@ export function ModelGalleryView() {
       <main className="flex h-full min-h-0 flex-col bg-adam-bg-dark text-adam-text-primary">
         <header
           data-testid="model-editor-header"
-          className="flex shrink-0 flex-row items-center justify-between gap-1.5 border-b border-adam-neutral-700 bg-adam-bg-dark px-1.5 py-1.5 sm:gap-2 sm:px-3"
+          className="flex shrink-0 flex-row items-center justify-between gap-0.5 border-b border-adam-neutral-700 bg-adam-bg-dark px-1 py-1.5 sm:gap-2 sm:px-3"
         >
-          <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-0.5 sm:gap-2">
             <Button
               type="button"
               variant="ghost"
@@ -733,7 +732,7 @@ export function ModelGalleryView() {
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1">
+          <div className="flex shrink-0 items-center justify-end gap-0 sm:gap-1">
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
                 ref={shareButtonRef}
@@ -765,9 +764,8 @@ export function ModelGalleryView() {
               </Button>
             )}
             <span className="hidden sm:contents"><RepositoryLink compact iconOnly /></span>
+            <ColorModeToggle />
             <ExperimentalMenu
-              theme={experimentalTheme}
-              onThemeChange={setExperimentalTheme}
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
@@ -1267,9 +1265,8 @@ export function ModelGalleryView() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!isMobileGallery && <RepositoryLink />}
+            <ColorModeToggle />
             <ExperimentalMenu
-              theme={experimentalTheme}
-              onThemeChange={setExperimentalTheme}
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
