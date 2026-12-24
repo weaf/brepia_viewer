@@ -100,6 +100,13 @@ export function renderServiceWorker({ version, precacheUrls }) {
 //   showed the old model. Online, the network answer wins and refreshes
 //   the cache; offline, previously browsed models stay available.
 // - Google Fonts: stale-while-revalidate in the same runtime cache.
+// - Generated downloads: the page stages an export in the downloads
+//   cache under __brepia-download/<id>/<filename> and clicks that
+//   same-origin URL; the worker answers it with the staged response
+//   (Content-Disposition carries the real filename). Some mobile
+//   browsers ignore the anchor download attribute for blob: URLs
+//   and save a bare UUID with no extension — a URL ending in the
+//   real filename plus the header keeps the name there too.
 // - Everything else (user-chosen URL imports etc.) is network-only.
 //
 // Updates never interrupt work: a new worker installs and precaches in
@@ -114,7 +121,10 @@ const RUNTIME = "brepia-runtime-" + VERSION;
 // Model/font data is independent of the app build; keep it across
 // updates so an app deploy does not throw away the offline library.
 const MODELS = "brepia-models-v1";
-const KNOWN_CACHES = [PRECACHE, RUNTIME, MODELS];
+// Staged generated downloads (see downloadUtils.ts); kept across
+// updates so an activation cannot delete a pending download.
+const DOWNLOADS = "brepia-downloads-v1";
+const KNOWN_CACHES = [PRECACHE, RUNTIME, MODELS, DOWNLOADS];
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
 const MODELS_MAX_ENTRIES = 300;
 
@@ -269,13 +279,35 @@ function isFontData(url) {
   );
 }
 
+async function stagedDownload(request) {
+  const cache = await caches.open(DOWNLOADS);
+  const staged = await cache.match(request.url);
+  if (staged) return staged;
+  return new Response("This download has expired. Export the model again.", {
+    status: 404,
+    headers: { "Content-Type": "text/plain" },
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-  if (request.headers.has("range")) return;
 
   const url = new URL(request.url);
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
+
+  // Staged downloads first: the click can arrive as a navigation,
+  // and a download manager may send a Range header — the full
+  // staged response (with Content-Disposition) answers both.
+  if (
+    url.origin === self.location.origin &&
+    url.pathname.includes("/__brepia-download/")
+  ) {
+    event.respondWith(stagedDownload(request));
+    return;
+  }
+
+  if (request.headers.has("range")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(navigationResponse(request));

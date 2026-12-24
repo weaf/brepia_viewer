@@ -21,6 +21,7 @@ import {defaultFadeSettings} from '@/lib/gradient/fadeBandPlan';
 import {assessPrintResolution} from "@/lib/gradient/printResolution";
 import {Group} from "three";
 import {useGradientArchive} from "./useGradientArchive";
+import {downloadFile} from "@/utils/downloadUtils";
 import {GradientPatternTiles,GradientRangeAndFadeControls} from "./GradientPanelSections";
 import {buildColoredGroupFromOff,disposeColoredGroup} from "@/utils/coloredOffMesh";
 import type {ParsedOff} from "@/utils/offParser";
@@ -363,8 +364,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  const exportRecipes=()=>{
   if(stepsDraftValue!==undefined)return;
   const payload={format:"brepia-gradient-recipes-v1",...(partRequest?{scope:"per-part",perPart:partRequest}:{}),physicalFilaments:filaments,anchors,gradientSteps:recipes.length,recipes,kind,radialMetric,axis:kind==='radial'?radialAxis:axis,centerOffset,rotation,reverse,mode,profile,...(useProgressiveRings?{ringSpacing:'progressive'}:{}),...(progressiveRange?{ringRange:progressiveRange}:{}),...(fadeSettings?{fadeSettings}:{}),notice:"Illustrative proportions; not a slicer profile or verified physical mixing."};
-  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
-  const a=document.createElement("a");a.href=url;a.download=title+"-gradient-recipes.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  void downloadFile({content:JSON.stringify(payload,null,2),filename:title+"-gradient-recipes.json",mimeType:"application/json"});
  };
  const displayStops=reverse?stops.slice().reverse().map(s=>({...s,position:1-s.position})):stops;
  const displayAnchors=reverse?anchors.slice().reverse().map(a=>({...a,position:1-a.position})):anchors;
