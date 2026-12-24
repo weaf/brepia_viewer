@@ -13,6 +13,7 @@ export function BuiltInFolderCard({
   card,
   repositoryLabel,
   thumbnailUrl,
+  thumbnailStale,
   thumbnailStatus,
   disabled,
   onOpen,
@@ -22,6 +23,7 @@ export function BuiltInFolderCard({
   card: FolderCard;
   repositoryLabel: string;
   thumbnailUrl?: string;
+  thumbnailStale?: boolean;
   thumbnailStatus?: ThumbnailStatus;
   disabled: boolean;
   /** Denser card for the standard compact gallery grid. */
@@ -34,7 +36,7 @@ export function BuiltInFolderCard({
   return (
     <article
       data-gallery-model-id={builtInModelRecordId(card.representative.path, card.repositoryId)}
-      className={`group flex flex-col border border-adam-neutral-700 bg-adam-background-1 transition-colors hover:border-adam-neutral-500 ${compact ? "" : "min-h-64"}`}
+      className={`brepia-card group flex flex-col border border-adam-neutral-700 bg-adam-background-1 transition-colors hover:border-adam-neutral-500 ${compact ? "" : "min-h-64"}`}
     >
       <button
         type="button"
@@ -46,6 +48,7 @@ export function BuiltInFolderCard({
         <ModelThumbnail
           name={card.label}
           url={thumbnailUrl}
+          stale={thumbnailStale}
           status={thumbnailStatus}
           folder
           className={compact ? "mb-2.5" : "mb-4"}

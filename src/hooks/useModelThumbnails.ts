@@ -101,7 +101,7 @@ export function useModelThumbnails({
   writeFile: ReturnType<typeof useOpenSCAD>["writeFile"];
 }) {
   const [thumbnails, setThumbnails] = useState<
-    Record<string, { revision: string; url: string }>
+    Record<string, { revision: string; url: string; stale?: boolean }>
   >({});
   // Cards without a rendered preview say whether one is on its way or
   // could not be rendered, instead of showing a bare generic cube.
@@ -121,14 +121,14 @@ export function useModelThumbnails({
   }>({ pending: [], running: false, sequence: 0 });
 
   const displayThumbnail = useCallback(
-    (id: string, displayRevision: string, blob: Blob) => {
+    (id: string, displayRevision: string, blob: Blob, stale = false) => {
       const url = URL.createObjectURL(blob);
       const previousUrl = thumbnailUrlsRef.current.get(id);
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       thumbnailUrlsRef.current.set(id, url);
       setThumbnails((current) => ({
         ...current,
-        [id]: { revision: displayRevision, url },
+        [id]: { revision: displayRevision, url, stale },
       }));
     },
     [],
@@ -290,7 +290,7 @@ export function useModelThumbnails({
           return;
         }
         if (cached) {
-          displayThumbnail(id, displayRevision, cached.blob);
+          displayThumbnail(id, displayRevision, cached.blob, true);
           showingStale = true;
         }
         setThumbnailStatus((current) => ({ ...current, [id]: "loading" }));
@@ -347,7 +347,7 @@ export function useModelThumbnails({
     void getAllCachedModelThumbnails()
       .then((cached) => {
         if (cancelled || cached.size === 0) return;
-        const updates: Record<string, { revision: string; url: string }> = {};
+        const updates: Record<string, { revision: string; url: string; stale?: boolean }> = {};
         const show = (id: string, revision: string, displayRevision: string) => {
           const entry = cached.get(id);
           if (!entry) return;
@@ -360,7 +360,7 @@ export function useModelThumbnails({
           const previousUrl = thumbnailUrlsRef.current.get(id);
           if (previousUrl) URL.revokeObjectURL(previousUrl);
           thumbnailUrlsRef.current.set(id, url);
-          updates[id] = { revision: displayRevision, url };
+          updates[id] = { revision: displayRevision, url, stale: entry.revision !== cacheRevision };
           if (entry.revision === cacheRevision) {
             thumbnailResolvedRef.current.set(id, cacheRevision);
           }
@@ -382,7 +382,11 @@ export function useModelThumbnails({
           if (!entry || thumbnailUrlsRef.current.has(local.id)) continue;
           const url = URL.createObjectURL(entry.blob);
           thumbnailUrlsRef.current.set(local.id, url);
-          updates[local.id] = { revision: local.updatedAt, url };
+          updates[local.id] = {
+            revision: local.updatedAt,
+            url,
+            stale: !entry.revision.endsWith(THUMBNAIL_RENDERER_REVISION),
+          };
         }
         if (Object.keys(updates).length > 0) {
           setThumbnails((current) => ({ ...current, ...updates }));

@@ -41,6 +41,15 @@
   --brepia-warning-soft: 120 53 15;
   --brepia-danger: 185 28 28;
   --brepia-success: 4 120 87;
+  /* Form language tokens. The defaults reproduce the established
+     square, flat surfaces exactly; a theme may soften them (Light
+     does) without touching component markup. */
+  --brepia-radius-card: 0px;
+  --brepia-radius-thumbnail: 0px;
+  --brepia-radius-panel: 0px;
+  --brepia-shadow-card: none;
+  --brepia-shadow-card-hover: none;
+  --brepia-shadow-panel: none;
 }
 
 @font-face {
@@ -97,50 +106,91 @@
  * scene lighting are untouched -- the theme only tints the viewer backdrop.
  */
 html[data-experimental-theme='light'] {
-  /* The existing light palette, with a deeper accent that clears AA on
-     light surfaces (the default accent is tuned for dark). */
-  --brepia-accent: 0 114 188;
-  --brepia-accent-soft: 51 153 214;
+  /*
+   * Designed light theme: one warm studio temperature throughout.
+   * The page is warm paper, cards/panels are warm white raised above
+   * it, inset fields step back down, and the accent is the desaturated
+   * petrol/teal the dark Default already hints at -- rationed to the
+   * primary action, the selected tab and slider fill. Ink is warm
+   * near-black with two gray steps; every text tier clears WCAG AA on
+   * canvas, card and inset surfaces (weakest: metadata on canvas,
+   * 4.57:1). Derived tints use color-mix() from the accent/ink so
+   * soft fills are the same hue diluted, never a separate sky blue.
+   */
+  color-scheme: light;
+  --brepia-canvas: 233 230 222;
+  --brepia-surface-1: 251 250 247;
+  --brepia-surface-2: 255 255 255;
+  --brepia-text-primary: 38 36 31;
+  --brepia-text-secondary: 84 79 70;
+  --brepia-text-tertiary: 102 96 84;
+  --brepia-border: 216 210 198;
+  --brepia-accent: 14 110 107;
+  --brepia-accent-soft: 62 151 145;
+  --brepia-neutral-0: 32 30 26;
+  --brepia-neutral-10: 38 36 31;
+  --brepia-neutral-50: 52 49 43;
+  --brepia-neutral-100: 68 64 56;
+  --brepia-neutral-200: 84 79 70;
+  --brepia-neutral-300: 102 96 84;
+  --brepia-neutral-400: 108 102 90;
+  --brepia-neutral-500: 140 133 119;
+  --brepia-neutral-700: 216 210 198;
+  --brepia-neutral-800: 232 228 219;
+  --brepia-neutral-900: 240 237 230;
+  --brepia-neutral-950: 233 230 222;
   --brepia-on-accent: 255 255 255;
-  --brepia-button: 0 114 188;
-  --brepia-button-hover: 0 95 160;
+  --brepia-button: 14 110 107;
+  --brepia-button-hover: 10 89 87;
   --brepia-button-text: 255 255 255;
-  --brepia-primary-button: 0 114 188;
-  --brepia-primary-button-hover: 0 95 160;
+  --brepia-primary-button: 14 110 107;
+  --brepia-primary-button-hover: 10 89 87;
   --brepia-primary-button-text: 255 255 255;
-  --brepia-secondary-button: rgb(255 255 255);
-  --brepia-input-border: rgb(160 160 160);
-  --brepia-overlay: 255 255 255;
-  --brepia-overlay-text: 25 26 26;
-  --brepia-overlay-border: 120 120 120;
-  --brepia-thumbnail: 232 238 242;
-  --brepia-slider: 0 114 188;
-  --brepia-slider-strong: 0 114 188;
-  --brepia-slider-soft: 51 153 214;
+  --brepia-secondary-button: rgb(251 250 247);
+  --brepia-input-border: rgb(38 36 31 / 0.22);
+  --brepia-overlay: 251 250 247;
+  --brepia-overlay-text: 38 36 31;
+  --brepia-overlay-border: 150 143 130;
+  --brepia-thumbnail: 227 222 210;
+  --brepia-slider: 14 110 107;
+  --brepia-slider-strong: 14 110 107;
+  --brepia-slider-soft: 127 184 178;
   --brepia-toast: 255 255 255;
   --brepia-warning: 146 64 14;
   --brepia-warning-soft: 120 53 15;
-  --brepia-danger: 185 28 28;
-  --brepia-success: 4 120 87;
-  --background: 0 0% 96%;
-  --foreground: 180 2% 10%;
-  --card: 0 0% 100%;
-  --card-foreground: 180 2% 10%;
+  --brepia-danger: 176 32 32;
+  --brepia-success: 4 110 80;
+  /* Form language: one radius scale and soft, diffuse elevation.
+     Hairline border first, shadow alpha under 0.08, large blur,
+     small y-offset -- paper, not plastic. */
+  --brepia-radius-card: 16px;
+  --brepia-radius-thumbnail: 11px;
+  --brepia-radius-panel: 18px;
+  --brepia-shadow-card:
+    0 1px 2px rgb(58 50 38 / 0.05), 0 8px 24px -12px rgb(58 50 38 / 0.14);
+  --brepia-shadow-card-hover:
+    0 2px 4px rgb(58 50 38 / 0.06), 0 16px 32px -12px rgb(58 50 38 / 0.2);
+  --brepia-shadow-panel:
+    0 1px 2px rgb(58 50 38 / 0.05), 0 20px 44px -16px rgb(58 50 38 / 0.22);
+  --background: 43 24% 90%;
+  --foreground: 40 12% 14%;
+  --card: 45 33% 98%;
+  --card-foreground: 40 12% 14%;
   --popover: 0 0% 100%;
-  --popover-foreground: 180 2% 10%;
-  --primary: 204 100% 37%;
+  --popover-foreground: 40 12% 14%;
+  --primary: 178 77% 24%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 92%;
-  --secondary-foreground: 180 2% 10%;
-  --muted: 0 0% 92%;
-  --muted-foreground: 0 0% 27%;
-  --accent: 204 45% 90%;
-  --accent-foreground: 180 2% 10%;
-  --border: 0 0% 72%;
-  --input: 0 0% 72%;
-  --ring: 204 100% 37%;
-  --color-background: #F6F6F6;
-  --color-muted-foreground: #454545;
+  --secondary: 43 24% 90%;
+  --secondary-foreground: 40 12% 14%;
+  --muted: 43 24% 90%;
+  --muted-foreground: 40 10% 32%;
+  --accent: 174 32% 90%;
+  --accent-foreground: 40 12% 14%;
+  --border: 40 20% 82%;
+  --input: 40 20% 82%;
+  --ring: 178 77% 24%;
+  --color-background: #E9E6DE;
+  --color-muted-foreground: #54504A;
 }
 
 html[data-experimental-theme='ocean'] {
@@ -425,6 +475,148 @@ html[data-experimental-theme]:not([data-experimental-theme='default'])
     color-mix(in srgb, rgb(var(--brepia-accent)) 28%, rgb(var(--brepia-thumbnail))),
     rgb(var(--brepia-thumbnail))
   );
+}
+
+/*
+ * Form-language surfaces. The radius/shadow tokens default to the
+ * established square, flat look, so Default (and the dark themes,
+ * which do not re-point them) render exactly as before; Light opts
+ * into the softer scale. Semantic classes are added in markup next
+ * to the existing utilities, never instead of them.
+ */
+.brepia-card {
+  border-radius: var(--brepia-radius-card);
+  box-shadow: var(--brepia-shadow-card);
+}
+.brepia-panel {
+  border-radius: var(--brepia-radius-panel);
+  box-shadow: var(--brepia-shadow-panel);
+}
+.model-thumbnail-frame {
+  border-radius: var(--brepia-radius-thumbnail);
+}
+
+/* Light-only refinements: everything below is scoped to the Light
+   theme, so no other theme's rendering changes. */
+html[data-experimental-theme='light'] .brepia-card {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+@media (hover: hover) {
+  html[data-experimental-theme='light'] .brepia-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--brepia-shadow-card-hover);
+  }
+}
+html[data-experimental-theme='light'] .brepia-card h3 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Thumbnail studio backdrop: a soft warm gradient the transparent
+   preview sits on, so every card reads as the same lit surface. */
+html[data-experimental-theme='light'] .model-thumbnail-frame {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, rgb(var(--brepia-thumbnail)) 55%, white),
+    rgb(var(--brepia-thumbnail))
+  );
+  box-shadow: inset 0 1px 3px rgb(58 50 38 / 0.1);
+}
+html[data-experimental-theme='light'] .model-thumbnail-frame img {
+  filter: drop-shadow(0 6px 10px rgb(58 50 38 / 0.18));
+}
+/* A stale cached preview from before transparent thumbnails carries
+   its own dark backdrop; tone it toward the studio surface while the
+   fresh image renders, instead of a black hole in the gallery. The
+   cache itself is untouched, so the speed win stays. */
+html[data-experimental-theme='light'] .model-thumbnail-frame img[data-thumbnail-stale='true'] {
+  filter: brightness(1.45) saturate(0.75) contrast(0.92);
+  opacity: 0.94;
+}
+
+/* Menus, popovers and dialogs share the panel radius and shadow. */
+html[data-experimental-theme='light'] .brepia-menu,
+html[data-experimental-theme='light'] .brepia-dialog {
+  border-radius: var(--brepia-radius-panel);
+  box-shadow: var(--brepia-shadow-panel);
+}
+html[data-experimental-theme='light'] .brepia-dialog {
+  background: rgb(var(--brepia-surface-2));
+}
+/* The chosen row is marked with a diluted-accent wash, not only the
+   radio dot. */
+html[data-experimental-theme='light']
+  [role='menuitemradio'][aria-checked='true'],
+html[data-experimental-theme='light']
+  [role='menuitemcheckbox'][aria-checked='true'] {
+  background: color-mix(in srgb, rgb(var(--brepia-accent)) 12%, transparent);
+}
+
+html[data-experimental-theme='light'] .brepia-button {
+  border-radius: 10px;
+}
+
+/* Fields are flat paper: 1px hairline, no embossing, soft focus ring
+   in the accent diluted. */
+html[data-experimental-theme='light'] .brepia-input,
+html[data-experimental-theme='light'] .brepia-select {
+  border-width: 1px;
+  border-radius: 10px;
+  background: rgb(var(--brepia-surface-2));
+  box-shadow: none;
+}
+html[data-experimental-theme='light'] .brepia-input:focus-visible,
+html[data-experimental-theme='light'] .brepia-select:focus-visible {
+  border-color: rgb(var(--brepia-accent));
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, rgb(var(--brepia-accent)) 22%, transparent);
+  outline: none;
+}
+html[data-experimental-theme='light'] .brepia-select {
+  accent-color: rgb(var(--brepia-accent));
+}
+html[data-experimental-theme='light'] input[type='checkbox'],
+html[data-experimental-theme='light'] input[type='radio'],
+html[data-experimental-theme='light'] input[type='range'] {
+  accent-color: rgb(var(--brepia-accent));
+}
+
+/* Slider: thinner track, filled portion in the accent, the pale part
+   is the same hue diluted, and a visible thumb with a paper ring. */
+html[data-experimental-theme='light'] .brepia-slider-track {
+  height: 6px;
+  background: color-mix(in srgb, rgb(var(--brepia-accent)) 18%, white);
+  box-shadow: none;
+  --tw-ring-shadow: 0 0 #0000;
+}
+html[data-experimental-theme='light'] .brepia-slider-range {
+  background: rgb(var(--brepia-accent));
+}
+html[data-experimental-theme='light'] .brepia-slider-thumb {
+  display: block;
+}
+
+/* 3D backdrop vignette: edges fall off warmly so pale models keep
+   contrast against the light studio surface. Hidden in every other
+   theme; pointer-events none so camera gestures pass through. */
+.brepia-viewer-vignette {
+  display: none;
+}
+html[data-experimental-theme='light'] .brepia-viewer-vignette {
+  display: block;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    transparent 52%,
+    rgb(88 76 56 / 0.16) 100%
+  );
+}
+
+/* Focus stays visible but soft: accent ring, no hard outline jump. */
+html[data-experimental-theme='light'] :focus-visible {
+  outline-color: rgb(var(--brepia-accent));
 }
 
 /* The legacy user-message bubble still carries the original dark-only

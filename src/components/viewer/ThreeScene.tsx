@@ -753,6 +753,11 @@ export function ThreeScene({
           )}
         </Canvas>
       </Suspense>
+      {/* Light-theme studio vignette (CSS shows it only there). */}
+      <div
+        aria-hidden="true"
+        className="brepia-viewer-vignette pointer-events-none absolute inset-0"
+      />
 
       {visualEditAllowed && visualMoving && !isMobile && (
         <div className={cn("absolute left-2 z-20 flex max-w-[min(90vw,330px)] flex-col rounded-lg border border-brepia-overlay-border/15 bg-brepia-overlay/85 text-brepia-overlay-text shadow-lg", isMobile ? "bottom-12 p-0.5" : "top-14 gap-1.5 p-1.5")}
