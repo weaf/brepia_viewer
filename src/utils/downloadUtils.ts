@@ -48,15 +48,35 @@ function contentDisposition(filename: string): string {
 }
 
 /**
+ * Only browsers known to ignore the anchor `download` attribute for
+ * blob: URLs need the staged service-worker route. DuckDuckGo saves
+ * the blob's UUID with no extension there. Everywhere else the blob
+ * anchor is the primary route: it is what desktop browsers have
+ * always handled, while a staged same-origin click depends on the
+ * controlling worker already being the new build — with an older
+ * worker still in control (update not yet activated) the staged URL
+ * is just an unknown path and the download silently dies, which is
+ * exactly what broke desktop export when staging was used for all.
+ */
+function needsStagedDownload(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    /DuckDuckGo/i.test(navigator.userAgent ?? "")
+  );
+}
+
+/**
  * Stage the file in Cache Storage under a same-origin URL whose last
  * path segment is the real filename, and let the service worker
- * answer it with Content-Disposition. Some mobile browsers (notably
- * DuckDuckGo on Android) ignore the anchor `download` attribute for
- * blob: URLs and save the blob's UUID with no extension; a real URL
- * ending in e.g. `pokemon_ball.3mf` plus the header keeps the name
- * there as well. Returns false when the route is unavailable (no
- * controlling worker yet, no Cache Storage) so the caller can fall
- * back to a blob URL.
+ * answer it with Content-Disposition. A real URL ending in e.g.
+ * `pokemon_ball.3mf` plus the header keeps the name where the blob
+ * download attribute is ignored. The staged URL is fetched back
+ * before clicking: if the controlling worker predates staged
+ * downloads it answers 404 (or the network does), and the caller
+ * falls back to a blob URL instead of clicking a dead link.
+ * Returns false when the route is unavailable (no controlling
+ * worker yet, no Cache Storage, preflight failed) so the caller
+ * can fall back to a blob URL.
  */
 async function downloadViaServiceWorker(
   blob: Blob,
@@ -98,6 +118,19 @@ async function downloadViaServiceWorker(
         },
       }),
     );
+    // Preflight: prove the controlling worker actually serves the
+    // staged download before clicking it. An older worker (update
+    // downloaded but not yet activated) treats the URL as an
+    // unknown same-origin path and answers 404; clicking that
+    // loses the export silently, while a blob anchor at least
+    // downloads. The staged copy stays in the cache for the click.
+    const probe = await fetch(url, { cache: "no-store" });
+    if (!probe.ok) {
+      await probe.body?.cancel().catch(() => {});
+      await cache.delete(url).catch(() => {});
+      return false;
+    }
+    await probe.body?.cancel().catch(() => {});
     clickAnchor(url, filename);
     setTimeout(() => {
       void cache.delete(url).catch(() => {});
@@ -112,8 +145,16 @@ export async function downloadFile({
   content,
   filename,
   mimeType = "application/octet-stream",
-  revokeDelayMs = DEFAULT_REVOKE_DELAY_MS,
+  revokeDelayMs: requestedRevokeDelayMs = DEFAULT_REVOKE_DELAY_MS,
 }: DownloadOptions): Promise<void> {
+  // A caller passing 0 must not reintroduce immediate revocation:
+  // revoking a blob URL synchronously after the click can cancel
+  // the download before the browser has read it (the export then
+  // silently produces no file, while the UI already said success).
+  const revokeDelayMs = Math.max(
+    requestedRevokeDelayMs,
+    DEFAULT_REVOKE_DELAY_MS,
+  );
   // Always stamp the declared MIME type, even when the exporter
   // handed us a Blob: exporters build blobs with empty or generic
   // types, and the type is what lets a browser that loses the
@@ -125,7 +166,10 @@ export async function downloadFile({
         ? content
         : new Blob([content], { type: mimeType });
 
-  if (await downloadViaServiceWorker(blob, filename, revokeDelayMs)) {
+  if (
+    needsStagedDownload() &&
+    (await downloadViaServiceWorker(blob, filename, revokeDelayMs))
+  ) {
     return;
   }
 
