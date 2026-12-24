@@ -26,6 +26,8 @@ export type BuiltInModel = {
    * catalogs cached by older app versions do not carry it.
    */
   thumbnailRevision?: string;
+  /** Git tree identity for versioned dependency and asset requests. */
+  treeSha?: string;
 };
 
 /** One blob entry of a GitHub git-tree response (or of the snapshot). */
