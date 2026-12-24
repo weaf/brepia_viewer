@@ -706,9 +706,9 @@ export function ModelGalleryView() {
       <main className="flex h-full min-h-0 flex-col bg-adam-bg-dark text-adam-text-primary">
         <header
           data-testid="model-editor-header"
-          className="flex shrink-0 flex-row items-center justify-between gap-1.5 border-b border-adam-neutral-700 bg-adam-bg-dark px-1.5 py-1.5 sm:gap-2 sm:px-3"
+          className="flex shrink-0 flex-row items-center justify-between gap-0.5 border-b border-adam-neutral-700 bg-adam-bg-dark px-1 py-1.5 sm:gap-2 sm:px-3"
         >
-          <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-0.5 sm:gap-2">
             <Button
               type="button"
               variant="ghost"
@@ -732,7 +732,7 @@ export function ModelGalleryView() {
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center justify-end gap-0.5 sm:gap-1">
+          <div className="flex shrink-0 items-center justify-end gap-0 sm:gap-1">
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
                 ref={shareButtonRef}
