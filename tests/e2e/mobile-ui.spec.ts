@@ -584,6 +584,9 @@ test("light/dark toggle applies at once, persists, and dark restores", async ({ 
   // Survives a reload (first-paint bootstrap included).
   await page.reload();
   await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  // A warm page reload also refreshes the catalog. Measure the restored
+  // card only after it has mounted, just as on the initial visit.
+  await expect(page.locator(".brepia-card").first()).toBeVisible();
   const reloaded = await appearance();
   expect(reloaded.mode).toBe("light");
   expect(reloaded.canvas).toBe("rgb(233, 230, 222)");
