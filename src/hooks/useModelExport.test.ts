@@ -173,7 +173,8 @@ describe("useModelExport", () => {
     await api.exportModel("3mf");
     expect(downloadFile.mock.calls[0][0].filename).toBe("Box.3mf");
     expect(downloadFile.mock.calls[0][0].mimeType).toBe("model/3mf");
-    expect(downloadFile.mock.calls[0][0].revokeDelayMs).toBe(60000);
+    // No revokeDelayMs override: the helper enforces its safe minimum.
+    expect(downloadFile.mock.calls[0][0].revokeDelayMs).toBeUndefined();
 
     downloadFile.mockClear();
     api = render();

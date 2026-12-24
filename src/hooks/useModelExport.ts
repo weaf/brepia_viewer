@@ -109,18 +109,20 @@ export function useModelExport({
           (file) => file.path === previewExportState.project.entrypointPath,
         );
         if (!entrypoint) throw new Error("The OpenSCAD entrypoint is missing.");
-        downloadFile({
+        await downloadFile({
           content: entrypoint.content,
           filename: `${filename}.scad`,
           mimeType: "text/plain",
         });
+        toast({title:"SCAD exported",description:"The download has started. Check your downloads folder if the save prompt does not appear."});
       } else if (format === "dxf") {
         const dxf = await previewExportState.exportDxf();
-        downloadFile({
+        await downloadFile({
           content: dxf,
           filename: `${filename}.dxf`,
           mimeType: "application/dxf",
         });
+        toast({title:"DXF exported",description:"The download has started. Check your downloads folder if the save prompt does not appear."});
       } else {
         const metadata = OPENSCAD_EXPORT_FORMATS.find(
           (candidate) => candidate.id === format && candidate.enabled,
@@ -131,11 +133,10 @@ export function useModelExport({
         const exported = u1Nozzle
           ? await adaptOrca3mfToSnapmakerU1(baseExport,u1Nozzle)
           : baseExport;
-        downloadFile({
+        await downloadFile({
           content: exported,
               filename: u1Nozzle ? filename + ".u1-" + u1Nozzle.replace(".","") + (format === "orcaparts3mf" ? "-parts.3mf" : "-single.3mf") : format === "orca3mf" ? `${filename}.orca.3mf` : format === "orcaparts3mf" ? `${filename}.orca-parts.3mf` : `${filename}.${format}`,
           mimeType: metadata.mimeType,
-          revokeDelayMs: gradientThreeMf&&isThreeMfFormat(format)?60000:0,
         });
         if(gradientThreeMf&&isThreeMfFormat(format)){
           toast({title:"Physical gradient 3MF exported",description:"The selected physical filament identities are retained. Verify material profiles and toolpaths in your slicer."});
@@ -159,6 +160,9 @@ export function useModelExport({
             title: fallback ? "Orca color 3MF fallback exported" : partial ? "Orca parts 3MF partially separated" : "Orca parts 3MF exported",
             description,
           });
+        }
+        if (!gradientThreeMf&&format !== "orca3mf"&&format !== "orcaparts3mf") {
+          toast({title:`${format.toUpperCase()} exported`,description:"The download has started. Check your downloads folder if the save prompt does not appear."});
         }
         if (!gradientThreeMf&&format === "orca3mf") {
           toast({

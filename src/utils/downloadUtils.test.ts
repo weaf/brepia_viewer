@@ -89,6 +89,23 @@ describe("downloadFile blob fallback", () => {
     );
   });
 
+  it("never revokes immediately even when a caller passes revokeDelayMs 0", async () => {
+    // Regression: non-gradient export passed 0, revoking the blob
+    // URL synchronously after the click; the browser could cancel
+    // the download while the UI already showed a success toast.
+    await downloadFile({
+      content: new Blob(["3mf-bytes"]),
+      filename: "pokemon_ball.3mf",
+      mimeType: "model/3mf",
+      revokeDelayMs: 0,
+    });
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(59_999);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(revokeObjectURL).toHaveBeenCalledOnce();
+  });
+
   it("keeps string content and its filename/MIME pair", async () => {
     await downloadFile({
       content: "cube(10);",

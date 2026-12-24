@@ -145,8 +145,16 @@ export async function downloadFile({
   content,
   filename,
   mimeType = "application/octet-stream",
-  revokeDelayMs = DEFAULT_REVOKE_DELAY_MS,
+  revokeDelayMs: requestedRevokeDelayMs = DEFAULT_REVOKE_DELAY_MS,
 }: DownloadOptions): Promise<void> {
+  // A caller passing 0 must not reintroduce immediate revocation:
+  // revoking a blob URL synchronously after the click can cancel
+  // the download before the browser has read it (the export then
+  // silently produces no file, while the UI already said success).
+  const revokeDelayMs = Math.max(
+    requestedRevokeDelayMs,
+    DEFAULT_REVOKE_DELAY_MS,
+  );
   // Always stamp the declared MIME type, even when the exporter
   // handed us a Blob: exporters build blobs with empty or generic
   // types, and the type is what lets a browser that loses the
