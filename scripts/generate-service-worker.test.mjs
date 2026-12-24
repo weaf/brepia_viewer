@@ -359,6 +359,55 @@ describe("generated service worker runtime", () => {
     expect(worker.stores.get("brepia-models-v1").size).toBe(1);
   });
 
+  it("serves staged downloads with their filename, even as navigations", async () => {
+    // Regression: mobile browsers that ignore the anchor download
+    // attribute for blob: URLs saved exports as a bare UUID with no
+    // extension. The page stages the file under a same-origin URL
+    // ending in the real filename; the worker must answer it (the
+    // click can arrive as a navigation, possibly with Range)
+    // instead of the app shell or the network.
+    const fetchImpl = vi.fn(async () => new Response("from network"));
+    const worker = makeWorker(fetchImpl);
+    const url =
+      "https://viewer.example/__brepia-download/abc-123/pokemon_ball.3mf";
+    worker.stores.set(
+      "brepia-downloads-v1",
+      new Map([
+        [
+          url,
+          new Response("3mf-bytes", {
+            headers: {
+              "Content-Type": "model/3mf",
+              "Content-Disposition":
+                'attachment; filename="pokemon_ball.3mf"',
+            },
+          }),
+        ],
+      ]),
+    );
+    const request = worker.request(url, "navigate");
+    request.headers = new Headers({ range: "bytes=0-" });
+    const response = await worker.dispatch("fetch", { request });
+    expect(await response.text()).toBe("3mf-bytes");
+    expect(response.headers.get("content-disposition")).toContain(
+      'filename="pokemon_ball.3mf"',
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    // Activation cleanup must not delete a pending download.
+    await worker.dispatch("activate");
+    expect(worker.stores.has("brepia-downloads-v1")).toBe(true);
+
+    // An expired staging answers 404, never the app shell.
+    const expired = await worker.dispatch("fetch", {
+      request: worker.request(
+        "https://viewer.example/__brepia-download/gone/box.stl",
+        "navigate",
+      ),
+    });
+    expect(expired.status).toBe(404);
+  });
+
   it("skipWaiting only when the page asks for the update", async () => {
     const worker = makeWorker(vi.fn(async () => new Response("net")));
     await worker.dispatch("message", { data: { type: "OTHER" } });

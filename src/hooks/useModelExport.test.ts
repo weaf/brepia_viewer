@@ -29,6 +29,10 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 const downloadFile = vi.hoisted(() => vi.fn());
 vi.mock("@/utils/downloadUtils", () => ({ downloadFile }));
+vi.mock("@/utils/snapmakerU1ThreeMf", () => ({
+  adaptOrca3mfToSnapmakerU1: async (blob: Blob) => blob,
+  matchesU1GradientProfile: () => true,
+}));
 
 import { useModelExport } from "./useModelExport";
 import type { LocalModelRecord } from "@/services/localModelLibrary";
@@ -133,5 +137,52 @@ describe("useModelExport", () => {
     api = render(true);
     expect(api.gradientThreeMf).toEqual(gradientThreeMf);
     expect(api.exportFormatAvailable("3mf")).toBe(true);
+  });
+
+  it("downloads every menu format with model name, extension and MIME type", async () => {
+    let api = render();
+    api.handlePreviewExportStateChange(previewState());
+    api = render();
+    const cases = [
+      ["stl", "Box.stl", "model/stl"],
+      ["3mf", "Box.3mf", "model/3mf"],
+      ["orca3mf", "Box.orca.3mf", "model/3mf"],
+      ["orcaparts3mf", "Box.orca-parts.3mf", "model/3mf"],
+      ["off", "Box.off", "application/octet-stream"],
+      ["dxf", "Box.dxf", "application/dxf"],
+    ] as const;
+    for (const [format, filename, mimeType] of cases) {
+      downloadFile.mockClear();
+      await api.exportModel(format);
+      expect(downloadFile).toHaveBeenCalledOnce();
+      const call = downloadFile.mock.calls[0][0];
+      expect(call.filename).toBe(filename);
+      expect(call.mimeType).toBe(mimeType);
+    }
+  });
+
+  it("names the Snapmaker U1 and gradient archive downloads", async () => {
+    const gradientThreeMf = {
+      available: true,
+      nozzle: 0.4,
+      lineWidth: 0.42,
+    };
+    let api = render(true);
+    api.handlePreviewExportStateChange(previewState({ gradientThreeMf }));
+    api = render(true);
+    await api.exportModel("3mf");
+    expect(downloadFile.mock.calls[0][0].filename).toBe("Box.3mf");
+    expect(downloadFile.mock.calls[0][0].mimeType).toBe("model/3mf");
+    expect(downloadFile.mock.calls[0][0].revokeDelayMs).toBe(60000);
+
+    downloadFile.mockClear();
+    api = render();
+    api.handlePreviewExportStateChange(previewState());
+    api = render();
+    await api.exportModel("orca3mf", "0.4");
+    expect(downloadFile.mock.calls[0][0].filename).toBe("Box.u1-04-single.3mf");
+    downloadFile.mockClear();
+    await api.exportModel("orcaparts3mf", "0.4");
+    expect(downloadFile.mock.calls[0][0].filename).toBe("Box.u1-04-parts.3mf");
   });
 });
