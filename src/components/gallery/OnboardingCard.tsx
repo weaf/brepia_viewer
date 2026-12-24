@@ -32,7 +32,7 @@ export function OnboardingCard() {
     <section
       aria-labelledby="onboarding-title"
       data-testid="onboarding-card"
-      className="relative mt-3 border border-adam-neutral-700 bg-adam-background-1 p-4 sm:p-5"
+      className="brepia-panel relative mt-3 border border-adam-neutral-700 bg-adam-background-1 p-4 sm:p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id="onboarding-title" className="text-base font-semibold">

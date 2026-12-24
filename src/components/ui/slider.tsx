@@ -59,6 +59,10 @@ const Slider = React.forwardRef<
 
     // Calculate default value position as percentage
     const defaultPosition = ((defaultVal - min) / (max - min)) * 100;
+    const currentPosition =
+      max > min
+        ? Math.min(100, Math.max(0, ((currentValue - min) / (max - min)) * 100))
+        : 0;
 
     // Trigger animation when value changes to default (likely from reset)
     const prevValueRef = React.useRef(currentValue);
@@ -334,7 +338,7 @@ const Slider = React.forwardRef<
         <SliderPrimitive.Track
           ref={trackRef}
           className={cn(
-            'relative h-6 w-full grow cursor-pointer overflow-hidden transition-all',
+            'brepia-slider-track relative h-6 w-full grow cursor-pointer overflow-hidden transition-all',
             variant === 'capsule'
               ? 'rounded-full bg-brepia-slider/35 ring-1 ring-inset ring-brepia-slider-soft/40'
               : 'rounded-[8px] bg-brepia-slider/35 ring-1 ring-inset ring-brepia-slider-soft/40',
@@ -347,7 +351,7 @@ const Slider = React.forwardRef<
         >
           <SliderPrimitive.Range
             className={cn(
-              'absolute h-full overflow-hidden bg-brepia-slider-strong/60',
+              'brepia-slider-range absolute h-full overflow-hidden bg-brepia-slider-strong/60',
               variant === 'capsule' ? 'rounded-full' : 'rounded-l-[8px]',
               isAnimating
                 ? 'transition-all duration-300 ease-out'
@@ -386,6 +390,14 @@ const Slider = React.forwardRef<
               </div>
             ))}
         </SliderPrimitive.Track>
+        {/* Decorative thumb, shown only by themes that opt in (Light);
+            hidden by default so the established capsule look is
+            unchanged. Pointer events stay with the track. */}
+        <span
+          aria-hidden="true"
+          className="brepia-slider-thumb pointer-events-none absolute top-1/2 z-10 hidden h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/10 bg-white shadow-[0_1px_4px_rgba(58,50,38,0.28)]"
+          style={{ left: `${currentPosition}%` }}
+        />
         {/* The visible handle is drawn by the track fill; the Radix thumb
             carries role="slider" for assistive tech and keyboard focus, so
             it must stay in the accessibility tree (sr-only, not hidden)

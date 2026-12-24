@@ -16,18 +16,21 @@ import {
 export function ModelThumbnail({
   name,
   url,
+  stale = false,
   status,
   folder = false,
   className = "",
 }: {
   name: string;
   url?: string;
+  /** Older cached image shown while the current one renders. */
+  stale?: boolean;
   status?: ThumbnailStatus;
   folder?: boolean;
   className?: string;
 }) {
   const frame =
-    "flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 " +
+    "model-thumbnail-frame flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 " +
     className;
   if (url) {
     return (
@@ -36,6 +39,7 @@ export function ModelThumbnail({
           src={url}
           alt={`Preview of ${name}`}
           loading="lazy"
+          data-thumbnail-stale={stale ? "true" : undefined}
           className="h-full w-full object-cover"
         />
       </div>

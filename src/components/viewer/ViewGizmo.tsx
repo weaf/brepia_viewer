@@ -108,13 +108,22 @@ export function ViewGizmo({
           onClick={handleClick as never}
           {...(experimentalTheme === 'default'
             ? {}
-            : {
-                color: theme.swatches[1],
-                hoverColor: theme.swatches[2],
-                textColor:
-                  experimentalTheme === 'light' ? '#191A1A' : '#F2F2F2',
-                strokeColor: theme.swatches[2],
-              })}
+            : experimentalTheme === 'light'
+              ? {
+                  // Warm mid-tone faces so the cube and its labels stay
+                  // readable against the light studio backdrop, where
+                  // near-white faces would disappear.
+                  color: '#D9D2C0',
+                  hoverColor: '#0E6E6B',
+                  textColor: '#26241F',
+                  strokeColor: '#8A8271',
+                }
+              : {
+                  color: theme.swatches[1],
+                  hoverColor: theme.swatches[2],
+                  textColor: '#F2F2F2',
+                  strokeColor: theme.swatches[2],
+                })}
         />
       </group>
     </GizmoHelper>

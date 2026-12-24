@@ -1619,7 +1619,7 @@ export function ModelGalleryView() {
                 aria-label="Filter models by library"
                 value={repositoryFilter}
                 onChange={(event) => setRepositoryFilter(event.target.value)}
-                className="h-10 max-w-[200px] rounded-md border border-adam-neutral-700 bg-adam-background-1 px-2 text-xs text-adam-text-primary"
+                className="brepia-select h-10 max-w-[200px] rounded-md border border-adam-neutral-700 bg-adam-background-1 px-2 text-xs text-adam-text-primary"
               >
                 <option value="all">All models</option>
                 <option value="uploads">Uploaded models</option>
@@ -1705,7 +1705,7 @@ export function ModelGalleryView() {
                       key={record.id}
                       data-gallery-model-id={record.id}
                       className={cn(
-                        "group relative flex flex-col justify-between border border-adam-neutral-700 bg-adam-background-1 transition-colors hover:border-adam-neutral-500",
+                        "brepia-card group relative flex flex-col justify-between border border-adam-neutral-700 bg-adam-background-1 transition-colors hover:border-adam-neutral-500",
                         compactGallery ? "p-2.5" : "min-h-36 p-4",
                       )}
                     >
@@ -1718,6 +1718,7 @@ export function ModelGalleryView() {
                       <ModelThumbnail
                         name={record.name}
                         url={thumbnails[record.id]?.revision === record.updatedAt ? thumbnails[record.id].url : undefined}
+                        stale={thumbnails[record.id]?.stale}
                         status={thumbnailStatus[record.id]}
                         className={cn("pointer-events-none relative z-[1]", compactGallery ? "mb-2.5" : "mb-4")}
                       />
@@ -1805,6 +1806,7 @@ export function ModelGalleryView() {
                           card={item}
                           repositoryLabel={getModelRepositories().find((source) => source.id === item.repositoryId)?.label ?? "Built-in models"}
                           thumbnailUrl={thumbnails[previewId]?.revision === (item.representative.thumbnailRevision ?? item.representative.sha) ? thumbnails[previewId]?.url : undefined}
+                          thumbnailStale={thumbnails[previewId]?.stale}
                           thumbnailStatus={thumbnailStatus[previewId]}
                           disabled={isOpeningModel}
                           compact={compactGallery}
@@ -1829,13 +1831,14 @@ export function ModelGalleryView() {
                           entry.repositoryId,
                         )}
                         className={cn(
-                            "group flex flex-col justify-between border border-adam-neutral-700 bg-adam-background-1 text-left transition-colors hover:border-adam-neutral-500 hover:bg-adam-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue disabled:opacity-60",
+                            "brepia-card group flex flex-col justify-between border border-adam-neutral-700 bg-adam-background-1 text-left transition-colors hover:border-adam-neutral-500 hover:bg-adam-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue disabled:opacity-60",
                             compactGallery ? "p-2.5" : "min-h-64 p-4",
                           )}
                       >
                         <ModelThumbnail
                           name={entry.name}
                           url={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.revision === (entry.thumbnailRevision ?? entry.sha) ? thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)].url : undefined}
+                          stale={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.stale}
                           status={thumbnailStatus[builtInModelRecordId(entry.path, entry.repositoryId)]}
                           className={compactGallery ? "mb-2.5" : "mb-4"}
                         />

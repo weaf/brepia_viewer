@@ -500,6 +500,8 @@ test("experimental theme applies at once, persists, and Default restores", async
   test.skip(browserName === "firefox", "Radix menu tap unsupported in Firefox mobile emulation");
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  // Cards arrive with the catalog; wait for one before measuring it.
+  await expect(page.locator(".brepia-card").first()).toBeVisible();
 
   const appearance = () =>
     page.evaluate(() => {
@@ -523,6 +525,16 @@ test("experimental theme applies at once, persists, and Default restores", async
           ? getComputedStyle(upload).backgroundColor
           : null,
         accent: style.getPropertyValue("--brepia-accent").trim(),
+        card: (() => {
+          const card = document.querySelector(".brepia-card");
+          if (!card) return null;
+          const cardStyle = getComputedStyle(card);
+          return {
+            background: cardStyle.backgroundColor,
+            borderRadius: cardStyle.borderRadius,
+            boxShadow: cardStyle.boxShadow,
+          };
+        })(),
         stored: localStorage.getItem("brepia-experimental-theme"),
         viewerLightness: localStorage.getItem(
           "brepia.viewer.backgroundLightness",
@@ -535,6 +547,9 @@ test("experimental theme applies at once, persists, and Default restores", async
   expect(before.theme).toBe("default");
   expect(before.canvas).toBe("rgb(25, 26, 26)");
   expect(before.accent).toBe("0 166 255");
+  // Default form language is the established square, flat card.
+  expect(before.card?.borderRadius).toBe("0px");
+  expect(before.card?.boxShadow).toBe("none");
   expect(before.stored).toBeNull();
 
   await page.getByRole("button", { name: "Experimental menu" }).click();
@@ -583,12 +598,17 @@ test("experimental theme applies at once, persists, and Default restores", async
   await page.getByRole("menuitemradio", { name: "Theme: Light" }).click();
   await expect.poll(async () => (await appearance()).theme).toBe("light");
   const light = await appearance();
-  expect(light.mainBackground).toBe("rgb(246, 246, 246)");
-  expect(light.headerBackground).toBe("rgb(246, 246, 246)");
-  expect(light.headingColor).toBe("rgb(25, 26, 26)");
+  // Warm paper page, warm-white cards raised above it, warm ink text,
+  // petrol accent -- one temperature, clear luminance steps.
+  expect(light.mainBackground).toBe("rgb(233, 230, 222)");
+  expect(light.headerBackground).toBe("rgb(233, 230, 222)");
+  expect(light.headingColor).toBe("rgb(38, 36, 31)");
+  expect(light.card?.background).toBe("rgb(251, 250, 247)");
+  expect(light.card?.borderRadius).toBe("16px");
+  expect(light.card?.boxShadow).not.toBe("none");
   await expect
     .poll(async () => (await appearance()).uploadBackground)
-    .toBe("rgb(0, 114, 188)");
+    .toBe("rgb(14, 110, 107)");
 
   // Back to Default restores the established look and clears the dot.
   await page.getByRole("button", { name: "Experimental menu" }).click();
@@ -599,5 +619,7 @@ test("experimental theme applies at once, persists, and Default restores", async
   const restored = await appearance();
   expect(restored.canvas).toBe(before.canvas);
   expect(restored.accent).toBe(before.accent);
+  expect(restored.card?.borderRadius).toBe("0px");
+  expect(restored.card?.boxShadow).toBe("none");
   await expect(page.getByLabel("An experimental tool is active")).toHaveCount(0);
 });

@@ -120,7 +120,7 @@ export function ParameterInput({
               );
               if (selected) handleValueCommit(selected.value);
             }}
-            className="h-10 w-full min-w-0 appearance-none overflow-hidden text-ellipsis whitespace-nowrap rounded-md border border-adam-neutral-700 bg-adam-neutral-900 py-1 pl-3 pr-8 text-sm text-adam-text-primary outline-none transition-colors hover:border-adam-neutral-500 focus-visible:ring-2 focus-visible:ring-adam-blue"
+            className="brepia-select h-10 w-full min-w-0 appearance-none overflow-hidden text-ellipsis whitespace-nowrap rounded-md border border-adam-neutral-700 bg-adam-neutral-900 py-1 pl-3 pr-8 text-sm text-adam-text-primary outline-none transition-colors hover:border-adam-neutral-500 focus-visible:ring-2 focus-visible:ring-adam-blue"
           >
             {!currentOption && (
               <option value={currentValue} disabled>

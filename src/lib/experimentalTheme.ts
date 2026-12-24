@@ -61,12 +61,14 @@ export const EXPERIMENTAL_THEMES: readonly ExperimentalThemeOption[] = [
   {
     id: 'light',
     label: 'Light',
-    description: 'Bright surfaces, dark text',
+    description: 'Warm paper, petrol accent',
     resolvedAppearance: 'light',
-    canvasColor: '#F6F6F6',
-    swatches: ['#F6F6F6', '#FFFFFF', '#0072BC'],
-    viewerTint: { hue: 210, saturation: 12 },
-    suggestedViewerLightness: 88,
+    canvasColor: '#E9E6DE',
+    swatches: ['#E9E6DE', '#FBFAF7', '#0E6E6B'],
+    // Warm studio backdrop, a step darker than the old near-white wash
+    // so pale models keep contrast; the slider still owns lightness.
+    viewerTint: { hue: 42, saturation: 16 },
+    suggestedViewerLightness: 82,
   },
   {
     id: 'contrast',
