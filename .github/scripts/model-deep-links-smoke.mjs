@@ -75,7 +75,11 @@ try {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(libraryTree), headers: fulfilled });
       });
       await page.route('https://raw.githubusercontent.com/Noty-design/Parametric-designs/**', async route => {
-        const json = route.request().url().endsWith('/Box/Box.json');
+        const url = new URL(route.request().url());
+        const json = url.pathname.endsWith('/Box/Box.json');
+        if (url.searchParams.get('rev') !== (json ? blobSha : fileSha)) {
+          errors.push('Wrong library revision for ' + url.pathname);
+        }
         await route.fulfill({ status: 200, contentType: json ? 'application/json' : 'text/plain',
           body: json ? libraryPresets : source, headers: fulfilled });
       });
