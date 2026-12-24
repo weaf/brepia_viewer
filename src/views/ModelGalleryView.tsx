@@ -8,7 +8,7 @@ import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { FilePathText } from "@/components/gallery/FilePathText";
 import { ShareLinkPanel } from "@/components/gallery/ShareLinkPanel";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
-import { useAppearance } from "@/contexts/AppearanceContext";
+import { ColorModeToggle } from "@/components/ColorModeToggle";
 import {
   loadGalleryDensity,
   saveGalleryDensity,
@@ -157,7 +157,6 @@ export function ModelGalleryView() {
     useState<PendingScadFolderImport | null>(null);
   const [folderEntrypoint, setFolderEntrypoint] = useState("");
   // Fast STL preview remains session-only and does not enable visual movement.
-  const { experimentalTheme, setExperimentalTheme } = useAppearance();
   const [fastPreviewEnabled, setFastPreviewEnabled] = useState(false);
   const [outputLimitMiB, setOutputLimitMiB] = useState<OpenScadOutputLimitMiB>(OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB);
   // Gradient is a standard per-model tab. Mount its worker only after the
@@ -765,9 +764,8 @@ export function ModelGalleryView() {
               </Button>
             )}
             <span className="hidden sm:contents"><RepositoryLink compact iconOnly /></span>
+            <ColorModeToggle />
             <ExperimentalMenu
-              theme={experimentalTheme}
-              onThemeChange={setExperimentalTheme}
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
@@ -1267,9 +1265,8 @@ export function ModelGalleryView() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!isMobileGallery && <RepositoryLink />}
+            <ColorModeToggle />
             <ExperimentalMenu
-              theme={experimentalTheme}
-              onThemeChange={setExperimentalTheme}
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}

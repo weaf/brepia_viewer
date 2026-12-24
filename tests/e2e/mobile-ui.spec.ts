@@ -494,10 +494,7 @@ test("scroll lock is on by default on mobile and the choice persists", async ({ 
   });
 });
 
-test("experimental theme applies at once, persists, and Default restores", async ({ page, browserName }) => {
-  // Firefox mobile emulation does not open the Radix menu on tap;
-  // Chromium covers the menu contents.
-  test.skip(browserName === "firefox", "Radix menu tap unsupported in Firefox mobile emulation");
+test("light/dark toggle applies at once, persists, and dark restores", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
   // Cards arrive with the catalog; wait for one before measuring it.
@@ -514,7 +511,7 @@ test("experimental theme applies at once, persists, and Default restores", async
         (button) => button.textContent?.trim() === "Upload model",
       );
       return {
-        theme: root.dataset.experimentalTheme,
+        mode: root.dataset.colorMode,
         canvas: getComputedStyle(document.body).backgroundColor,
         mainBackground: main ? getComputedStyle(main).backgroundColor : null,
         headerBackground: header
@@ -542,64 +539,30 @@ test("experimental theme applies at once, persists, and Default restores", async
       };
     });
 
-  // No choice made: Default, the established dark canvas and accent.
+  // No choice made: dark, the established canvas and accent, square
+  // flat cards -- pixel-identical to the pre-theme look.
   const before = await appearance();
-  expect(before.theme).toBe("default");
+  expect(before.mode).toBe("dark");
   expect(before.canvas).toBe("rgb(25, 26, 26)");
   expect(before.accent).toBe("0 166 255");
-  // Default form language is the established square, flat card.
   expect(before.card?.borderRadius).toBe("0px");
   expect(before.card?.boxShadow).toBe("none");
   expect(before.stored).toBeNull();
 
+  // The Experimental menu no longer carries theme choices.
   await page.getByRole("button", { name: "Experimental menu" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
-  for (const label of ["Default", "Light", "High contrast", "Ocean", "Forest", "Ember"]) {
-    await expect(
-      page.getByRole("menuitemradio", { name: `Theme: ${label}` }),
-    ).toBeVisible();
-  }
-  await page.getByRole("menuitemradio", { name: "Theme: Ocean" }).click();
+  await expect(page.getByRole("menuitemradio", { name: /Theme:/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
 
-  // Applies without a reload: canvas and accent change, the choice and the
-  // suggested viewer brightness persist, and the menu button gains its dot.
-  await expect
-    .poll(async () => (await appearance()).theme)
-    .toBe("ocean");
-  const ocean = await appearance();
-  expect(ocean.canvas).toBe("rgb(11, 22, 34)");
-  // The theme owns the whole surface, not just panels: page and
-  // header backgrounds follow the canvas, heading text stays readable
-  // on it, and the primary Upload action takes the theme accent.
-  expect(ocean.mainBackground).toBe("rgb(11, 22, 34)");
-  expect(ocean.headerBackground).toBe("rgb(11, 22, 34)");
-  expect(ocean.headingColor).toBe("rgb(227, 238, 247)");
-  // Button colors transition; poll until the animation lands.
-  await expect
-    .poll(async () => (await appearance()).uploadBackground)
-    .toBe("rgb(76, 195, 255)");
-  expect(ocean.accent).toBe("76 195 255");
-  expect(ocean.stored).toBe("ocean");
-  expect(ocean.viewerLightness).toBe("16");
-  await expect(
-    page.getByLabel("An experimental tool is active"),
-  ).toBeVisible();
-
-  // Survives a reload (first-paint bootstrap included).
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
-  const reloaded = await appearance();
-  expect(reloaded.theme).toBe("ocean");
-  expect(reloaded.canvas).toBe("rgb(11, 22, 34)");
-
-  // Light is the contrast-critical theme: page/header go light with
-  // dark heading text (no dark-on-black, no white-on-white).
-  await page.getByRole("button", { name: "Experimental menu" }).click();
-  await page.getByRole("menuitemradio", { name: "Theme: Light" }).click();
-  await expect.poll(async () => (await appearance()).theme).toBe("light");
+  // Toggle to light from the header: warm paper page, warm-white
+  // cards raised above it, warm ink, petrol accent, persisted.
+  const toggle = page.getByTestId("color-mode-toggle");
+  await expect(toggle).toHaveAttribute("aria-label", "Switch to light mode");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect.poll(async () => (await appearance()).mode).toBe("light");
   const light = await appearance();
-  // Warm paper page, warm-white cards raised above it, warm ink text,
-  // petrol accent -- one temperature, clear luminance steps.
   expect(light.mainBackground).toBe("rgb(233, 230, 222)");
   expect(light.headerBackground).toBe("rgb(233, 230, 222)");
   expect(light.headingColor).toBe("rgb(38, 36, 31)");
@@ -609,17 +572,36 @@ test("experimental theme applies at once, persists, and Default restores", async
   await expect
     .poll(async () => (await appearance()).uploadBackground)
     .toBe("rgb(14, 110, 107)");
+  expect(light.stored).toBe("light");
+  expect(light.viewerLightness).toBe("76");
+  await expect(toggle).toHaveAttribute("aria-label", "Switch to dark mode");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
-  // Back to Default restores the established look and clears the dot.
-  await page.getByRole("button", { name: "Experimental menu" }).click();
-  await page.getByRole("menuitemradio", { name: "Theme: Default" }).click();
-  await expect
-    .poll(async () => (await appearance()).theme)
-    .toBe("default");
+  // Survives a reload (first-paint bootstrap included).
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  const reloaded = await appearance();
+  expect(reloaded.mode).toBe("light");
+  expect(reloaded.canvas).toBe("rgb(233, 230, 222)");
+
+  // Back to dark restores the established look exactly.
+  await page.getByTestId("color-mode-toggle").click();
+  await expect.poll(async () => (await appearance()).mode).toBe("dark");
   const restored = await appearance();
   expect(restored.canvas).toBe(before.canvas);
   expect(restored.accent).toBe(before.accent);
   expect(restored.card?.borderRadius).toBe("0px");
   expect(restored.card?.boxShadow).toBe("none");
-  await expect(page.getByLabel("An experimental tool is active")).toHaveCount(0);
+  expect(restored.stored).toBe("dark");
+
+  // A removed color theme in storage lands on dark, cleaned up.
+  await page.evaluate(() =>
+    localStorage.setItem("brepia-experimental-theme", "ocean"),
+  );
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  const migrated = await appearance();
+  expect(migrated.mode).toBe("dark");
+  expect(migrated.canvas).toBe("rgb(25, 26, 26)");
+  expect(migrated.stored).toBeNull();
 });

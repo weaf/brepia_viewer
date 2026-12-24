@@ -16,7 +16,7 @@ const assetUrl = (path: string) =>
   `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}${path.replace(/^\//, '')}`;
 
 // Keep the inline first-paint bootstrap aligned with AppearanceContext and
-// the experimental theme ids in src/lib/experimentalTheme.ts.
+// the light/dark mode in src/lib/colorMode.ts.
 const appearanceStorageKey =
   import.meta.env.VITE_PREVIEW_STORAGE_NAMESPACE === 'pr10'
     ? 'brepia-appearance-preview-pr10'
@@ -30,37 +30,33 @@ const appearanceBootstrapScript = `
       stored === 'system' || stored === 'light' || stored === 'dark'
         ? stored
         : 'dark';
-    const storedTheme = window.localStorage.getItem('brepia-experimental-theme');
-    const experimentalTheme = [
-      'light',
-      'contrast',
-      'ocean',
-      'forest',
-      'ember',
-    ].includes(storedTheme)
-      ? storedTheme
-      : 'default';
+    const storedMode = window.localStorage.getItem('brepia-experimental-theme');
+    // A stored 'light'/'dark' toggle choice wins; a removed color
+    // theme (ocean/forest/ember/contrast) lands on dark, and before
+    // the first toggle the stored preference decides as before.
     const resolved =
-      experimentalTheme === 'light'
+      storedMode === 'light'
         ? 'light'
-        : experimentalTheme !== 'default'
+        : storedMode === 'dark' || storedMode === 'default'
           ? 'dark'
-          : preference === 'system'
-            ? window.matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'dark'
-              : 'light'
-            : preference;
+          : storedMode !== null
+            ? 'dark'
+            : preference === 'system'
+              ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : preference;
     const root = document.documentElement;
-    root.dataset.appearance = preference;
+    root.dataset.appearance = resolved;
     root.dataset.theme = resolved;
-    root.dataset.experimentalTheme = experimentalTheme;
+    root.dataset.colorMode = resolved;
     root.classList.toggle('dark', resolved === 'dark');
     root.style.colorScheme = resolved;
   } catch {
     document.documentElement.classList.add('dark');
     document.documentElement.dataset.appearance = 'dark';
     document.documentElement.dataset.theme = 'dark';
-    document.documentElement.dataset.experimentalTheme = 'default';
+    document.documentElement.dataset.colorMode = 'dark';
     document.documentElement.style.colorScheme = 'dark';
   }
 })();

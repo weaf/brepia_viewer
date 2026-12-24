@@ -259,7 +259,7 @@ export function ParametersPanel({
                         return next;
                       });
                     }}
-                    className="group border border-adam-neutral-700/70"
+                    className="brepia-parameter-group group border border-adam-neutral-700/70"
                   >
                     <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 text-xs font-semibold text-adam-text-primary [&::-webkit-details-marker]:hidden">
                       <span

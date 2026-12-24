@@ -8,11 +8,11 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  EXPERIMENTAL_THEME_STORAGE_KEY,
-  experimentalThemeOption,
-  readStoredExperimentalTheme,
-  type ExperimentalThemeId,
-} from '@/lib/experimentalTheme';
+  COLOR_MODE_STORAGE_KEY,
+  colorModeOption,
+  readStoredColorMode,
+  type ColorMode,
+} from '@/lib/colorMode';
 import {
   VIEWER_BACKGROUND_LIGHTNESS_EVENT,
   VIEWER_BACKGROUND_STORAGE_KEY,
@@ -24,15 +24,16 @@ export const APPEARANCE_STORAGE_KEY =
     : 'brepia-appearance';
 
 export type AppearancePreference = 'system' | 'light' | 'dark';
-export type ResolvedAppearance = 'light' | 'dark';
+export type ResolvedAppearance = ColorMode;
 
 type AppearanceContextValue = {
   appearance: AppearancePreference;
   resolvedAppearance: ResolvedAppearance;
   setAppearance: (appearance: AppearancePreference) => void;
-  /** Experimental theme from the Experimental menu; 'default' = current look. */
-  experimentalTheme: ExperimentalThemeId;
-  setExperimentalTheme: (theme: ExperimentalThemeId) => void;
+  /** Light/dark mode from the header toggle; dark is the established look. */
+  colorMode: ColorMode;
+  setColorMode: (mode: ColorMode) => void;
+  toggleColorMode: () => void;
 };
 
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
@@ -65,141 +66,109 @@ export function resolveAppearance(
   return preference;
 }
 
-function applyResolvedAppearance(
-  preference: AppearancePreference,
-  resolved: ResolvedAppearance,
-  experimentalTheme: ExperimentalThemeId,
-) {
+function applyColorMode(mode: ColorMode) {
   const root = document.documentElement;
-  root.dataset.appearance = preference;
-  root.dataset.theme = resolved;
-  root.dataset.experimentalTheme = experimentalTheme;
-  root.classList.toggle('dark', resolved === 'dark');
-  root.style.colorScheme = resolved;
+  root.dataset.appearance = mode;
+  root.dataset.theme = mode;
+  root.dataset.colorMode = mode;
+  root.classList.toggle('dark', mode === 'dark');
+  root.style.colorScheme = mode;
 
   const themeColor = document.querySelector<HTMLMetaElement>(
     'meta[name="theme-color"]',
   );
   if (themeColor) {
-    themeColor.content =
-      experimentalThemeOption(experimentalTheme).canvasColor ??
-      (resolved === 'dark' ? '#191A1A' : '#F6F6F6');
+    themeColor.content = colorModeOption(mode).canvasColor;
   }
-}
-
-/**
- * A non-default experimental theme forces its own light/dark variable set;
- * Default follows the stored appearance preference exactly as before.
- */
-export function resolveThemedAppearance(
-  preference: AppearancePreference,
-  systemPrefersDark: boolean,
-  experimentalTheme: ExperimentalThemeId,
-): ResolvedAppearance {
-  return (
-    experimentalThemeOption(experimentalTheme).resolvedAppearance ??
-    resolveAppearance(preference, systemPrefersDark)
-  );
 }
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   // Keep the server render and the first client render identical. The inline
-  // bootstrap in __root.tsx already paints the stored theme before CSS loads;
+  // bootstrap in __root.tsx already paints the stored mode before CSS loads;
   // the provider reconciles its React state after hydration.
   const [appearance, setAppearanceState] =
     useState<AppearancePreference>('dark');
-  const [resolvedAppearance, setResolvedAppearance] =
-    useState<ResolvedAppearance>('dark');
-  const [experimentalTheme, setExperimentalThemeState] =
-    useState<ExperimentalThemeId>('default');
+  const [colorMode, setColorModeState] = useState<ColorMode>('dark');
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    setAppearanceState(readStoredAppearance());
-    setExperimentalThemeState(readStoredExperimentalTheme());
+    const preference = readStoredAppearance();
+    setAppearanceState(preference);
+    // An explicit toggle choice wins; before the first toggle the
+    // stored light/dark/system preference decides, as before. A
+    // removed color theme was already cleaned up by the reader and
+    // lands on dark through the preference default.
+    const storedMode = readStoredColorMode();
+    setColorModeState(
+      storedMode ??
+        resolveAppearance(
+          preference,
+          window.matchMedia('(prefers-color-scheme: dark)').matches,
+        ),
+    );
     setInitialized(true);
   }, []);
 
   useEffect(() => {
     if (!initialized) return;
+    applyColorMode(colorMode);
+  }, [colorMode, initialized]);
 
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-    const syncAppearance = () => {
-      const resolved = resolveThemedAppearance(
-        appearance,
-        mediaQuery.matches,
-        experimentalTheme,
-      );
-      setResolvedAppearance(resolved);
-      applyResolvedAppearance(appearance, resolved, experimentalTheme);
-    };
-
-    syncAppearance();
-
-    if (appearance !== 'system' || experimentalTheme !== 'default') return;
-
-    mediaQuery.addEventListener('change', syncAppearance);
-    return () => mediaQuery.removeEventListener('change', syncAppearance);
-  }, [appearance, experimentalTheme, initialized]);
-
-  const setAppearance = useCallback((nextAppearance: AppearancePreference) => {
+  const setColorMode = useCallback((nextMode: ColorMode) => {
     setInitialized(true);
-    setAppearanceState(nextAppearance);
+    setColorModeState(nextMode);
+    setAppearanceState(nextMode);
 
     try {
-      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, nextAppearance);
+      window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, nextMode);
+      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, nextMode);
+      // Start the 3D backdrop at the mode's suggested brightness so the
+      // viewer matches the UI; the brightness slider overrides it from
+      // there and its value persists until the next toggle.
+      const lightness = colorModeOption(nextMode).suggestedViewerLightness;
+      window.localStorage.setItem(
+        VIEWER_BACKGROUND_STORAGE_KEY,
+        String(lightness),
+      );
+      window.dispatchEvent(
+        new CustomEvent(VIEWER_BACKGROUND_LIGHTNESS_EVENT, {
+          detail: lightness,
+        }),
+      );
     } catch {
-      // Appearance still applies for the current session when storage is blocked.
+      // The mode still applies for the current session when storage is blocked.
     }
   }, []);
 
-  const setExperimentalTheme = useCallback(
-    (nextTheme: ExperimentalThemeId) => {
-      setInitialized(true);
-      setExperimentalThemeState(nextTheme);
+  const toggleColorMode = useCallback(() => {
+    setColorMode(colorMode === 'light' ? 'dark' : 'light');
+  }, [colorMode, setColorMode]);
 
+  const setAppearance = useCallback(
+    (nextAppearance: AppearancePreference) => {
+      setAppearanceState(nextAppearance);
       try {
-        window.localStorage.setItem(
-          EXPERIMENTAL_THEME_STORAGE_KEY,
-          nextTheme,
-        );
-        // Start the 3D backdrop at the theme's suggested brightness so the
-        // viewer matches the UI; the brightness slider overrides it from
-        // there and its value persists until another theme is picked.
-        const lightness =
-          experimentalThemeOption(nextTheme).suggestedViewerLightness;
-        window.localStorage.setItem(
-          VIEWER_BACKGROUND_STORAGE_KEY,
-          String(lightness),
-        );
-        window.dispatchEvent(
-          new CustomEvent(VIEWER_BACKGROUND_LIGHTNESS_EVENT, {
-            detail: lightness,
-          }),
-        );
+        window.localStorage.setItem(APPEARANCE_STORAGE_KEY, nextAppearance);
       } catch {
-        // The theme still applies for the current session when storage is blocked.
+        // Appearance still applies for the current session when storage is blocked.
+      }
+      if (nextAppearance !== 'system') {
+        setColorMode(nextAppearance);
       }
     },
-    [],
+    [setColorMode],
   );
 
   const value = useMemo(
     () => ({
       appearance,
-      resolvedAppearance,
+      resolvedAppearance: colorMode,
       setAppearance,
-      experimentalTheme,
-      setExperimentalTheme,
+      colorMode,
+      setColorMode,
+      toggleColorMode,
     }),
-    [
-      appearance,
-      resolvedAppearance,
-      setAppearance,
-      experimentalTheme,
-      setExperimentalTheme,
-    ],
+    [appearance, colorMode, setAppearance, setColorMode, toggleColorMode],
   );
 
   return (
