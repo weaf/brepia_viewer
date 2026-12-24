@@ -500,6 +500,8 @@ test("experimental theme applies at once, persists, and Default restores", async
   test.skip(browserName === "firefox", "Radix menu tap unsupported in Firefox mobile emulation");
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+  // Cards arrive with the catalog; wait for one before measuring it.
+  await expect(page.locator(".brepia-card").first()).toBeVisible();
 
   const appearance = () =>
     page.evaluate(() => {
