@@ -13,7 +13,6 @@ vi.mock("@/services/localModelLibrary", () => ({
 }));
 
 import {
-  CATALOG_REVALIDATE_AFTER_MS,
   filterBuiltIns,
   filterUploads,
   shouldRevalidateCatalog,
@@ -83,23 +82,11 @@ describe("filterUploads", () => {
 });
 
 describe("shouldRevalidateCatalog", () => {
-  it("revalidates a cached catalog once it is a few minutes old", () => {
-    const now = 1_000_000_000;
-    expect(
-      shouldRevalidateCatalog(
-        { fromCache: true, updatedAt: now - CATALOG_REVALIDATE_AFTER_MS },
-        now,
-      ),
-    ).toBe(true);
-    expect(
-      shouldRevalidateCatalog({ fromCache: true, updatedAt: now - 1000 }, now),
-    ).toBe(false);
-    // A catalog that just came from the API needs no revalidation.
-    expect(
-      shouldRevalidateCatalog(
-        { fromCache: false, updatedAt: now - CATALOG_REVALIDATE_AFTER_MS * 10 },
-        now,
-      ),
-    ).toBe(false);
+  it("only reuses the result of an immediate gallery check", () => {
+    const now = 1_000_000;
+    expect(shouldRevalidateCatalog(null, now)).toBe(true);
+    expect(shouldRevalidateCatalog(now + 1, now)).toBe(true);
+    expect(shouldRevalidateCatalog(now - 100, now)).toBe(false);
+    expect(shouldRevalidateCatalog(now - 2500, now)).toBe(true);
   });
 });

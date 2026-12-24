@@ -10,23 +10,10 @@ import {
   type LocalModelRecord,
 } from "@/services/localModelLibrary";
 
-/**
- * A catalog served from the local cache is shown immediately, then
- * revalidated in the background once it is a few minutes old, so a
- * normal page reload picks up repository updates without waiting for
- * the 24-hour cache to expire or pressing Reload. The short grace
- * period keeps rapid reloads from burning the unauthenticated GitHub
- * API quota; the Reload button always forces a fresh fetch.
- */
-export const CATALOG_REVALIDATE_AFTER_MS = 5 * 60 * 1000;
-
-export function shouldRevalidateCatalog(
-  result: Pick<BuiltInCatalogResult, "fromCache" | "updatedAt">,
-  now: number,
-): boolean {
-  return (
-    result.fromCache && now - result.updatedAt >= CATALOG_REVALIDATE_AFTER_MS
-  );
+/** Coalesce a gallery click with a just-completed network request.
+ * Never use a previous page's timestamp to skip the initial check. */
+export function shouldRevalidateCatalog(updatedAt: number | null, now: number): boolean {
+  return updatedAt === null || updatedAt > now || now - updatedAt >= 2000;
 }
 
 /** Built-in models matching the gallery search and library filter. */
@@ -129,11 +116,8 @@ export function useModelCatalog({
 
   useEffect(() => {
     void Promise.all([
-      reloadBuiltIns().then((result) => {
-        if (result && shouldRevalidateCatalog(result, Date.now())) {
-          void reloadBuiltIns(true, { background: true });
-        }
-      }),
+      // Resolve deep links only after this check, including on a warm cache.
+      reloadBuiltIns(true),
       refreshLocalModels(),
     ]).catch(
       (error: unknown) => {
@@ -146,10 +130,33 @@ export function useModelCatalog({
       },
     );
     const refreshTimer = window.setInterval(() => {
-      void reloadBuiltIns();
+      void reloadBuiltIns(true, { background: true });
     }, BUILT_IN_MODELS_REFRESH_INTERVAL_MS);
-    return () => window.clearInterval(refreshTimer);
+    // A user returning from GitHub can be looking at an already open gallery.
+    // Refresh its listing without replacing an active editor or unsaved work.
+    let lastCheck = Date.now();
+    const recheck = (event: Event) => {
+      if (document.visibilityState === "visible" &&
+          (event.type === "online" || Date.now() - lastCheck > 15_000)) {
+        lastCheck = Date.now();
+        void reloadBuiltIns(true, { background: true });
+      }
+    };
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener("online", recheck);
+    return () => {
+      window.clearInterval(refreshTimer);
+      document.removeEventListener("visibilitychange", recheck);
+      window.removeEventListener("online", recheck);
+    };
   }, [onError, refreshLocalModels, reloadBuiltIns]);
+
+  const resolveBuiltIn = async (entry: BuiltInModel) => {
+    if (!shouldRevalidateCatalog(builtInsUpdatedAt, Date.now())) return entry;
+    const fresh = await reloadBuiltIns(true, { background: true });
+    return fresh?.models.find((model) =>
+      model.repositoryId === entry.repositoryId && model.path === entry.path) ?? entry;
+  };
 
   const filteredBuiltIns = useMemo(
     () => filterBuiltIns(builtIns, search, repositoryFilter),
@@ -191,6 +198,7 @@ export function useModelCatalog({
     setRepositoryFilter,
     refreshLocalModels,
     reloadBuiltIns,
+    resolveBuiltIn,
     filteredBuiltIns,
     builtInGalleryCards,
     filteredUploads,

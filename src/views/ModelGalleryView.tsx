@@ -268,6 +268,7 @@ export function ModelGalleryView() {
     setRepositoryFilter,
     refreshLocalModels,
     reloadBuiltIns,
+    resolveBuiltIn,
     filteredBuiltIns,
     builtInGalleryCards,
     filteredUploads,
@@ -302,6 +303,7 @@ export function ModelGalleryView() {
 
   const { openBuiltIn, applySharedParameters } = useOpenBuiltIn({
     builtIns,
+    resolveBuiltIn,
     isLoadingGallery,
     isReloading,
     setActiveRecord,

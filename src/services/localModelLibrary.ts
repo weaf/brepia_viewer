@@ -77,6 +77,8 @@ export type LocalModelRecord = {
   sourceRepositoryId?: string;
   sourceSha?: string;
   sourcePresetSha?: string;
+  sourceRevision?: string;
+  baseVariants?: SavedVariants;
   baseProject?: OpenScadProject;
   savedVariants?: SavedVariants;
 };
@@ -724,9 +726,15 @@ export type BuiltInCatalogResult = {
  * therefore still gets the full gallery; the model files themselves are
  * fetched from raw.githubusercontent.com when opened either way.
  */
-export async function getBuiltInCatalog(
-  forceRefresh = false,
-): Promise<BuiltInCatalogResult> {
+export function getBuiltInCatalog(forceRefresh = false): Promise<BuiltInCatalogResult> {
+  if (!forceRefresh) return readCatalog(false);
+  // Share concurrent refreshes (including React StrictMode mounts), never settled results.
+  return refreshing ??= readCatalog(true).finally(() => { refreshing = undefined; });
+}
+
+let refreshing: Promise<BuiltInCatalogResult> | undefined;
+
+async function readCatalog(forceRefresh: boolean): Promise<BuiltInCatalogResult> {
   const repositories = getModelRepositories();
   if (repositories.length === 0) {
     throw new Error("No GitHub model repositories are configured.");
@@ -782,7 +790,10 @@ async function getRepositoryCatalog(
   }
 
   try {
-    const response = await fetch(modelRepositoryApiTreeUrl(source), {
+    const url = new URL(modelRepositoryApiTreeUrl(source));
+    if (forceRefresh) url.searchParams.set("refresh", String(Date.now()));
+    const response = await fetch(url.href, {
+      signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/vnd.github+json" },
       // A forced reload must reach GitHub, not a browser/service-worker
       // cache: stale-while-revalidate here is exactly why updated repo
@@ -798,6 +809,7 @@ async function getRepositoryCatalog(
       );
     }
     const payload = (await response.json()) as {
+      sha?: unknown;
       truncated?: boolean;
       tree?: Array<{
         path?: unknown;
@@ -813,6 +825,9 @@ async function getRepositoryCatalog(
     }
 
     const models = buildBuiltInModels(source, payload.tree);
+    if (typeof payload.sha === "string" && /^[a-f0-9]{40}$/i.test(payload.sha)) {
+      for (const model of models) model.treeSha = payload.sha;
+    }
     if (models.length === 0) {
       // An empty answer must not replace a working gallery (or the cache)
       // with nothing; treat it like any other unusable API response.
@@ -851,15 +866,19 @@ async function getRepositoryCatalog(
 }
 
 async function fetchRepoBytes(
-  repositoryId: string,
+  entry: BuiltInModel,
   path: string,
   maxBytes: number,
 ): Promise<Uint8Array> {
-  const source = getModelRepository(repositoryId);
-  // Revalidate against the network so a model updated in its repository
-  // opens as the new version; the service worker falls back to its
-  // cached copy only when the network cannot be reached (offline).
-  const response = await fetch(modelRepositoryRawUrl(source, path), {
+  const source = getModelRepository(entry.repositoryId);
+  // A mutable branch URL can still return old bytes from the raw CDN.
+  // Distinguish blob revisions, including JSON-only changes. Dependencies
+  // have no individual entry here, so use the enclosing tree for those.
+  const revision = path === entry.path ? entry.sha
+    : path === entry.presetPath ? entry.presetSha : entry.treeSha;
+  const url = new URL(modelRepositoryRawUrl(source, path));
+  if (revision) url.searchParams.set("rev", revision);
+  const response = await fetch(url.href, {
     cache: "no-cache",
   });
   if (!response.ok) {
@@ -935,7 +954,7 @@ export async function loadBuiltInProject(
       batch.map(async (path) => ({
         path,
         bytes: await fetchRepoBytes(
-          entry.repositoryId,
+          entry,
           path,
           OPENSCAD_MAX_SOURCE_BYTES,
         ),
@@ -1016,7 +1035,7 @@ export async function loadBuiltInProject(
     [...uniqueAssets].map(async (path) => ({
       path,
       bytes: await fetchRepoBytes(
-        entry.repositoryId,
+        entry,
         path,
         OPENSCAD_PROJECT_MAX_ASSET_BYTES,
       ),
@@ -1058,7 +1077,7 @@ export async function loadBuiltInProject(
       if (!entry.presetSize || entry.presetSize > 2 * 1024 * 1024) {
         throw new Error("JSON exceeds the 2 MiB Customizer preset limit.");
       }
-      const jsonBytes = await fetchRepoBytes(entry.repositoryId, entry.presetPath, 2 * 1024 * 1024);
+      const jsonBytes = await fetchRepoBytes(entry, entry.presetPath, 2 * 1024 * 1024);
       const sets = parseOpenScadPresetJson(new TextDecoder("utf-8", { fatal: true }).decode(jsonBytes));
       if (!Object.keys(sets).length) throw new Error("JSON contains no Customizer variants.");
       const source = project.files.find(file => file.path === project.entrypointPath);
@@ -1171,6 +1190,7 @@ export async function saveBuiltInWorkingCopy(input: {
   project: OpenScadProject;
   assetBlobs: Record<string, Blob>;
   baseProject: OpenScadProject;
+  baseVariants?: SavedVariants;
   savedVariants?: SavedVariants;
 }): Promise<LocalModelRecord> {
   const id = builtInModelRecordId(input.entry.path, input.entry.repositoryId);
@@ -1186,6 +1206,8 @@ export async function saveBuiltInWorkingCopy(input: {
     savedVariants: input.savedVariants,
     sourceSha: input.entry.sha,
     sourcePresetSha: input.entry.presetSha,
+    sourceRevision: input.entry.thumbnailRevision,
+    baseVariants: input.baseVariants,
     updatedAt: new Date().toISOString(),
   };
   await saveLocalModel(record);

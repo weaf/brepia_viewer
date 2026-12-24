@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getBuiltInCatalog, type BuiltInModel } from "./localModelLibrary";
+import { getBuiltInCatalog, loadBuiltInProject, type BuiltInModel } from "./localModelLibrary";
 
 /**
  * Minimal in-memory IndexedDB fake covering the catalog paths:
@@ -268,6 +268,40 @@ describe("getBuiltInCatalog fallback", () => {
     expect(
       after.models.find((model) => model.path === "Cached/cached.scad")?.sha,
     ).toBe("e".repeat(40));
+  });
+
+
+  it("shares only in-flight catalog checks and versions sources, includes and presets", async () => {
+    const tree = "a".repeat(40);
+    const scad = "b".repeat(40);
+    const preset = "c".repeat(40);
+    const fetchMock = vi.fn(async (url: string) => {
+      const path = new URL(url).pathname;
+      if (path.includes("/git/trees/")) return Response.json({
+        sha: tree,
+        tree: [
+          { type: "blob", path: "A/sample.scad", sha: scad, size: 100 },
+          { type: "blob", path: "A/sample.json", sha: preset, size: 100 },
+        ],
+      });
+      if (path.endsWith(".json")) return Response.json({
+        fileFormatVersion: "1", parameterSets: { Standard: { width: "9" } },
+      });
+      if (path.endsWith("part.scad")) return new Response("module part() { cube(1); }");
+      return new Response("width = 4;\ninclude <part.scad>\npart();");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const [result] = await Promise.all([getBuiltInCatalog(true), getBuiltInCatalog(true)]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.has("refresh")).toBe(true);
+    await getBuiltInCatalog(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const loaded = await loadBuiltInProject(result.models[0]);
+    expect(loaded.savedVariants?.parameterSets.Standard.width).toBe("9");
+    expect(fetchMock.mock.calls.slice(2).map(([url]) => {
+      const parsed = new URL(url);
+      return [parsed.pathname.split("/").pop(), parsed.searchParams.get("rev")];
+    })).toEqual([["sample.scad", scad], ["part.scad", tree], ["sample.json", preset]]);
   });
 
   it("prefers a stale cache that is newer than the snapshot", async () => {

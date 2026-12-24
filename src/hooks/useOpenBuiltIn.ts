@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { refreshEntrySource, refreshVariants } from "@/lib/refreshBuiltIn";
 import { useToast } from "@/hooks/use-toast";
 import { parseViewerModelLink, type LinkParameterValue } from "@/lib/modelDeepLinks";
 import { applyLinkParameters } from "@/lib/applyLinkParameters";
@@ -19,6 +20,7 @@ import {
 
 type Options = {
   builtIns: BuiltInModel[];
+  resolveBuiltIn: (entry: BuiltInModel) => Promise<BuiltInModel>;
   isLoadingGallery: boolean;
   isReloading: boolean;
   setActiveRecord: (record: LocalModelRecord | null) => void;
@@ -35,6 +37,7 @@ type Options = {
  */
 export function useOpenBuiltIn({
   builtIns,
+  resolveBuiltIn,
   isLoadingGallery,
   isReloading,
   setActiveRecord,
@@ -84,12 +87,13 @@ export function useOpenBuiltIn({
   };
 
   const openBuiltIn = async (
-    entry: BuiltInModel,
+    selected: BuiltInModel,
     sharedParameters?: Record<string, LinkParameterValue>,
   ) => {
     setIsOpeningModel(true);
     setErrorMessage(null);
     try {
+      const entry = await resolveBuiltIn(selected);
       const id = builtInModelRecordId(entry.path, entry.repositoryId);
       const saved = await getStoredModel(id);
       let record = saved;
@@ -97,7 +101,8 @@ export function useOpenBuiltIn({
         !saved ||
         saved.origin !== "built-in" ||
         saved.sourceSha !== entry.sha ||
-        saved.sourcePresetSha !== entry.presetSha
+        saved.sourcePresetSha !== entry.presetSha ||
+        (entry.treeSha && saved.sourceRevision !== entry.thumbnailRevision)
       ) {
         const loaded = await loadBuiltInProject(entry);
         if (saved?.origin === "built-in" && saved.baseProject) {
@@ -107,30 +112,38 @@ export function useOpenBuiltIn({
           const oldWorking = new Map(
             saved.project.files.map((file) => [file.path, file.content]),
           );
-          const nextFiles = loaded.project.files.map((file) => ({
-            ...file,
-            content:
-              oldWorking.get(file.path) !== undefined &&
-              oldWorking.get(file.path) !== oldBaseline.get(file.path)
-                ? oldWorking.get(file.path)!
-                : file.content,
-          }));
+          const base = saved.baseProject;
+          let keptLocalCode = false;
+          const nextFiles = loaded.project.files.map((file) => {
+            const local = oldWorking.get(file.path);
+            const original = oldBaseline.get(file.path);
+            if (local === undefined || local === original) return file;
+            const content = file.path === base.entrypointPath
+              ? refreshEntrySource(base, local, loaded.project) : local;
+            if (content === local && original !== file.content && local !== file.content) {
+              keptLocalCode = true;
+            }
+            return { ...file, content };
+          });
+          if (keptLocalCode) {
+            toast({
+              title: "Local source edits kept",
+              description: "GitHub changed this model. Local edits prevented an automatic merge.",
+            });
+          }
           const latestProject = normalizeOpenScadProject({
             ...loaded.project,
             files: nextFiles,
           });
-          const remote = loaded.savedVariants;
-          const local = saved.savedVariants;
-          const variants = local && remote ? {
-            originalParameters: remote.originalParameters,
-            parameterSets: { ...remote.parameterSets, ...local.parameterSets },
-            activeName: local.activeName,
-          } : local ?? remote;
+          const variants = refreshVariants(
+            saved.baseVariants, saved.savedVariants, loaded.savedVariants,
+          );
           record = await saveBuiltInWorkingCopy({
             entry,
             ...loaded,
             project: latestProject,
             baseProject: loaded.project,
+            baseVariants: loaded.savedVariants,
             savedVariants: variants,
           });
         } else {
@@ -138,6 +151,7 @@ export function useOpenBuiltIn({
             entry,
             ...loaded,
             baseProject: loaded.project,
+            baseVariants: loaded.savedVariants,
           });
         }
         if (loaded.presetWarning) {

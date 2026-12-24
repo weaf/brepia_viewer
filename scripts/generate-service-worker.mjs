@@ -179,6 +179,9 @@ async function trimCache(cache, maxEntries) {
 
 async function networkFirst(request, event) {
   const cache = await caches.open(MODELS);
+  // Keep a single offline catalog per tree. Preserve versioned raw-file keys.
+  const key = new URL(request.url);
+  if (key.hostname === "api.github.com") key.searchParams.delete("refresh");
   try {
     const response = await fetch(request);
     if (isCacheable(response)) {
@@ -189,14 +192,14 @@ async function networkFirst(request, event) {
       const copy = response.clone();
       event.waitUntil(
         cache
-          .put(request, copy)
+          .put(key.href, copy)
           .then(() => trimCache(cache, MODELS_MAX_ENTRIES))
           .catch(() => {}),
       );
     }
     return response;
   } catch (error) {
-    const cached = await cache.match(request);
+    const cached = await cache.match(key.href);
     if (cached) return cached;
     throw error;
   }
