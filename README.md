@@ -33,7 +33,8 @@ all of them carry the model colors.
 - **Orca Color — Parts:** Separate 3MF parts where possible, keeping their
   color assignments through splitting.
 - **Snapmaker U1:** The Orca exports plus a Snapmaker U1 printer/process
-  profile for the selected nozzle, bed-centered.
+  profile for the selected nozzle. The original layout and scale are preserved
+  regardless of build volume. Arrange parts in the slicer before printing.
 - **Physical gradient:** When Gradient is active, the export menu's 3MF
   contains the physical filament regions instead.
 

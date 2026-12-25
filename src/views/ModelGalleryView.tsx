@@ -883,7 +883,7 @@ export function ModelGalleryView() {
                         className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
                       >
                         <span className="font-medium">{"U1 " + nozzle + " mm" + (gradientThreeMf ? "" : (" · " + (variant === "orca3mf" ? "Single Object" : "Parts")))}</span>
-                        <span className="text-xs text-adam-neutral-400">{exportDisabledReason(variant) ?? (gradientThreeMf && !matchesU1GradientProfile(nozzle, gradientThreeMf) ? "Match gradient nozzle / line width" : gradientThreeMf ? "Physical gradient colors with the U1 profile, bed-centered" : "Model colors kept, bed-centered with the U1 profile")}</span>
+                        <span className="text-xs text-adam-neutral-400">{exportDisabledReason(variant) ?? (gradientThreeMf && !matchesU1GradientProfile(nozzle, gradientThreeMf) ? "Match gradient nozzle / line width" : gradientThreeMf ? "Physical gradient colors, original layout" : "Model colors kept, original layout")}</span>
                       </DropdownMenuItem>
                     ))}
                   </Fragment>
