@@ -32,9 +32,28 @@ describe('U1 3MF export',()=>{
   expect(Number(targeted.cfg.line_width)).toBeGreaterThan(Number(nozzle));
   expect(targeted.cfg.filament_colour).toEqual(original.cfg.filament_colour);
   expect(targeted.cfg.nozzle_diameter).toEqual([nozzle,nozzle,nozzle,nozzle]);
-  expect(targeted.xml).toContain('transform="1 0 0 0 1 0 0 0 1 134.500000 135.000000 3.000000"');
-  expect(targeted.xml.match(/<vertex\b[^>]*\/>/g)).toEqual(original.xml.match(/<vertex\b[^>]*\/>/g));
-  expect(targeted.xml.match(/<triangle\b[^>]*\/>/g)).toEqual(original.xml.match(/<triangle\b[^>]*\/>/g));
+  expect(targeted.xml).toBe(original.xml);
+ });
+ it.each([
+  ['X', '410 5 0', '412 5 0', '411 7 0', '411 6 2'],
+  ['Y', '10 405 0', '12 405 0', '11 407 0', '11 406 2'],
+  ['Z', '10 5 400', '12 5 400', '11 7 400', '11 6 402'],
+ ])('keeps a multipart layout spanning more than 270 mm on %s',async (_axis,...points)=>{
+  const lines=source.split('\n');
+  lines.splice(6,4,...points);
+  const regular=await exportColoredOffAsOrcaPartsThreeMf(lines.join('\n'),'Wide layout');
+  const original=await unpack(regular);
+  const targeted=await unpack(await adaptOrca3mfToSnapmakerU1(regular,'0.4'));
+  expect((targeted.xml.match(/<component objectid/g)??[])).toHaveLength(2);
+  expect(targeted.xml).toBe(original.xml);
+  expect(targeted.cfg.filament_colour).toEqual(original.cfg.filament_colour);
+  expect(targeted.cfg).not.toHaveProperty('printable_area');
+  expect(targeted.cfg).not.toHaveProperty('printable_height');
+ });
+ it('exports a single oversized object without moving or scaling it',async()=>{
+  const large=exportColoredOffAsOrcaThreeMf(source.replace('-10 -5 -3','-400 -5 -3'),'Long');
+  const targeted=await unpack(await adaptOrca3mfToSnapmakerU1(large,'0.2'));
+  expect(targeted.xml).toBe((await unpack(large)).xml);
  });
  it('preserves separate parts',async()=>{
   const regular=await exportColoredOffAsOrcaPartsThreeMf(source,'Parts');
