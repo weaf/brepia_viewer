@@ -7,7 +7,6 @@ import { RecentModelsMenu } from "@/components/gallery/RecentModelsMenu";
 import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { FilePathText } from "@/components/gallery/FilePathText";
 import { ShareLinkPanel } from "@/components/gallery/ShareLinkPanel";
-import { PrintServiceFallbackPanel } from "@/components/viewer/PrintServiceFallbackPanel";
 import { getPrintServices } from "@/config/printServices";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import { ColorModeToggle } from "@/components/ColorModeToggle";
@@ -116,6 +115,13 @@ import { cn } from "@/lib/utils";
 
 // Workspace code (Three.js preview, CodeMirror editor, chain generator) is
 // loaded on demand so the gallery shell stays light on first paint.
+// Only needed when an "Order print" handoff falls back to manual upload;
+// lazy so it stays out of the gallery route chunk's bundle budget.
+const PrintServiceFallbackPanel = lazy(() =>
+  import("@/components/viewer/PrintServiceFallbackPanel").then((module) => ({
+    default: module.PrintServiceFallbackPanel,
+  })),
+);
 const LocalOpenScadPreview = lazy(() =>
   import("@/components/viewer/LocalOpenScadPreview").then((m) => ({ default: m.LocalOpenScadPreview })),
 );
@@ -998,6 +1004,7 @@ export function ModelGalleryView() {
         )}
 
         {printServiceFallback !== null && (
+          <Suspense fallback={null}>
           <PrintServiceFallbackPanel
             service={printServiceFallback.service}
             filename={printServiceFallback.filename}
@@ -1005,6 +1012,7 @@ export function ModelGalleryView() {
             onDownload={() => void downloadPrintServiceFallback()}
             onClose={dismissPrintServiceFallback}
           />
+          </Suspense>
         )}
 
         {errorMessage && (
