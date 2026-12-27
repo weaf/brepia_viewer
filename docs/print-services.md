@@ -27,9 +27,15 @@ Services are registered in `src/config/printServices.ts`:
   and `origin` must match the URL's origin. The registry is validated
   before anything is opened or sent.
 
-The file handed over is the Export menu's generic `.3MF` — the same
-generation as the `.3MF` download, including model colors and, when a
-gradient is active, the physical gradient archive.
+The file handed over comes from the Export menu's single 3MF
+generation. A colored model is sent as the Orca Color (Single Object)
+variant — standard color data plus Orca filament painting
+(`paint_color`) and filament colors in the project settings, which
+Orca-based tools need to show and slice the colors; the generic
+`.3MF`'s standard color data alone renders uncolored there. An
+uncolored model is sent as the generic `.3MF`, and when a gradient is
+active the physical gradient archive is sent instead. The manual
+fallback download is the same file.
 
 ## Handoff protocol v1
 
