@@ -9,7 +9,7 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Lock, Moon, Move3D, Ruler, Scan, Sun, Undo2, Unlock, X } from "lucide-react";
+import { Box, BoxSelect, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Lock, Moon, Move3D, Ruler, Scan, Sun, Undo2, Unlock, X } from "lucide-react";
 import { ViewGizmo } from "@/components/viewer/ViewGizmo";
 import OrthographicCube from "@/components/viewer/OrthographicCube";
 import PerspectiveCube from "@/components/viewer/PerspectiveCube";
@@ -32,6 +32,12 @@ import { scadToViewerOffset, type VisualMoveOffset } from "@/lib/visualMoveAxes"
 import { sourceGroupBounds } from "@/lib/gradient/sourceGroupBounds";
 import { VIEWER_FIT_PADDING, doubleClickResetsView, modelRadius } from "@/lib/cameraFraming";
 import { snapNoticeLabel } from "@/lib/snapNotice";
+import { DimensionBox } from "@/components/viewer/DimensionBox";
+import {
+  DIMENSION_BOX_STORAGE_KEY,
+  readDimensionBoxPreference,
+  type ModelSizeMm,
+} from "@/lib/dimensionBox";
 
 const DEFAULT_VIEWER_BACKGROUND_COLOR = "#3B3B3B";
 const VIEWER_GESTURE_HINT_KEY = "brepia.viewer.gestureHintDismissed";
@@ -158,6 +164,24 @@ export function ThreeScene({
   // toggles it off/on for the session.
   const [initialIsMobile] = useState(isMobile);
   const [showViewGizmo, setShowViewGizmo] = useState(true);
+  // Dimension box (wireframe + mm labels) around the model, visible
+  // by default at Tony's request; the toolbar button toggles it and
+  // the choice persists per device.
+  const [showDimensionBox, setShowDimensionBox] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return readDimensionBoxPreference(
+      window.localStorage.getItem(DIMENSION_BOX_STORAGE_KEY),
+    );
+  });
+  const toggleDimensionBox = useCallback(() => {
+    setShowDimensionBox((visible) => {
+      const next = !visible;
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(DIMENSION_BOX_STORAGE_KEY, String(next));
+      }
+      return next;
+    });
+  }, []);
   const defaultBackgroundLightness = useMemo(
     () => hexColorToLightness(backgroundColor),
     [backgroundColor],
@@ -287,6 +311,23 @@ export function ThreeScene({
     }
     return radius;
   }, [geometry, coloredGroup, partGroup]);
+  // The model's own dimensions in OpenSCAD axes, from the geometry
+  // actually on screen (so parameter changes and history preview
+  // update the box with the model). Same bounds the info tab /
+  // Print check reports; no printer-fit judgement.
+  const modelSizeMm = useMemo<ModelSizeMm | null>(() => {
+    const box = coloredGroup
+      ? sourceGroupBounds(coloredGroup)
+      : geometry
+        ? new THREE.Box3().setFromBufferAttribute(
+            geometry.getAttribute("position") as THREE.BufferAttribute,
+          )
+        : null;
+    if (!box || box.isEmpty()) return null;
+    const size = box.getSize(new THREE.Vector3());
+    if (!(size.x > 0 && size.y > 0 && size.z > 0)) return null;
+    return [size.x, size.y, size.z];
+  }, [geometry, coloredGroup]);
   const defaultCameraDirection = useMemo<readonly [number, number, number]>(
     () => (initialIsMobile ? [-100, 150, 100] : [-100, 100, 100]),
     [initialIsMobile],
@@ -648,6 +689,9 @@ export function ThreeScene({
               >{modelElement}</VisualMoveManipulator>
             ) : modelElement}
           </Stage>
+          {showDimensionBox && modelSizeMm && !measuring && !visualMoving && !onGradientPick && (
+            <DimensionBox sizeMm={modelSizeMm} colorMode={colorMode} />
+          )}
           {gradientPickPoints?.length && groupCenterOffset ? <GradientPickOverlay points={gradientPickPoints} modelRef={renderedModelRef} offset={groupCenterOffset} /> : null}
           {measuring && isMobile && (
             <MobileMeasurementHandles
@@ -901,7 +945,8 @@ export function ThreeScene({
       >
         {/* One compact icon row beside the background-brightness
             control. No text rows over the model: no view-preset pill,
-            no dimension strip (dimensions live in the info tab). */}
+            no dimension strip. Dimensions are the dimension box in
+            the 3D view itself plus the info tab. */}
         <div className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-2">
           <Button
             type="button"
@@ -998,6 +1043,25 @@ export function ThreeScene({
             onClick={() => setShowViewGizmo((visible) => !visible)}
           >
             <Box className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            variant={showDimensionBox ? "secondary" : "ghost"}
+            size="icon"
+            className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
+            aria-label={
+              showDimensionBox ? "Hide dimension box" : "Show dimension box"
+            }
+            aria-pressed={showDimensionBox}
+            title={
+              showDimensionBox
+                ? "Hide dimension box (model width, depth and height in mm)"
+                : "Show dimension box (model width, depth and height in mm)"
+            }
+            data-testid="viewer-dimension-box-toolbar-button"
+            onClick={toggleDimensionBox}
+          >
+            <BoxSelect className="h-4 w-4" />
           </Button>
           {/* The original cube icons (square = orthographic, cube =
               perspective), restored at Tony's request instead of the
