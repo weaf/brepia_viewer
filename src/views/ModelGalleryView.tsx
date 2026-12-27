@@ -7,6 +7,8 @@ import { RecentModelsMenu } from "@/components/gallery/RecentModelsMenu";
 import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { FilePathText } from "@/components/gallery/FilePathText";
 import { ShareLinkPanel } from "@/components/gallery/ShareLinkPanel";
+import { PrintServiceFallbackPanel } from "@/components/viewer/PrintServiceFallbackPanel";
+import { getPrintServices } from "@/config/printServices";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import { ColorModeToggle } from "@/components/ColorModeToggle";
 import {
@@ -341,6 +343,11 @@ export function ModelGalleryView() {
     exportFormatAvailable,
     exportFormatUnavailableReason,
     exportModel,
+    orderingPrintServiceId,
+    orderPrint,
+    printServiceFallback,
+    downloadPrintServiceFallback,
+    dismissPrintServiceFallback,
   } = useModelExport({ activeRecord, gradientEnabled, historyPreviewing: !!historyPreview });
   // Disabled export choices say why, in the menu text and as a title.
   const exportDisabledReason = (format: ModelExportFormat): string | null =>
@@ -889,6 +896,25 @@ export function ModelGalleryView() {
                   </Fragment>
                 ))}
                 <DropdownMenuSeparator className="mx-2" />
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
+                  Order print
+                </DropdownMenuLabel>
+                {getPrintServices().map((service) => (
+                  <DropdownMenuItem
+                    key={service.id}
+                    aria-label={`Order print from ${service.name}`}
+                    disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
+                    title={exportDisabledReason("3mf") ?? (orderingPrintServiceId !== null ? "Sending the model…" : undefined)}
+                    onSelect={() => void orderPrint(service)}
+                    className="flex min-h-11 flex-col items-start gap-0.5"
+                  >
+                    <span className="font-medium">{service.name}</span>
+                    <span className="whitespace-normal break-words text-xs text-adam-neutral-400">
+                      {exportDisabledReason("3mf") ?? (orderingPrintServiceId === service.id ? "Sending the model…" : service.description)}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator className="mx-2" />
                 <DropdownMenuItem
                     aria-expanded={otherFormatsOpen}
                     onSelect={(event) => { event.preventDefault(); setOtherFormatsOpen((v) => !v); }}
@@ -969,6 +995,16 @@ export function ModelGalleryView() {
 
         {shareLink !== null && (
           <ShareLinkPanel url={shareLink} onClose={closeShareLink} />
+        )}
+
+        {printServiceFallback !== null && (
+          <PrintServiceFallbackPanel
+            service={printServiceFallback.service}
+            filename={printServiceFallback.filename}
+            reason={printServiceFallback.reason}
+            onDownload={() => void downloadPrintServiceFallback()}
+            onClose={dismissPrintServiceFallback}
+          />
         )}
 
         {errorMessage && (

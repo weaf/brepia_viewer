@@ -35,6 +35,7 @@ vi.mock("@/utils/snapmakerU1ThreeMf", () => ({
 }));
 
 import { useModelExport } from "./useModelExport";
+import { getPrintServices } from "@/config/printServices";
 import type { LocalModelRecord } from "@/services/localModelLibrary";
 import type { LocalOpenScadPreviewExportState } from "@/components/viewer/LocalOpenScadPreview";
 
@@ -185,5 +186,85 @@ describe("useModelExport", () => {
     downloadFile.mockClear();
     await api.exportModel("orcaparts3mf", "0.4");
     expect(downloadFile.mock.calls[0][0].filename).toBe("Box.u1-04-parts.3mf");
+  });
+
+  it("order print falls back to a manual download when the popup is blocked", async () => {
+    const open = vi.fn(() => null);
+    vi.stubGlobal("window", { open });
+    try {
+      let api = render();
+      api.handlePreviewExportStateChange(previewState());
+      api = render();
+      const [service] = getPrintServices();
+      await api.orderPrint(service);
+      expect(open).toHaveBeenCalledWith(service.url, "_blank");
+      api = render();
+      expect(api.printServiceFallback).toMatchObject({
+        filename: "Box.3mf",
+        mimeType: "model/3mf",
+        reason: "popup-blocked",
+      });
+      await api.downloadPrintServiceFallback();
+      expect(downloadFile).toHaveBeenCalledWith(
+        expect.objectContaining({ filename: "Box.3mf", mimeType: "model/3mf" }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("order print hands the 3MF to the service window after ready", async () => {
+    const listeners = new Set<(event: unknown) => void>();
+    const targetWindow = { postMessage: vi.fn() };
+    vi.stubGlobal("window", {
+      open: vi.fn(() => targetWindow),
+      addEventListener: (_type: string, listener: (event: unknown) => void) =>
+        listeners.add(listener),
+      removeEventListener: (_type: string, listener: (event: unknown) => void) =>
+        listeners.delete(listener),
+    });
+    try {
+      let api = render();
+      api.handlePreviewExportStateChange(previewState());
+      api = render();
+      const [service] = getPrintServices();
+      const ordering = api.orderPrint(service);
+      // The service announces itself, then acknowledges the file.
+      for (const listener of [...listeners]) {
+        listener({
+          origin: service.origin,
+          source: targetWindow,
+          data: { type: "brepia:print-service-ready", version: 1 },
+        });
+      }
+      await vi.waitFor(() =>
+        expect(targetWindow.postMessage).toHaveBeenCalledOnce(),
+      );
+      const [message, targetOrigin] = targetWindow.postMessage.mock.calls[0];
+      expect(targetOrigin).toBe(service.origin);
+      expect(message).toMatchObject({
+        type: "brepia:print-service-handoff",
+        version: 1,
+        file: { name: "Box.3mf", mimeType: "model/3mf" },
+        model: { name: "Box" },
+      });
+      expect(message.file.data).toBeInstanceOf(ArrayBuffer);
+      for (const listener of [...listeners]) {
+        listener({
+          origin: service.origin,
+          source: targetWindow,
+          data: { type: "brepia:print-service-received", version: 1 },
+        });
+      }
+      await ordering;
+      api = render();
+      expect(api.printServiceFallback).toBeNull();
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: `Model sent to ${service.name}` }),
+      );
+      expect(listeners.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
