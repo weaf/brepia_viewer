@@ -206,9 +206,12 @@ export function useModelExport({
   /**
    * "Order print": hand the current model to a registered print service
    * (src/config/printServices.ts). This reuses the export menu's single
-   * 3MF generation — the same file, another destination; 3MF because it
-   * carries the model colors (and the physical gradient archive when a
-   * gradient is active). The service tab is opened synchronously in the
+   * 3MF generation — the same file, another destination. A colored model
+   * goes as the Orca Color (Single Object) variant, whose filament
+   * painting and project filament colors Orca-based tools understand;
+   * the generic .3MF's standard color data alone renders uncolored in
+   * such tools. An uncolored model keeps the generic .3MF, and an active
+   * gradient sends the physical gradient archive. The service tab is opened synchronously in the
    * click so popup blockers let it through, and the handoff session starts
    * listening before the file is generated so a fast service announcement
    * is not missed. If the popup is blocked or the protocol times out, the
@@ -235,7 +238,9 @@ export function useModelExport({
       const mimeType =
         OPENSCAD_EXPORT_FORMATS.find((candidate) => candidate.id === "3mf")
           ?.mimeType ?? "model/3mf";
-      const blob = await previewExportState.exportFormat("3mf");
+      const blob = await previewExportState.exportFormat(
+        !gradientThreeMf && modelColorCount > 0 ? "orca3mf" : "3mf",
+      );
       const fallback = (reason: PrintServiceFallbackReason) =>
         setPrintServiceFallback({ service, filename, mimeType, blob, reason });
 

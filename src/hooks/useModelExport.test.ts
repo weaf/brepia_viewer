@@ -62,7 +62,7 @@ function previewState(
     output: new Blob(["stl"]),
     isCompiling: false,
     exportDxf: vi.fn(async () => new Blob(["dxf"])),
-    exportFormat: vi.fn(async () => new Blob(["3mf"])),
+    exportFormat: vi.fn(async (format: string) => new Blob([format])),
     gradientThreeMf: null,
     ...overrides,
   } as LocalOpenScadPreviewExportState;
@@ -213,6 +213,57 @@ describe("useModelExport", () => {
     }
   });
 
+  it("order print fallback downloads the Orca Color file for a colored model", async () => {
+    const open = vi.fn(() => null);
+    vi.stubGlobal("window", { open });
+    try {
+      let api = render();
+      const state = previewState({ modelColorCount: 3 });
+      api.handlePreviewExportStateChange(state);
+      api = render();
+      const [service] = getPrintServices();
+      await api.orderPrint(service);
+      // Orca Color carries paint_color + filament colors (verified in
+      // orcaThreeMfExport.test.ts); the generic .3MF rendered uncolored
+      // in Orca-based tools.
+      expect(state.exportFormat).toHaveBeenCalledWith("orca3mf");
+      api = render();
+      expect(api.printServiceFallback?.filename).toBe("Box.3mf");
+      await api.downloadPrintServiceFallback();
+      const downloaded = downloadFile.mock.calls[0][0].content as Blob;
+      expect(await downloaded.text()).toBe("orca3mf");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("order print keeps the gradient archive and generic 3MF uncolored", async () => {
+    const open = vi.fn(() => null);
+    vi.stubGlobal("window", { open });
+    try {
+      const [service] = getPrintServices();
+      // Uncolored: generic .3MF.
+      let api = render();
+      let state = previewState({ modelColorCount: 0 });
+      api.handlePreviewExportStateChange(state);
+      api = render();
+      await api.orderPrint(service);
+      expect(state.exportFormat).toHaveBeenCalledWith("3mf");
+      // Gradient active: the physical gradient archive, even colored.
+      api = render(true);
+      state = previewState({
+        modelColorCount: 3,
+        gradientThreeMf: { available: true, nozzle: 0.4, lineWidth: 0.42 },
+      });
+      api.handlePreviewExportStateChange(state);
+      api = render(true);
+      await api.orderPrint(service);
+      expect(state.exportFormat).toHaveBeenCalledWith("3mf");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("order print hands the 3MF to the service window after ready", async () => {
     const listeners = new Set<(event: unknown) => void>();
     const targetWindow = { postMessage: vi.fn() };
@@ -225,7 +276,8 @@ describe("useModelExport", () => {
     });
     try {
       let api = render();
-      api.handlePreviewExportStateChange(previewState());
+      const state = previewState({ modelColorCount: 2 });
+      api.handlePreviewExportStateChange(state);
       api = render();
       const [service] = getPrintServices();
       const ordering = api.orderPrint(service);
@@ -249,6 +301,8 @@ describe("useModelExport", () => {
         model: { name: "Box" },
       });
       expect(message.file.data).toBeInstanceOf(ArrayBuffer);
+      expect(state.exportFormat).toHaveBeenCalledWith("orca3mf");
+      expect(new TextDecoder().decode(message.file.data)).toBe("orca3mf");
       for (const listener of [...listeners]) {
         listener({
           origin: service.origin,
