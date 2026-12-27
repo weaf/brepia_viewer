@@ -494,6 +494,67 @@ test("scroll lock is on by default on mobile and the choice persists", async ({ 
   });
 });
 
+test("dimension box shows model size by default and the toggle persists", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "isMobile emulation unsupported in WebKit");
+  const uploadCube = async () => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
+    await page
+      .locator('input[type="file"][accept=".scad,.scad.txt"]')
+      .setInputFiles({
+        name: "cube.scad",
+        mimeType: "text/plain",
+        buffer: Buffer.from(cubeScad),
+      });
+    await expect(page.getByTestId("model-workspace")).toBeVisible();
+  };
+  await uploadCube();
+  // cube([width, 10, 10]) with width = 10: one mm label per axis,
+  // visible by default, next to the wireframe box in the 3D view.
+  for (const axis of ["x", "y", "z"]) {
+    await expect(page.getByTestId(`dimension-box-label-${axis}`)).toHaveText(
+      "10.00 mm",
+      { timeout: 60_000 },
+    );
+  }
+  const toggle = page.getByTestId("viewer-dimension-box-toolbar-button");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAccessibleName("Hide dimension box");
+  // The toggle fits the one compact toolbar row with Fit/projection.
+  const fitButton = page.getByTestId("viewer-fit-toolbar-button");
+  const orthoButton = page.getByRole("button", { name: "Orthographic view" });
+  const [toggleBox, fitBox, orthoBox] = await Promise.all([
+    toggle.boundingBox(),
+    fitButton.boundingBox(),
+    orthoButton.boundingBox(),
+  ]);
+  expect(toggleBox).not.toBeNull();
+  expect(fitBox).not.toBeNull();
+  expect(orthoBox).not.toBeNull();
+  expect(Math.abs(toggleBox!.y - fitBox!.y)).toBeLessThan(8);
+  expect(Math.abs(toggleBox!.y - orthoBox!.y)).toBeLessThan(8);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("dimension-box-label-x")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => localStorage.getItem("brepia-dimension-box")),
+  ).toBe("false");
+
+  // The choice persists: a fresh visit starts with the box hidden.
+  await uploadCube();
+  const toggleAgain = page.getByTestId("viewer-dimension-box-toolbar-button");
+  await expect(toggleAgain).toHaveAttribute("aria-pressed", "false", {
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("dimension-box-label-x")).toHaveCount(0);
+  await toggleAgain.click();
+  await expect(page.getByTestId("dimension-box-label-x")).toHaveText(
+    "10.00 mm",
+    { timeout: 60_000 },
+  );
+});
+
 test("light/dark toggle applies at once, persists, and dark restores", async ({ page, browserName }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Model gallery" })).toBeVisible();
