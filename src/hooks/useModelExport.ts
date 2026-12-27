@@ -1,6 +1,10 @@
 import { useCallback, useState } from "react";
 import type { LocalOpenScadPreviewExportState } from "@/components/viewer/LocalOpenScadPreview";
+import type { PrintServiceFallbackReason } from "@/components/viewer/PrintServiceFallbackPanel";
+import type { PrintService } from "@/config/printServices";
 import { useToast } from "@/hooks/use-toast";
+import { createViewerModelLink } from "@/lib/modelDeepLinks";
+import { createPrintServiceHandoffSession } from "@/lib/printServiceHandoff";
 import { isThreeMfFormat } from "@/lib/gradient/gradientDownload";
 import {
   OPENSCAD_EXPORT_FORMATS,
@@ -17,6 +21,15 @@ import {
 } from "@/utils/snapmakerU1ThreeMf";
 
 export type ModelExportFormat = "scad" | EnabledOpenScadExportFormat;
+
+/** Manual "Order print" fallback: download this file, upload it there. */
+export interface PrintServiceFallback {
+  service: PrintService;
+  filename: string;
+  mimeType: string;
+  blob: Blob;
+  reason: PrintServiceFallbackReason;
+}
 
 /**
  * Export-menu state and actions for the active model.
@@ -39,6 +52,10 @@ export function useModelExport({
     useState<LocalOpenScadPreviewExportState | null>(null);
   const [exportingFormat, setExportingFormat] =
     useState<ModelExportFormat | null>(null);
+  const [orderingPrintServiceId, setOrderingPrintServiceId] =
+    useState<string | null>(null);
+  const [printServiceFallback, setPrintServiceFallback] =
+    useState<PrintServiceFallback | null>(null);
 
   const handlePreviewExportStateChange = useCallback(
     (state: LocalOpenScadPreviewExportState) => setPreviewExportState(state),
@@ -186,6 +203,107 @@ export function useModelExport({
     }
   };
 
+  /**
+   * "Order print": hand the current model to a registered print service
+   * (src/config/printServices.ts). This reuses the export menu's single
+   * 3MF generation — the same file, another destination; 3MF because it
+   * carries the model colors (and the physical gradient archive when a
+   * gradient is active). The service tab is opened synchronously in the
+   * click so popup blockers let it through, and the handoff session starts
+   * listening before the file is generated so a fast service announcement
+   * is not missed. If the popup is blocked or the protocol times out, the
+   * manual fallback panel offers the same file as a download instead.
+   */
+  const orderPrint = async (service: PrintService) => {
+    if (
+      !activeRecord ||
+      !previewExportState ||
+      orderingPrintServiceId !== null ||
+      !exportFormatAvailable("3mf")
+    ) {
+      return;
+    }
+    const targetWindow = window.open(service.url, "_blank");
+    const session =
+      targetWindow && service.handoffMethod === "postMessage"
+        ? createPrintServiceHandoffSession({ service, targetWindow })
+        : null;
+    setOrderingPrintServiceId(service.id);
+    setPrintServiceFallback(null);
+    try {
+      const filename = `${getSafeFilename(activeRecord.name, "model")}.3mf`;
+      const mimeType =
+        OPENSCAD_EXPORT_FORMATS.find((candidate) => candidate.id === "3mf")
+          ?.mimeType ?? "model/3mf";
+      const blob = await previewExportState.exportFormat("3mf");
+      const fallback = (reason: PrintServiceFallbackReason) =>
+        setPrintServiceFallback({ service, filename, mimeType, blob, reason });
+
+      if (!targetWindow) {
+        fallback("popup-blocked");
+        return;
+      }
+      if (!session) {
+        // Link-only service: the tab is open, the file goes by upload.
+        fallback("link");
+        return;
+      }
+      const sourceUrl =
+        activeRecord.origin === "built-in" &&
+        activeRecord.sourceRepositoryId &&
+        activeRecord.sourcePath
+          ? createViewerModelLink({
+              kind: "library",
+              repositoryId: activeRecord.sourceRepositoryId,
+              path: activeRecord.sourcePath,
+            })
+          : undefined;
+      const result = await session.send(
+        { name: filename, mimeType, data: await blob.arrayBuffer() },
+        { name: activeRecord.name, sourceUrl },
+      );
+      if (result.status === "received") {
+        toast({
+          title: `Model sent to ${service.name}`,
+          description:
+            "The print service received the model file — continue in its tab to get a price and order.",
+        });
+      } else {
+        fallback("timeout");
+      }
+    } catch (error) {
+      toast({
+        title: `Could not send the model to ${service.name}`,
+        description:
+          error instanceof Error
+            ? error.message
+            : "Generating the model file failed.",
+        variant: "destructive",
+      });
+    } finally {
+      session?.dispose();
+      setOrderingPrintServiceId(null);
+    }
+  };
+
+  const downloadPrintServiceFallback = async () => {
+    if (!printServiceFallback) return;
+    await downloadFile({
+      content: printServiceFallback.blob,
+      filename: printServiceFallback.filename,
+      mimeType: printServiceFallback.mimeType,
+    });
+    toast({
+      title: "Model file downloaded",
+      description: `Upload ${printServiceFallback.filename} at ${printServiceFallback.service.name} to continue.`,
+    });
+  };
+
+  const dismissPrintServiceFallback = useCallback(
+    () => setPrintServiceFallback(null),
+    [],
+  );
+
   return {
     previewExportState,
     handlePreviewExportStateChange,
@@ -195,5 +313,10 @@ export function useModelExport({
     exportFormatAvailable,
     exportFormatUnavailableReason,
     exportModel,
+    orderingPrintServiceId,
+    orderPrint,
+    printServiceFallback,
+    downloadPrintServiceFallback,
+    dismissPrintServiceFallback,
   };
 }

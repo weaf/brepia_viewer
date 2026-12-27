@@ -7,6 +7,7 @@ import { RecentModelsMenu } from "@/components/gallery/RecentModelsMenu";
 import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { FilePathText } from "@/components/gallery/FilePathText";
 import { ShareLinkPanel } from "@/components/gallery/ShareLinkPanel";
+import { getPrintServices } from "@/config/printServices";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import { ColorModeToggle } from "@/components/ColorModeToggle";
 import {
@@ -114,6 +115,13 @@ import { cn } from "@/lib/utils";
 
 // Workspace code (Three.js preview, CodeMirror editor, chain generator) is
 // loaded on demand so the gallery shell stays light on first paint.
+// Only needed when an "Order print" handoff falls back to manual upload;
+// lazy so it stays out of the gallery route chunk's bundle budget.
+const PrintServiceFallbackPanel = lazy(() =>
+  import("@/components/viewer/PrintServiceFallbackPanel").then((module) => ({
+    default: module.PrintServiceFallbackPanel,
+  })),
+);
 const LocalOpenScadPreview = lazy(() =>
   import("@/components/viewer/LocalOpenScadPreview").then((m) => ({ default: m.LocalOpenScadPreview })),
 );
@@ -341,6 +349,11 @@ export function ModelGalleryView() {
     exportFormatAvailable,
     exportFormatUnavailableReason,
     exportModel,
+    orderingPrintServiceId,
+    orderPrint,
+    printServiceFallback,
+    downloadPrintServiceFallback,
+    dismissPrintServiceFallback,
   } = useModelExport({ activeRecord, gradientEnabled, historyPreviewing: !!historyPreview });
   // Disabled export choices say why, in the menu text and as a title.
   const exportDisabledReason = (format: ModelExportFormat): string | null =>
@@ -889,6 +902,25 @@ export function ModelGalleryView() {
                   </Fragment>
                 ))}
                 <DropdownMenuSeparator className="mx-2" />
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
+                  Order print
+                </DropdownMenuLabel>
+                {getPrintServices().map((service) => (
+                  <DropdownMenuItem
+                    key={service.id}
+                    aria-label={`Order print from ${service.name}`}
+                    disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
+                    title={exportDisabledReason("3mf") ?? (orderingPrintServiceId !== null ? "Sending the model…" : undefined)}
+                    onSelect={() => void orderPrint(service)}
+                    className="flex min-h-11 flex-col items-start gap-0.5"
+                  >
+                    <span className="font-medium">{service.name}</span>
+                    <span className="whitespace-normal break-words text-xs text-adam-neutral-400">
+                      {exportDisabledReason("3mf") ?? (orderingPrintServiceId === service.id ? "Sending the model…" : service.description)}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator className="mx-2" />
                 <DropdownMenuItem
                     aria-expanded={otherFormatsOpen}
                     onSelect={(event) => { event.preventDefault(); setOtherFormatsOpen((v) => !v); }}
@@ -969,6 +1001,18 @@ export function ModelGalleryView() {
 
         {shareLink !== null && (
           <ShareLinkPanel url={shareLink} onClose={closeShareLink} />
+        )}
+
+        {printServiceFallback !== null && (
+          <Suspense fallback={null}>
+          <PrintServiceFallbackPanel
+            service={printServiceFallback.service}
+            filename={printServiceFallback.filename}
+            reason={printServiceFallback.reason}
+            onDownload={() => void downloadPrintServiceFallback()}
+            onClose={dismissPrintServiceFallback}
+          />
+          </Suspense>
         )}
 
         {errorMessage && (

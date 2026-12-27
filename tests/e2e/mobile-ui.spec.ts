@@ -368,6 +368,12 @@ test("mobile export menu leads with the recommended choice and color consequence
     page.getByRole("menuitem", { name: "Orca Color: Single Object" }),
   ).toContainText("model colors as filament painting");
 
+  // Registered print services are listed under "Order print".
+  await expect(page.getByText("Order print", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: "Order print from Noty Print Lab" }),
+  ).toContainText("price quote");
+
   // Grouping kept: other formats stay collapsed until expanded.
   await expect(page.getByRole("menuitem", { name: /\.SCAD/ })).toHaveCount(0);
   await page.getByRole("menuitem", { name: /Other formats/ }).click();
