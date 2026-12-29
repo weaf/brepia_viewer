@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { RotateCcw, Search, X } from "lucide-react";
 import type { Parameter } from "@shared/types";
+import { paletteSlots, pickedColor, shownColor } from "@/lib/paletteSlots";
 import { ParameterInput } from "@/components/parameter/ParameterInput";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,6 +25,7 @@ const SEARCH_THRESHOLD = 8;
  */
 export function ParametersPanel({
   parameters,
+  source = "",
   baseline,
   readOnly = false,
   onCommit,
@@ -31,6 +33,7 @@ export function ParametersPanel({
   onResetAll,
 }: {
   parameters: Parameter[];
+  source?: string;
   baseline?: ParameterBaseline;
   /** History preview: values are shown but cannot be edited or saved. */
   readOnly?: boolean;
@@ -38,6 +41,7 @@ export function ParametersPanel({
   onResetParameter: (parameter: Parameter, value: Parameter["value"]) => void;
   onResetAll: (changed: { parameter: Parameter; value: Parameter["value"] }[]) => void;
 }) {
+  const slots = useMemo(() => paletteSlots(source, parameters), [source, parameters]);
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
   // Null until the user toggles a group: by default only the first
@@ -67,7 +71,9 @@ export function ParametersPanel({
 
   const renderParameter = (parameter: Parameter) => {
     const isChanged = isParameterChanged(parameter, baseline);
+    const slot = slots.get(parameter.name);
     const original = baselineValueFor(parameter, baseline);
+    const shownOriginal = original === undefined ? undefined : shownColor(slot, original);
     return (
       <div key={parameter.name}>
         <div className="flex items-start gap-1.5">
@@ -81,9 +87,9 @@ export function ParametersPanel({
           />
           <div className="min-w-0 flex-1">
             <ParameterInput
-              param={parameter}
-              handleCommit={onCommit}
-              originalValue={original}
+              param={slot ? { ...parameter, value: shownColor(slot, parameter.value) } : parameter}
+              handleCommit={slot ? (_, value) => onCommit(parameter, pickedColor(slot, value)) : onCommit}
+              originalValue={shownOriginal}
             />
             {isChanged && (
               <span className="mt-0.5 inline-block rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-semibold text-brepia-warning-soft">
@@ -97,7 +103,7 @@ export function ParametersPanel({
             <button
               type="button"
               aria-label={`Reset ${parameter.displayName} to its original value`}
-              title={`Reset to original (${String(original)})`}
+              title={`Reset to original (${String(shownOriginal)})`}
               onClick={() => onResetParameter(parameter, original)}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-adam-neutral-300 transition-colors hover:bg-adam-neutral-800 hover:text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
             >

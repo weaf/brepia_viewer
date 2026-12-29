@@ -643,13 +643,14 @@ export function ModelGalleryView() {
       : null;
   const displayProject = historyPreviewSnapshot?.project ?? activeRecord?.project;
 
-  const parameters = useMemo(() => {
-    if (!displayProject) return [];
+  const parameterSource = useMemo(() => {
+    if (!displayProject) return "";
     const entrypoint = displayProject.files.find(
       (file) => file.path === displayProject.entrypointPath,
     );
-    return entrypoint ? parseParameters(entrypoint.content) : [];
+    return entrypoint?.content ?? "";
   }, [displayProject]);
+  const parameters = useMemo(() => parseParameters(parameterSource), [parameterSource]);
 
   // Original parameter values for changed-marking/reset: the baseline
   // captured when the model was first opened, or the untouched base
@@ -696,6 +697,7 @@ export function ModelGalleryView() {
       <ParametersPanel
         key={`parameters:${activeRecord.id}:${historyPreviewSnapshot?.id ?? "current"}`}
         parameters={parameters}
+        source={parameterSource}
         baseline={parameterBaseline}
         readOnly={!!historyPreviewSnapshot}
         onCommit={(next, value) => {
