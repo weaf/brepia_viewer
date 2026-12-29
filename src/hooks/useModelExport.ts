@@ -4,6 +4,7 @@ import type { PrintServiceFallbackReason } from "@/components/viewer/PrintServic
 import type { PrintService } from "@/config/printServices";
 import { useToast } from "@/hooks/use-toast";
 import { createViewerModelLink } from "@/lib/modelDeepLinks";
+import { loadPreSlicedEstimate } from "@/lib/preSlicedEstimate";
 import { createPrintServiceHandoffSession } from "@/lib/printServiceHandoff";
 import { isThreeMfFormat } from "@/lib/gradient/gradientDownload";
 import {
@@ -264,9 +265,16 @@ export function useModelExport({
               path: activeRecord.sourcePath,
             })
           : undefined;
+      // A pre-sliced estimate rides along only on an exact default/
+      // preset match (never for a gradient archive, whose filaments
+      // are the user's own); otherwise the service slices as before.
+      const printEstimate = gradientThreeMf
+        ? null
+        : await loadPreSlicedEstimate(activeRecord).catch(() => null);
       const result = await session.send(
         { name: filename, mimeType, data: await blob.arrayBuffer() },
         { name: activeRecord.name, sourceUrl },
+        printEstimate,
       );
       if (result.status === "received") {
         toast({

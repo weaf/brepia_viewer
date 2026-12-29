@@ -86,6 +86,50 @@ describe("print service handoff protocol v1", () => {
     expect(events.listenerCount()).toBe(0);
   });
 
+  it("includes a pre-sliced printEstimate when one is given, omits it otherwise", async () => {
+    const events = fakeEventTarget();
+    const targetWindow = { postMessage: vi.fn() };
+    const session = createPrintServiceHandoffSession({
+      service,
+      targetWindow,
+      eventTarget: events.target,
+    });
+    events.emit({
+      origin: service.origin,
+      source: targetWindow,
+      data: { type: "brepia:print-service-ready", version: 1 },
+    });
+    const printEstimate = {
+      version: 1 as const,
+      source: "pre-sliced" as const,
+      modelId: "parametric-designs:Box/box.scad",
+      parameterHash: "a".repeat(64),
+      dimensionsMm: { x: 10, y: 10, z: 10 },
+      printTimeSeconds: 600,
+      filaments: [{ colorHex: "#FFCC05", grams: 2.5 }],
+      profile: { printer: "Snapmaker U1 (0.4 nozzle)", material: "PLA" },
+    };
+    const sending = session.send(file, { name: "Box" }, printEstimate);
+    await vi.waitFor(() => expect(targetWindow.postMessage).toHaveBeenCalledOnce());
+    expect(targetWindow.postMessage).toHaveBeenCalledWith(
+      {
+        type: "brepia:print-service-handoff",
+        version: 1,
+        file,
+        model: { name: "Box" },
+        printEstimate,
+      },
+      "https://weaf.github.io",
+    );
+    events.emit({
+      origin: service.origin,
+      source: targetWindow,
+      data: { type: "brepia:print-service-received", version: 1 },
+    });
+    await expect(sending).resolves.toEqual({ status: "received" });
+    session.dispose();
+  });
+
   it("ignores ready/received from another window, origin or version", async () => {
     vi.useFakeTimers();
     const events = fakeEventTarget();

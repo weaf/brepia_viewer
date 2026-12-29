@@ -1,4 +1,7 @@
+import type { PrintEstimate } from "@shared/printEstimate";
 import type { PrintService } from "@/config/printServices";
+
+export type { PrintEstimate };
 
 /**
  * Print-service handoff protocol v1 (docs/print-services.md).
@@ -78,6 +81,12 @@ export interface PrintServiceHandoffSession {
   send(
     file: PrintServiceFile,
     model: PrintServiceModelMeta,
+    /**
+     * Pre-sliced estimate for exactly these parameter values, when one
+     * exists (shared/printEstimate.ts). Optional and backward
+     * compatible: services that do not know it ignore it and slice.
+     */
+    printEstimate?: PrintEstimate | null,
   ): Promise<PrintServiceHandoffResult>;
   /** Stop listening. Safe to call more than once. */
   dispose(): void;
@@ -133,7 +142,7 @@ export function createPrintServiceHandoffSession({
   };
 
   return {
-    async send(file, model) {
+    async send(file, model, printEstimate) {
       const ready = await waitFor(
         () => readySeen,
         (resolve) => {
@@ -152,6 +161,7 @@ export function createPrintServiceHandoffSession({
             ...(model.name ? { name: model.name } : {}),
             ...(model.sourceUrl ? { sourceUrl: model.sourceUrl } : {}),
           },
+          ...(printEstimate ? { printEstimate } : {}),
         },
         service.origin,
       );
