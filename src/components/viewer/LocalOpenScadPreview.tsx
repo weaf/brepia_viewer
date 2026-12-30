@@ -656,8 +656,8 @@ export function LocalOpenScadPreview({
         : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-[16rem]" : "min-h-[22rem]"}`}
       aria-label="3D model preview"
     >
-      <div title={entrypoint.path} className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-words [word-break:normal] rounded-md border border-brepia-overlay-border/10 bg-brepia-overlay/45 px-2.5 py-1.5 text-[10px] leading-snug text-brepia-overlay-text/75">
-        3D preview — drag to rotate
+      <div title={entrypoint.path} className="pointer-events-none absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-words [word-break:normal] rounded-md border border-brepia-overlay-border/10 bg-brepia-overlay/45 px-2.5 py-1.5 text-[10px] leading-snug text-brepia-overlay-text/75">
+        Drag to rotate
       </div>
       <button type="button"
         className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-brepia-overlay-border/25 bg-brepia-overlay/75 text-brepia-overlay-text"
