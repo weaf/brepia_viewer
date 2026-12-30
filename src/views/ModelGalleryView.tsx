@@ -261,6 +261,9 @@ export function ModelGalleryView() {
     setSavedVariantsVisible(false);
   }, []);
   const [versionHistoryVisible, setVersionHistoryVisible] = useState(false);
+  // Project files and code live behind their own toggle in the same row
+  // as Presets/History, collapsed by default like them.
+  const [projectFilesVisible, setProjectFilesVisible] = useState(false);
   // Bumped on version restore so the file editor remounts and unsaved drafts
   // cannot mask (or later overwrite) the restored source.
   const [restoreCount, setRestoreCount] = useState(0);
@@ -1289,6 +1292,24 @@ export function ModelGalleryView() {
                   <History className="h-4 w-4" />
                   <span className="hidden lg:inline">History</span>
                 </button>}
+                {controlTab === 'source' && <button
+                  type="button"
+                  aria-label={projectFilesVisible ? "Hide project files and code" : "Show project files and code"}
+                  aria-pressed={projectFilesVisible}
+                  aria-expanded={projectFilesVisible}
+                  aria-controls="project-files-panel"
+                  title={projectFilesVisible ? "Hide Project files and code panel" : "Show Project files and code panel"}
+                  onClick={() => setProjectFilesVisible(value => !value)}
+                  className={cn(
+                    "inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-md px-0 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue lg:w-auto lg:px-2",
+                    projectFilesVisible
+                      ? "bg-adam-blue/20 text-adam-text-primary"
+                      : "text-adam-neutral-300 hover:bg-adam-neutral-800",
+                  )}
+                >
+                  <Code2 className="h-4 w-4" />
+                  <span className="hidden lg:inline">Files &amp; code</span>
+                </button>}
                 <button
                     type="button"
                     aria-label={layoutLocked ? "Unlock viewer and parameters layout" : "Lock viewer and parameters layout"}
@@ -1319,20 +1340,18 @@ export function ModelGalleryView() {
               )}
             >
               {parametersSection}
-              <details className="group border-t border-adam-neutral-700">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs font-medium text-adam-neutral-300 [&::-webkit-details-marker]:hidden">
-                  <span aria-hidden="true" className="transition-transform group-open:rotate-90">▸</span>
-                  Advanced: project files and code
-                </summary>
-              <Suspense fallback={workspaceFallback}>
-              <ProjectFilesEditor
-                key={`local:${activeRecord.id}:${activeRecord.project.files.length}:${restoreCount}`}
-                project={activeRecord.project}
-                onSaveFile={saveProjectFile}
-                onEditorOpen={dismissUploadConfirmation}
-              />
-              </Suspense>
-              </details>
+              {projectFilesVisible && (
+                <div id="project-files-panel" className="border-t border-adam-neutral-700">
+                <Suspense fallback={workspaceFallback}>
+                <ProjectFilesEditor
+                  key={`local:${activeRecord.id}:${activeRecord.project.files.length}:${restoreCount}`}
+                  project={activeRecord.project}
+                  onSaveFile={saveProjectFile}
+                  onEditorOpen={dismissUploadConfirmation}
+                />
+                </Suspense>
+                </div>
+              )}
               {savedVariantsVisible && !historyPreviewSnapshot && (
                 <Suspense fallback={null}>
                 <SavedVariantsPanel
