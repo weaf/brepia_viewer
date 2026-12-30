@@ -74,7 +74,10 @@ export function buildBuiltInModels(
           ? blob.path.startsWith(folder) || !blob.path.includes("/")
           : !blob.path.includes("/"),
       )
-      .sort((left, right) => left.path.localeCompare(right.path))
+      // Codepoint order, not locale order: the estimate generator
+      // computes the same fingerprint in Node, and locale collation
+      // (å/ä/ö) differs between environments.
+      .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0))
       .map((blob) => `${blob.path}:${blob.sha}`);
     return `tree:${relevant.join("|")}`;
   };
