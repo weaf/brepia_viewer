@@ -807,8 +807,7 @@ export function ModelGalleryView() {
                 size="sm"
                 disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
                 aria-label="Order print"
-                aria-label="Order print"
-                    title={exportDisabledReason("3mf") ?? "Order a print of this model"}
+                title={exportDisabledReason("3mf") ?? "Order a print of this model"}
                 className="h-11 min-h-11 shrink-0 gap-1.5 bg-brepia-primary-button px-2 text-[11px] text-brepia-primary-button-text hover:bg-brepia-primary-button-hover sm:px-3 sm:text-xs"
                 onClick={() => setPendingPrintService(getPrintServices()[0])}
               >
@@ -822,8 +821,7 @@ export function ModelGalleryView() {
                     size="sm"
                     disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
                     aria-label="Order print"
-                aria-label="Order print"
-                    title={exportDisabledReason("3mf") ?? "Order a print of this model"}
+                title={exportDisabledReason("3mf") ?? "Order a print of this model"}
                     className="h-11 min-h-11 shrink-0 gap-1.5 bg-brepia-primary-button px-2 text-[11px] text-brepia-primary-button-text hover:bg-brepia-primary-button-hover sm:px-3 sm:text-xs"
                   >
                     <span className="whitespace-nowrap"><span className="sm:hidden">Order</span><span className="hidden sm:inline">Order print</span></span>
