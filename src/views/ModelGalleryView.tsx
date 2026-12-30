@@ -1009,7 +1009,7 @@ export function ModelGalleryView() {
               size="sm"
               onClick={() => void saveActiveRecord()}
               disabled={!!historyPreviewSnapshot}
-              className="h-11 min-h-11 shrink-0 gap-1.5 px-1.5 text-[11px] sm:px-3 sm:text-xs"
+              className="h-11 min-h-11 min-w-11 shrink-0 gap-1.5 px-1.5 text-[11px] sm:px-3 sm:text-xs"
               aria-label="Save locally"
               title="Changes already save automatically in this browser. Save locally keeps a copy here; Download gives you a file."
             >

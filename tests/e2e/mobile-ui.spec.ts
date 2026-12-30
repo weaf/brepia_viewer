@@ -379,7 +379,7 @@ test("mobile export menu leads with the recommended choice and color consequence
   ).toContainText("model colors as filament painting");
 
   // Registered print services are listed under "Order print".
-  await expect(page.getByText("Order print", { exact: true })).toBeVisible();
+  await expect(page.getByRole("menu").getByText("Order print", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("menuitem", { name: "Order print from Noty Print Lab" }),
   ).toContainText("price quote");
@@ -449,7 +449,7 @@ test("scroll lock is on by default on mobile and the choice persists", async ({ 
   await expect(page.getByTestId("model-dimension-strip")).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Model view" })).toHaveCount(0);
   await expect(fitButton).toBeVisible({ timeout: 60_000 });
-  await expect(fitButton).toHaveText("");
+  await expect(fitButton).toContainText("Reset view");
   const [fitBox, orthoBox] = await Promise.all([
     fitButton.boundingBox(),
     orthoButton.boundingBox(),
@@ -479,7 +479,7 @@ test("scroll lock is on by default on mobile and the choice persists", async ({ 
     expect(await overlaps(gestureHint, orthoButton)).toBe(false);
   }
 
-  // The removed experiments are gone from the Experimental menu.
+  // The removed experiments are gone from the Advanced menu.
   await page.getByRole("button", { name: "Advanced menu" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(
@@ -593,7 +593,7 @@ test("light/dark toggle applies at once, persists, and dark restores", async ({ 
       const header = main?.querySelector("header");
       const heading = document.querySelector("h1");
       const upload = [...document.querySelectorAll("button")].find(
-        (button) => button.textContent?.trim() === "Upload model",
+        (button) => button.textContent?.trim() === "Browse built-in models",
       );
       return {
         mode: root.dataset.colorMode,
@@ -634,7 +634,7 @@ test("light/dark toggle applies at once, persists, and dark restores", async ({ 
   expect(before.card?.boxShadow).toBe("none");
   expect(before.stored).toBeNull();
 
-  // The Experimental menu no longer carries theme choices. (Firefox
+  // The Advanced menu no longer carries theme choices. (Firefox
   // mobile emulation does not open the Radix menu on tap; Chromium
   // covers the menu contents, the toggle flow runs everywhere.)
   if (browserName !== "firefox") {

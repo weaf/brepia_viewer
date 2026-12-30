@@ -91,7 +91,7 @@ try {
       // finish compiling the imported fixture before the test can pass.
       await page.getByTestId('model-info-tab').waitFor({ timeout: 120000 });
       await page.getByTestId('model-info-tab').click();
-      await page.getByTestId('print-readiness').getByText(/Nothing to fix|to check before printing/).waitFor({ timeout: 120000 });
+      await page.getByTestId('print-readiness').getByText(/Ready to print|to check before printing/).waitFor({ timeout: 120000 });
       await page.getByRole('tab', { name: 'Customize' }).click();
       // The folder JSON must be loaded automatically for both URL and manual imports.
       // Desktop reveals the panel; on mobile it stays closed until the

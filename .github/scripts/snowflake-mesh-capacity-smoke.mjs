@@ -42,7 +42,7 @@ try {
       }));
       await page.goto(origin,{waitUntil:'domcontentloaded'});
       await page.getByText('Model gallery',{exact:true}).first().waitFor();
-      await page.getByRole('button',{name:'Experimental menu'}).click();
+      await page.getByRole('button',{name:'Advanced menu'}).click();
       await page.getByRole('menuitemradio',{name:'Mesh output limit 256 MiB',exact:true}).click();
       const start=Date.now();
       await page.locator('input[type="file"][accept=".scad,.scad.txt"]').setInputFiles({

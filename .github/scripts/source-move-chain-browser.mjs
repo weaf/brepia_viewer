@@ -87,7 +87,7 @@ try {
     await page.getByRole("tab", { name: "Customize" }).click();
     await page.getByRole("button", { name: "Cancel preview" }).waitFor({ state: "hidden", timeout: 300000 });
     await page.screenshot({ path: path.join(evidence, "chain-loaded.jpg"), type: "jpeg", quality: 65 });
-    await page.getByRole("button", { name: "Experimental menu" }).click();
+    await page.getByRole("button", { name: "Advanced menu" }).click();
     await page.getByRole("menuitemcheckbox", { name: "Enable source-aware Part Move" }).click();
     const panel = page.getByTestId("source-move-panel");
     await panel.waitFor({ state: "visible" });
@@ -146,7 +146,7 @@ try {
     await page.getByTestId("off-component-inspector").waitFor({ state: "visible", timeout: 300000 });
     await page.getByRole("tab", { name: "Customize" }).click();
     await page.getByRole("button", { name: "Cancel preview" }).waitFor({ state: "hidden", timeout: 300000 });
-    const exportButton = page.getByRole("button", { name: "Export model" });
+    const exportButton = page.getByRole("button", { name: "Download model file" });
     await exportButton.click();
     await page.getByRole("menuitem", { name: "Other formats" }).click();
     const [download] = await Promise.all([
