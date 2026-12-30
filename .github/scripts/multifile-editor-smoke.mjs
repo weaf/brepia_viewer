@@ -113,7 +113,7 @@ async function deviceCheck(device) {
       await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 40000 });
       // The project editor is lazy-loaded; wait for its file list to mount
       // before counting entries (the tab label renders before the chunk).
-      await page.getByText('Advanced: project files and code').click();
+      await page.getByRole('button', { name: 'Show project files and code' }).click();
       await page.getByRole('button', { name: 'Edit main.scad' }).waitFor({ timeout: 40000 });
       assert.equal(await page.getByRole('button', { name: 'Edit main.scad' }).count(), 1);
       assert.equal(await page.getByRole('button', { name: 'Edit lib/geometry.scad' }).count(), 1);

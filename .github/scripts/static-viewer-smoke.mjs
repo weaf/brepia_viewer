@@ -221,7 +221,7 @@ try {
       initial:originalPreview,locked:lockedPreview,scroller:scrolling});
     // Project source UI: compact file row with an edit icon, compact editor
     // and Save/Discard on one row.
-    await page.getByText('Advanced: project files and code').click();
+    await page.getByRole('button', { name: 'Show project files and code' }).click();
     const openSourceButton = page.getByRole('button',{name:/^Edit .+\.scad$/i}).first();
     await openSourceButton.waitFor({timeout:30000});
     const openBounds = await openSourceButton.boundingBox();
