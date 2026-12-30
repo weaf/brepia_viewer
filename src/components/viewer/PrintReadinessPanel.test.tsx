@@ -78,9 +78,9 @@ describe("PrintReadinessPanel", () => {
         />,
       ),
     );
-    expect(html).toContain("Nothing to fix");
-    expect(html).toContain("Good to export");
-    expect(html).toContain("surface is closed (watertight)");
+    expect(html).toContain("Ready to print ✓");
+    expect(html).toContain("Ready to download or order");
+    expect(html).toContain("surface is closed");
     expect(html).toContain("Closed mesh — watertight");
     expect(html).toContain("rough hint of material use");
   });
@@ -110,7 +110,7 @@ describe("PrintReadinessPanel", () => {
         />,
       ),
     );
-    expect(html).toContain("Nothing to fix");
+    expect(html).toContain("Ready to print ✓");
     expect(html).toContain("1 note");
     expect(html).toContain(
       "Usually harmless: 432 degenerate triangles with no area",

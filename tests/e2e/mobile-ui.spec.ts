@@ -17,12 +17,13 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
   await expect(page.getByRole("button", { name: "More gallery actions" })).toBeVisible();
   // Secondary actions and intro text do not take screen space up front.
   await expect(page.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
-  await expect(page.getByText("View and edit OpenSCAD models directly")).toBeHidden();
+  await expect(page.getByText(/Pick a model, customize it/)).toBeVisible();
+  await expect(page.getByText("Download or order a print")).toBeVisible();
   await expect(page.getByLabel("Search models")).toBeVisible();
   // Experimental carries a visible text label on mobile, not just an icon.
-  const experimentalButton = page.getByRole("button", { name: "Experimental menu" });
+  const experimentalButton = page.getByRole("button", { name: "Advanced menu" });
   await expect(experimentalButton).toBeVisible();
-  await expect(experimentalButton.locator("span", { hasText: "Experimental" })).toBeVisible();
+  await expect(experimentalButton.locator("span", { hasText: "Advanced" })).toBeVisible();
 
   // Firefox mobile emulation does not open the Radix menu on tap;
   // Chromium covers the menu contents.
@@ -75,12 +76,12 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   const headerBox = await header.boundingBox();
   expect(headerBox).not.toBeNull();
   expect(headerBox!.height).toBeLessThan(70);
-  const exportButton = page.getByRole("button", { name: "Export model" });
+  const exportButton = page.getByRole("button", { name: "Download model file" });
   const saveButton = page.getByRole("button", { name: "Save locally", exact: true });
   await expect(exportButton).toBeVisible();
   await expect(exportButton.locator("span")).toBeVisible();
   const modelName = page.getByTestId("model-editor-name");
-  await expect(modelName).toHaveText("a-very-long-model-name-for-the-mobile-header");
+  await expect(modelName).toHaveText("A very long model name for the mobile header");
   const nameBox = await modelName.boundingBox();
   expect(nameBox).not.toBeNull();
   expect(nameBox!.height).toBeLessThan(24);
@@ -102,6 +103,15 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   });
   await expect(saveButton).toBeVisible();
   await expect(saveButton).toContainText("Save locally");
+  // Order print is a visible primary action and always confirms before
+  // the model leaves brepia viewer for an external service.
+  const orderButton = page.getByRole("button", { name: "Order print", exact: true });
+  await expect(orderButton).toBeVisible();
+  await expect(orderButton).toBeEnabled({ timeout: 60_000 });
+  await orderButton.click();
+  await expect(page.getByRole("dialog")).toContainText("You are leaving brepia viewer");
+  await page.getByRole("button", { name: "Stay here" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   // Clear local data is not a header icon next to Save any more; it lives
   // in the More menu's danger zone.
   await expect(header.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
@@ -117,11 +127,11 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   const infoTab = page.getByRole("tab", { name: /Model info/ });
   await expect(infoTab).toBeVisible({ timeout: 60_000 });
   // Icon-only tab next to Gradient; sections are not visible before selecting it.
-  await expect(infoTab).toHaveText("");
+  await expect(infoTab).toContainText("Info");
   // The tab is called Customize (not Source) and fits on one row with
   // Gradient and the info icon without wrapping.
   const customizeTab = page.getByRole("tab", { name: "Customize" });
-  const gradientTab = page.getByRole("tab", { name: "Gradient" });
+  const gradientTab = page.getByRole("tab", { name: "Color gradient (advanced)" });
   await expect(customizeTab).toBeVisible();
   await expect(page.getByRole("tab", { name: /Source/ })).toHaveCount(0);
   const tabBoxes = await Promise.all(
@@ -349,10 +359,10 @@ test("mobile export menu leads with the recommended choice and color consequence
       buffer: Buffer.from(cubeScad),
     });
   await expect(page.getByTestId("model-workspace")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Export model" })).toBeEnabled({
+  await expect(page.getByRole("button", { name: "Download model file" })).toBeEnabled({
     timeout: 60_000,
   });
-  await page.getByRole("button", { name: "Export model" }).click();
+  await page.getByRole("button", { name: "Download model file" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(page.getByText("For printing", { exact: true })).toBeVisible();
 
@@ -470,7 +480,7 @@ test("scroll lock is on by default on mobile and the choice persists", async ({ 
   }
 
   // The removed experiments are gone from the Experimental menu.
-  await page.getByRole("button", { name: "Experimental menu" }).click();
+  await page.getByRole("button", { name: "Advanced menu" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(
     page.getByRole("menuitemcheckbox", { name: /sticky/i }),
@@ -628,7 +638,7 @@ test("light/dark toggle applies at once, persists, and dark restores", async ({ 
   // mobile emulation does not open the Radix menu on tap; Chromium
   // covers the menu contents, the toggle flow runs everywhere.)
   if (browserName !== "firefox") {
-    await page.getByRole("button", { name: "Experimental menu" }).click();
+    await page.getByRole("button", { name: "Advanced menu" }).click();
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(page.getByRole("menuitemradio", { name: /Theme:/ })).toHaveCount(0);
     await page.keyboard.press("Escape");

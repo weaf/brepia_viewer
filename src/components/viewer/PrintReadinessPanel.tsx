@@ -18,9 +18,11 @@ function formatMm(value: number): string {
 export function PrintReadinessPanel({
   readiness,
   defaultOpen = true,
+  colorCount = 0,
 }: {
   readiness: PrintReadiness;
   defaultOpen?: boolean;
+  colorCount?: number;
 }) {
   const [x, y, z] = readiness.dimensionsMm;
   const [open, setOpen] = usePersistedOpen("brepia-print-readiness-open", defaultOpen);
@@ -32,11 +34,11 @@ export function PrintReadinessPanel({
   const verdict =
     actionIssues.length > 0
       ? `${actionIssues.length} ${actionIssues.length === 1 ? "thing" : "things"} to check before printing`
-      : "Nothing to fix";
+      : "Ready to print ✓";
   const conclusion =
     actionIssues.length > 0
       ? `Check the ${actionIssues.length === 1 ? "point" : "points"} below before printing.`
-      : `Good to export${readiness.closed ? ": the surface is closed (watertight), so the slicer can tell inside from outside" : ""}.`;
+      : `Ready to download or order: ${formatMm(x)} × ${formatMm(y)} × ${formatMm(z)} mm${colorCount > 1 ? `, ${colorCount} colors` : ", one color"}. The surface is closed, so a printer can tell inside from outside.`;
 
   return (
     <details
@@ -92,7 +94,9 @@ export function PrintReadinessPanel({
             {issue.detail}
           </p>
         ))}
-        <dl className="space-y-0.5 border-t border-brepia-overlay-border/10 pt-1.5 text-adam-neutral-400">
+        <details className="border-t border-brepia-overlay-border/10 pt-1.5">
+          <summary className="min-h-10 cursor-pointer py-1 font-medium text-adam-neutral-300">Technical details</summary>
+        <dl className="space-y-0.5 text-adam-neutral-400">
           <div className="flex flex-wrap gap-x-1.5">
             <dt className="font-medium text-adam-neutral-300">Size</dt>
             <dd>
@@ -134,6 +138,7 @@ export function PrintReadinessPanel({
             </dd>
           </div>
         </dl>
+        </details>
       </div>
     </details>
   );

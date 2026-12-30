@@ -61,7 +61,7 @@ test("upload, render and export STL through the export menu", async ({ page }) =
   await page.getByRole("tab", { name: "Customize" }).click();
   await expect(page.getByTestId("print-readiness")).toBeHidden();
 
-  const exportButton = page.getByRole("button", { name: "Export model" });
+  const exportButton = page.getByRole("button", { name: "Download model file" });
   await expect(exportButton).toBeEnabled();
   await exportButton.click();
 

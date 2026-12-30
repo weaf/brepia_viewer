@@ -23,33 +23,33 @@ function renderMenu(overrides: Partial<Parameters<typeof ExperimentalMenu>[0]> =
 describe("ExperimentalMenu active dot", () => {
   it("shows no active dot when no experimental tool is on", () => {
     const html = renderMenu();
-    expect(html).toContain('aria-label="Experimental menu"');
-    expect(html).not.toContain("An experimental tool is active");
+    expect(html).toContain('aria-label="Advanced menu"');
+    expect(html).not.toContain("An advanced tool is active");
   });
 
   it("shows the active dot for each remaining experimental tool", () => {
     expect(renderMenu({ fastPreviewEnabled: true })).toContain(
-      "An experimental tool is active",
+      "An advanced tool is active",
     );
     expect(renderMenu({ sourceMoveEnabled: true })).toContain(
-      "An experimental tool is active",
+      "An advanced tool is active",
     );
     const nonDefaultLimit = OPENSCAD_OUTPUT_LIMIT_CHOICES.find(
       (limit) => limit !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB,
     );
     expect(nonDefaultLimit).toBeDefined();
     expect(renderMenu({ outputLimitMiB: nonDefaultLimit })).toContain(
-      "An experimental tool is active",
+      "An advanced tool is active",
     );
   });
 
   it("hides the trigger label in the compact editor header but keeps its name", () => {
     const html = renderMenu({ compact: true });
-    expect(html).toContain('aria-label="Experimental menu"');
-    expect(html).toContain('class="hidden">Experimental</span>');
+    expect(html).toContain('aria-label="Advanced menu"');
+    expect(html).toContain('class="hidden">Advanced</span>');
     // Outside the compact header the label is visible at every width,
     // including mobile gallery, not icon-only.
-    expect(renderMenu()).toContain('class="text-[11px]">Experimental</span>');
+    expect(renderMenu()).toContain('class="text-[11px]">Advanced</span>');
   });
 });
 

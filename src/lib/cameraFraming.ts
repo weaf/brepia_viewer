@@ -214,7 +214,10 @@ export function clipPlanes(
  */
 export function zoomLimits(fitZoom: number): { minZoom: number; maxZoom: number } {
   const safe = fitZoom > 0 && Number.isFinite(fitZoom) ? fitZoom : 1;
-  return { minZoom: safe / 20, maxZoom: safe * 100 };
+  // Zooming out stops well before the model becomes a speck: at a
+  // quarter of the fit zoom it is still clearly visible and Reset
+  // view is one tap away. Scrolling over the viewer must never lose it.
+  return { minZoom: safe / 4, maxZoom: safe * 100 };
 }
 
 /**

@@ -389,7 +389,7 @@ export function ViewerControls({ uprightLocked, enabled, onUserCameraMove, radiu
     orthographicFitZoom(radius, size, CAMERA_FIT_MARGIN, VIEWER_FIT_PADDING),
   );
   const minDistance = Math.max(radius * 0.1, 0.01);
-  const maxDistance = Math.max(radius * 40, 10);
+  const maxDistance = Math.max(radius * 10, 10);
 
   if (uprightLocked) {
     return <OrbitControls makeDefault enabled={enabled} onStart={onUserCameraMove} minZoom={minZoom} maxZoom={maxZoom} minDistance={minDistance} maxDistance={maxDistance} />;

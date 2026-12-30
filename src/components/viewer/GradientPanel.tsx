@@ -376,11 +376,12 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  return <section aria-label="Gradient controls" data-testid="gradient-panel" className="gradient-controls space-y-3 p-3 text-xs text-adam-text-primary">
  <fieldset disabled={!persistenceReady} className="min-w-0 space-y-3">
  <div data-testid="gradient-simple-intro" className="space-y-1">
- <p className="font-medium">Paint this model in several filament colors</p>
+ <p className="font-medium">Color gradient (advanced): paint this model in several filament colors</p>
+ <p className="text-adam-neutral-300">Optional. Your model keeps its own colors until you apply a pattern here.</p>
  <ol className="list-decimal space-y-0.5 pl-4 text-adam-neutral-300">
  <li>Pick a pattern</li>
  <li>Choose your filament colors</li>
- <li>Export with Export → .3MF</li>
+ <li>Download with Download → .3MF, or order a print</li>
  </ol>
  </div>
  <GradientPatternTiles pattern={pattern} scope={scope} currentPartIndex={currentPart?.index??0} useProgressiveRings={useProgressiveRings} usePreciseRings={usePreciseRings} hasFadeSettings={!!fadeSettings} firstColor={firstColor} lastColor={lastColor} colorAt={colorAt} onSelectPattern={selectPattern}/>
@@ -400,7 +401,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  </div>
 
  {previewMode==='ideal'&&<p className="text-adam-neutral-300">Ideal reference · export uses the physical pattern.</p>}
- {error&&<p role="alert" className="text-red-400">{error}</p>}
+ {error&&<p role="alert" className="text-red-400">{/self-intersect|manifold|surface/i.test(error) ? "This pattern does not work on this model shape and could give a faulty print. Choose another pattern, or restore the original colors below." : error}</p>}
   {storageNotice&&<p role="status">{storageNotice}</p>}
  {sourceNotice&&<p role="status">{sourceNotice}</p>}
  {enabled&&<p role="status" aria-live="polite" data-testid="gradient-preview-status">{previewStatus}</p>}

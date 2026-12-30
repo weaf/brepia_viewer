@@ -2,7 +2,7 @@ import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Icon-only tab next to "Customize" and "Gradient" holding the
+ * Tab next to "Customize" and "Color gradient" holding the
  * model detail sections (Parts & colors, Print check, OpenSCAD
  * console). A badge shows the number of warnings/errors that need
  * attention so problems are not missed while the tab is inactive.
@@ -41,7 +41,8 @@ export function ModelInfoTab({
           : "text-adam-neutral-300 hover:bg-adam-neutral-800",
       )}
     >
-      <Info className="h-5 w-5" aria-hidden="true" />
+      <Info className="h-4 w-4" aria-hidden="true" />
+      <span className="ml-1 text-xs">Info</span>
       {warningCount > 0 && (
         <span
           data-testid="model-info-badge"

@@ -7,7 +7,8 @@ import { RecentModelsMenu } from "@/components/gallery/RecentModelsMenu";
 import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { FilePathText } from "@/components/gallery/FilePathText";
 import { ShareLinkPanel } from "@/components/gallery/ShareLinkPanel";
-import { getPrintServices } from "@/config/printServices";
+import { getPrintServices, type PrintService } from "@/config/printServices";
+import { OrderPrintConfirmDialog } from "@/components/viewer/OrderPrintConfirmDialog";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import { ColorModeToggle } from "@/components/ColorModeToggle";
 import {
@@ -45,6 +46,7 @@ import { useLocalProjectBackup } from "@/hooks/useLocalProjectBackup";
 import { useModelThumbnails } from "@/hooks/useModelThumbnails";
 import { useModelExport, type ModelExportFormat } from "@/hooks/useModelExport";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
+import { modelCategoryLabel, modelDisplayName } from "@/lib/modelDisplay";
 import { useOpenBuiltIn } from "@/hooks/useOpenBuiltIn";
 import { supportedSourceFile, useSourceImport } from "@/hooks/useSourceImport";
 import { formatStorageBytes } from "@/lib/storageStatus";
@@ -274,6 +276,9 @@ export function ModelGalleryView() {
     setSearch,
     repositoryFilter,
     setRepositoryFilter,
+    categoryFilter,
+    setCategoryFilter,
+    categories,
     refreshLocalModels,
     reloadBuiltIns,
     resolveBuiltIn,
@@ -346,6 +351,7 @@ export function ModelGalleryView() {
     exportingFormat,
     gradientThreeMf,
     modelColorCount,
+    modelDimensionsMm,
     exportFormatAvailable,
     exportFormatUnavailableReason,
     exportModel,
@@ -358,8 +364,12 @@ export function ModelGalleryView() {
   // Disabled export choices say why, in the menu text and as a title.
   const exportDisabledReason = (format: ModelExportFormat): string | null =>
     exportingFormat !== null
-      ? "Export in progress…"
+      ? "Download in progress…"
       : exportFormatUnavailableReason(format);
+  // Order print always confirms first: the model leaves brepia viewer for
+  // an external service, and nothing is sent before the user agrees.
+  const [pendingPrintService, setPendingPrintService] =
+    useState<PrintService | null>(null);
 
 
   const saveActiveRecord = async () => {
@@ -372,7 +382,7 @@ export function ModelGalleryView() {
       if (saved.origin === "upload") await refreshLocalModels();
       toast({
         title: "Saved locally",
-        description: `${saved.name} and its files are now stored in this browser.`,
+        description: `${saved.name} is kept in this browser. Changes save automatically; use Download for a file you can share or print elsewhere.`,
       });
     } catch (error) {
       const message =
@@ -742,10 +752,10 @@ export function ModelGalleryView() {
                 className="truncate whitespace-nowrap text-sm font-semibold leading-tight"
                 title={activeRecord.name}
               >
-                {activeRecord.name}
+                {modelDisplayName(activeRecord.name)}
               </p>
-              <p className="hidden truncate whitespace-nowrap font-mono text-[10px] text-adam-neutral-400 sm:block" title={activeRecord.project.entrypointPath}>
-                {activeRecord.project.entrypointPath}
+              <p className="hidden truncate whitespace-nowrap text-[10px] text-adam-neutral-400 sm:block">
+                Changes save automatically in this browser
               </p>
             </div>
           </div>
@@ -791,6 +801,45 @@ export function ModelGalleryView() {
               onOutputLimitChange={setOutputLimitMiB}
               compact
             />
+            {getPrintServices().length === 1 ? (
+              <Button
+                type="button"
+                size="sm"
+                disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
+                title={exportDisabledReason("3mf") ?? "Order a print of this model"}
+                className="h-11 min-h-11 shrink-0 gap-1.5 bg-brepia-primary-button px-2 text-[11px] text-brepia-primary-button-text hover:bg-brepia-primary-button-hover sm:px-3 sm:text-xs"
+                onClick={() => setPendingPrintService(getPrintServices()[0])}
+              >
+                <span className="whitespace-nowrap">Order print</span>
+              </Button>
+            ) : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
+                    title={exportDisabledReason("3mf") ?? "Order a print of this model"}
+                    className="h-11 min-h-11 shrink-0 gap-1.5 bg-brepia-primary-button px-2 text-[11px] text-brepia-primary-button-text hover:bg-brepia-primary-button-hover sm:px-3 sm:text-xs"
+                  >
+                    <span className="whitespace-nowrap">Order print</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-1.5rem)]">
+                  {getPrintServices().map((service) => (
+                    <DropdownMenuItem
+                      key={service.id}
+                      aria-label={`Order print from ${service.name}`}
+                      onSelect={() => setPendingPrintService(service)}
+                      className="flex min-h-11 flex-col items-start gap-0.5"
+                    >
+                      <span className="font-medium">{service.name}</span>
+                      <span className="whitespace-normal break-words text-xs text-adam-neutral-400">{service.description}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             <DropdownMenu onOpenChange={(open) => { if (!open) setOtherFormatsOpen(false); }}>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -799,10 +848,10 @@ export function ModelGalleryView() {
                   variant="outline"
                   disabled={exportingFormat !== null}
                   className="h-11 min-h-11 shrink-0 gap-1.5 px-2 text-[11px] sm:px-3 sm:text-xs"
-                  aria-label="Export model"
+                  aria-label="Download model file"
                   title={exportingFormat !== null
-                    ? "Export in progress…"
-                    : exportFormatUnavailableReason("stl") ?? "Export model"}
+                    ? "Download in progress…"
+                    : exportFormatUnavailableReason("stl") ?? "Download a file for your own printer"}
                 >
                   {exportingFormat ? (
                     <ActivityIndicator
@@ -812,7 +861,7 @@ export function ModelGalleryView() {
                   ) : (
                     <Download className="hidden h-4 w-4 sm:block" />
                   )}
-                  <span>Export</span>
+                  <span>Download</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
@@ -913,7 +962,7 @@ export function ModelGalleryView() {
                     aria-label={`Order print from ${service.name}`}
                     disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
                     title={exportDisabledReason("3mf") ?? (orderingPrintServiceId !== null ? "Sending the model…" : undefined)}
-                    onSelect={() => void orderPrint(service)}
+                    onSelect={() => setPendingPrintService(service)}
                     className="flex min-h-11 flex-col items-start gap-0.5"
                   >
                     <span className="font-medium">{service.name}</span>
@@ -962,9 +1011,9 @@ export function ModelGalleryView() {
               disabled={!!historyPreviewSnapshot}
               className="h-11 min-h-11 shrink-0 gap-1.5 px-1.5 text-[11px] sm:px-3 sm:text-xs"
               aria-label="Save locally"
-              title="Save this model in this browser"
+              title="Changes already save automatically in this browser. Save locally keeps a copy here; Download gives you a file."
             >
-              <Check className="hidden h-4 w-4 sm:block" /> <span className="whitespace-nowrap">Save locally</span>
+              <Check className="h-4 w-4" aria-hidden="true" /> <span className="hidden whitespace-nowrap sm:inline">Save locally</span>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -1016,6 +1065,18 @@ export function ModelGalleryView() {
           />
           </Suspense>
         )}
+
+        <OrderPrintConfirmDialog
+          service={pendingPrintService}
+          modelName={modelDisplayName(activeRecord.name)}
+          dimensionsMm={modelDimensionsMm}
+          colorCount={modelColorCount}
+          onCancel={() => setPendingPrintService(null)}
+          onConfirm={(service) => {
+            setPendingPrintService(null);
+            void orderPrint(service);
+          }}
+        />
 
         {errorMessage && (
           <div
@@ -1085,10 +1146,10 @@ export function ModelGalleryView() {
                 }}>
                 {(['source', 'gradient'] as const).map(tab => <button key={tab} id={`model-${tab}-tab`}
                   type="button" role="tab" aria-selected={controlTab === tab} aria-controls={`model-${tab}-panel`}
-                  aria-label={tab === 'source' ? 'Customize' : 'Gradient'}
+                  aria-label={tab === 'source' ? 'Customize' : 'Color gradient (advanced)'}
                   tabIndex={controlTab === tab ? 0 : -1} onClick={() => selectControlTab(tab)}
                   className={cn("min-h-11 whitespace-nowrap rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
-                  {tab === 'source' ? 'Customize' : 'Gradient'}
+                  {tab === 'source' ? 'Customize' : <><span className="sm:hidden">Colors</span><span className="hidden sm:inline">Color gradient (advanced)</span></>}
                 </button>)}
                 <ModelInfoTab selected={controlTab === 'info'} warningCount={infoWarningCount}
                   tabIndex={controlTab === 'info' ? 0 : -1} onSelect={() => selectControlTab('info')} />
@@ -1275,24 +1336,19 @@ export function ModelGalleryView() {
             <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
               Model gallery
             </h1>
-            <p className="mt-2 hidden max-w-xl text-sm leading-relaxed text-adam-neutral-400 sm:block">
-              View and edit OpenSCAD models directly in your browser. No sign-in
-              required; uploaded models are saved locally on this device.
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-adam-neutral-400">
+              Pick a model, customize it — for example the name on a sign —
+              then download it or order a print. No sign-in needed; your
+              changes are saved automatically in this browser.
             </p>
-            {storageStatus && storageStatus.usageBytes !== null && (
+            {storageStatus?.nearQuota && storageStatus.usageBytes !== null && (
               <p className="mt-1 break-words text-[11px] leading-relaxed text-adam-neutral-400 sm:mt-2 sm:text-xs" data-testid="storage-status">
-                Local storage: {formatStorageBytes(storageStatus.usageBytes)}
-                {storageStatus.quotaBytes !== null &&
-                  ` of ${formatStorageBytes(storageStatus.quotaBytes)} used`}
-                {storageStatus.persisted === true
-                  ? " · persistent"
-                  : storageStatus.persisted === false
-                    ? " · not persistent, the browser may clear it under storage pressure"
-                    : ""}
+                This browser is almost out of space for your saved models
+                ({formatStorageBytes(storageStatus.usageBytes)} used).
                 {storageStatus.nearQuota && (
                   <>
                     {" "}
-                    <span className="text-brepia-warning">Storage is nearly full.</span>{" "}
+                    <span className="text-brepia-warning">Download a backup so nothing is lost.</span>{" "}
                     <button
                       type="button"
                       className="font-medium underline underline-offset-4"
@@ -1342,17 +1398,20 @@ export function ModelGalleryView() {
                 <DropdownMenuItem onSelect={() => backupInputRef.current?.click()}>
                   Restore backup (.zip)
                 </DropdownMenuItem>
+                <DropdownMenuSeparator className="mx-2" />
+                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-brepia-danger">
+                  Danger zone
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  disabled={isLoadingGallery}
+                  onSelect={() => void clearViewerData()}
+                  title="Clear local data (requires confirmation)"
+                  className="min-h-11 gap-2 text-brepia-danger focus:bg-brepia-danger/15 focus:text-brepia-danger"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" /> Clear local data
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void clearViewerData()}
-              disabled={isLoadingGallery}
-              className="gap-2 border-adam-neutral-700"
-            >
-              <Trash2 className="h-4 w-4" /> Clear local data
-            </Button>
             </>)}
             <input
               ref={backupInputRef}
@@ -1395,7 +1454,8 @@ export function ModelGalleryView() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="gap-2 bg-brepia-primary-button text-brepia-primary-button-text hover:bg-brepia-primary-button-hover"
+              variant="outline"
+              className="gap-2 border-adam-neutral-700"
             >
               {isUploading ? (
                 <ActivityIndicator label="Uploading model" size="sm" />
@@ -1632,7 +1692,7 @@ export function ModelGalleryView() {
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search models or categories"
+                placeholder="Search models, e.g. sign"
                 className="h-11 border-adam-neutral-700 bg-adam-background-1 pl-9 pr-11 text-sm"
                 aria-label="Search models"
               />
@@ -1673,6 +1733,22 @@ export function ModelGalleryView() {
                 ))}
               </select>
             </label>
+            {categories.length > 1 && (
+              <label className="flex items-center gap-2">
+                <span className="sr-only sm:not-sr-only">Category</span>
+                <select
+                  aria-label="Filter models by category"
+                  value={categoryFilter}
+                  onChange={(event) => setCategoryFilter(event.target.value)}
+                  className="brepia-select h-10 max-w-[200px] rounded-md border border-adam-neutral-700 bg-adam-background-1 px-2 text-xs text-adam-text-primary"
+                >
+                  <option value="all">All categories</option>
+                  {categories.map((category) => (
+                    <option key={category} value={category}>{category}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             {builtInsUpdatedAt !== null && (
               <span
                 className="hidden items-center gap-1.5 sm:inline-flex"
@@ -1881,7 +1957,7 @@ export function ModelGalleryView() {
                           )}
                       >
                         <ModelThumbnail
-                          name={entry.name}
+                          name={modelDisplayName(entry.name)}
                           url={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.revision === (entry.thumbnailRevision ?? entry.sha) ? thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)].url : undefined}
                           stale={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.stale}
                           status={thumbnailStatus[builtInModelRecordId(entry.path, entry.repositoryId)]}
@@ -1892,10 +1968,10 @@ export function ModelGalleryView() {
                             <Box className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" />
                             <div className="min-w-0">
                               <h3 className="break-words text-sm font-medium leading-snug">
-                                {entry.name}
+                                {modelDisplayName(entry.name)}
                               </h3>
-                              <p className="mt-1 break-words text-[10px] leading-snug text-adam-neutral-400">
-                                {entry.category}
+                              <p className="mt-1 break-words text-[11px] leading-snug text-adam-neutral-400">
+                                {modelCategoryLabel(entry.category)} · customizable
                               </p>
                               <p className="mt-1.5 flex flex-wrap gap-1">
                                 {entry.presetPath && (
@@ -1903,19 +1979,14 @@ export function ModelGalleryView() {
                                     Presets included
                                   </span>
                                 )}
-                                <span className="rounded-full bg-adam-neutral-800 px-2 py-0.5 text-[10px] text-adam-neutral-300">
-                                  {entry.size >= 1024
-                                    ? `${Math.round(entry.size / 1024)} KB source`
-                                    : `${entry.size} B source`}
-                                </span>
                               </p>
                             </div>
                           </div>
                         </div>
                         <div className={cn("flex items-start justify-between gap-2 text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
-                          <FilePathText path={entry.path} className="font-mono leading-snug" />
+                          <span>Tap to customize</span>
                           <span className="ml-3 shrink-0 group-hover:text-adam-text-primary">
-                            View →
+                            Open →
                           </span>
                         </div>
                       </button>
@@ -1930,7 +2001,7 @@ export function ModelGalleryView() {
                       ? "No models match your search."
                       : "No built-in OpenSCAD models found."}
                   </p>
-                  {builtIns.length > 0 && (search || repositoryFilter !== "all") && (
+                  {builtIns.length > 0 && (search || repositoryFilter !== "all" || categoryFilter !== "all") && (
                     <Button
                       type="button"
                       variant="outline"
@@ -1938,6 +2009,7 @@ export function ModelGalleryView() {
                       onClick={() => {
                         setSearch("");
                         setRepositoryFilter("all");
+                        setCategoryFilter("all");
                       }}
                     >
                       Clear search and filters

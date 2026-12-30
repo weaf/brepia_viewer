@@ -108,7 +108,7 @@ try {
       await canvas.screenshot({ path: path.join(evidence, device.name + "-after-parameter.png") });
 
       // The visible Fit/Reset button re-frames the model and re-arms auto-fit.
-      await preview.getByRole("button", { name: "Fit model to view" }).click();
+      await preview.getByRole("button", { name: "Reset view" }).click();
       await page.waitForFunction(
         () => document.querySelector("[data-camera-auto-fit]")?.getAttribute("data-camera-auto-fit") === "true",
         null, { timeout: 12000 },
