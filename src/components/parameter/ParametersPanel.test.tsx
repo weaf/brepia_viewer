@@ -155,7 +155,8 @@ describe("ParametersPanel", () => {
     expect(html).toContain('aria-valuetext="90 mm"');
     expect(html).toContain(">Print layout</option>");
     expect(html).toContain(">Assembled</option>");
-    expect(html).toContain("Parts laid out flat, ready to print.");
+    expect(html).toContain("All parts laid out flat, ready to print.");
+    expect(html).toContain("What to download / print");
     expect(html).toContain("Original Assembled");
     expect(html).not.toContain("print_layout</option>");
   });
