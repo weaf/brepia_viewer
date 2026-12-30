@@ -572,6 +572,9 @@ export function LocalOpenScadPreview({
   }, [infoWarningCount, onInfoWarningCountChange]);
   const infoSections = (
     <>
+      {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
+        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} colorCount={offInspection?.palette.length ?? 0} />
+      )}
       {!viewerExpanded && offInspection && !fastStlOnly && (
         <details open={partsOpen} onToggle={(e)=>setPartsOpen(e.currentTarget.open)} className="group z-10 shrink-0 border-t border-brepia-overlay-border/15 bg-adam-neutral-800 text-adam-text-primary" data-testid="off-component-inspector">
           <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium [&::-webkit-details-marker]:hidden">
@@ -632,9 +635,6 @@ export function LocalOpenScadPreview({
             </div>
           </div>
         </details>
-      )}
-      {!viewerExpanded && printReadiness && !fastStlOnly && !isCompiling && (
-        <PrintReadinessPanel readiness={printReadiness} defaultOpen={!isMobile} colorCount={offInspection?.palette.length ?? 0} />
       )}
       {!viewerExpanded && !isCompiling && (
         <OpenScadConsolePanel log={previewConsoleLog} />

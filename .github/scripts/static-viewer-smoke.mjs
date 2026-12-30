@@ -146,15 +146,18 @@ try {
     if(!modelHeaderBounds || modelHeaderBounds.height > (device.name==='mobile' ? 122 : 68)) {
       violations.push(device.name+' model actions consume too many rows: '+JSON.stringify(modelHeaderBounds));
     }
-    // Export and Save carry text labels; Clear local data is not a header
-    // icon beside Save any more (it is in the More menu danger zone).
+    // Download (primary) and Order print (secondary) carry text labels
+    // and stay visible; on mobile Save locally moves to the More menu
+    // so the model name keeps real width. Clear local data is not a
+    // header icon (it is in the More menu danger zone).
     if(await modelHeader.getByRole('button',{name:'Clear local data'}).count()) {
       violations.push(device.name+' Clear local data is still a header button');
     }
     for(const action of [
       ...(device.name==='mobile' ? [] : [page.getByRole('link',{name:'View Brepia Viewer repository on GitHub'})]),
       modelHeader.getByRole('button',{name:'Download model file'}),
-      modelHeader.getByRole('button',{name:'Save locally',exact:true}),
+      modelHeader.getByRole('button',{name:'Order print',exact:true}),
+      ...(device.name==='mobile' ? [] : [modelHeader.getByRole('button',{name:'Save locally',exact:true})]),
       modelHeader.getByRole('button',{name:'More editor actions'}),
     ]) {
       const rect=await action.boundingBox();
@@ -162,8 +165,22 @@ try {
         violations.push(device.name+' model toolbar action is not compact/touchable: '+JSON.stringify(rect));
       }
     }
+    const downloadRect=await modelHeader.getByRole('button',{name:'Download model file'}).boundingBox();
+    const orderRect=await modelHeader.getByRole('button',{name:'Order print',exact:true}).boundingBox();
+    if(!downloadRect || !orderRect || downloadRect.x>=orderRect.x) {
+      violations.push(device.name+' Download is not before Order print: '+JSON.stringify({downloadRect,orderRect}));
+    }
+    const downloadClass=await modelHeader.getByRole('button',{name:'Download model file'}).getAttribute('class');
+    const orderClass=await modelHeader.getByRole('button',{name:'Order print',exact:true}).getAttribute('class');
+    if(!downloadClass?.includes('bg-brepia-primary-button') || orderClass?.includes('bg-brepia-primary-button')) {
+      violations.push(device.name+' Download/Order primary-secondary styling is wrong');
+    }
     await modelHeader.getByRole('button',{name:'More editor actions'}).click();
     await page.getByText('Danger zone',{exact:true}).waitFor({state:'visible'});
+    if(device.name==='mobile') {
+      const saveItem=page.getByRole('menuitem',{name:/Save locally/});
+      await saveItem.waitFor({state:'visible'});
+    }
     const clearItem=page.getByRole('menuitem',{name:/Clear local data/});
     await clearItem.waitFor({state:'visible'});
     const clearRect=await clearItem.boundingBox();

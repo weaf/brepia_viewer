@@ -55,14 +55,22 @@ describe("dimension box geometry", () => {
     expect(width.position[0]).toBe(0);
     expect(width.position[1]).toBeLessThan(-5);
     expect(width.position[2]).toBe(10);
-    // Depth label beside the right-bottom edge, centred on depth.
+    // Depth label beside the right-bottom edge, dropped below it so it
+    // cannot sit on top of the height label on flat models.
     expect(depth.position[0]).toBeGreaterThan(20);
-    expect(depth.position[1]).toBe(-5);
+    expect(depth.position[1]).toBeLessThan(-5);
     expect(depth.position[2]).toBe(0);
     // Height label beside the front-right vertical edge, centred on y.
     expect(height.position[0]).toBeGreaterThan(20);
     expect(height.position[1]).toBe(0);
     expect(height.position[2]).toBe(10);
+  });
+
+  it("keeps depth and height labels apart on a flat model", () => {
+    const [, depth, height] = dimensionLabels([100, 100, 2]);
+    // At least ~9% of the model's largest dimension apart vertically,
+    // roughly a label pill at the fitted camera distance.
+    expect(height.position[1] - depth.position[1]).toBeGreaterThan(8);
   });
 
   it("updates with the model size (parameter changes)", () => {

@@ -260,6 +260,19 @@ export function ModelGalleryView() {
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [otherFormatsOpen, setOtherFormatsOpen] = useState(false);
   const [shareLink, setShareLink] = useState<string | null>(null);
+  // Discreet autosave feedback in the editor header: parameter edits
+  // save automatically, and the header says so when it happens.
+  const [autosaveState, setAutosaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const autosaveTimerRef = useRef<number | null>(null);
+  const markAutosaving = useCallback(() => {
+    if (autosaveTimerRef.current !== null) window.clearTimeout(autosaveTimerRef.current);
+    setAutosaveState("saving");
+  }, []);
+  const markAutosaved = useCallback(() => {
+    setAutosaveState("saved");
+    if (autosaveTimerRef.current !== null) window.clearTimeout(autosaveTimerRef.current);
+    autosaveTimerRef.current = window.setTimeout(() => setAutosaveState("idle"), 4000);
+  }, []);
   const shareButtonRef = useRef<HTMLButtonElement>(null);
   const closeShareLink = useCallback(() => {
     setShareLink(null);
@@ -442,6 +455,7 @@ export function ModelGalleryView() {
     );
     const next = { ...record, project, updatedAt: new Date().toISOString() };
     activeRecordRef.current = next;
+    markAutosaving();
     // Immediately recompile the newest source; waiting for disk writes here
     // makes quick enum/slider changes render and save out of order.
     setActiveRecord(next);
@@ -454,7 +468,9 @@ export function ModelGalleryView() {
     parameterSaveQueueRef.current = write;
     try {
       await write;
+      markAutosaved();
     } catch (cause) {
+      setAutosaveState("idle");
       const message = cause instanceof Error ? cause.message : "Could not save parameter.";
       setErrorMessage(message);
       toast({ title: "Parameter save failed", description: message, variant: "destructive" });
@@ -769,8 +785,16 @@ export function ModelGalleryView() {
               >
                 {modelDisplayName(activeRecord.name)}
               </p>
-              <p className="hidden truncate whitespace-nowrap text-[10px] text-adam-neutral-400 sm:block">
-                Changes save automatically in this browser
+              <p
+                data-testid="autosave-indicator"
+                aria-live="polite"
+                className="truncate whitespace-nowrap text-[10px] leading-tight text-adam-neutral-400"
+              >
+                {autosaveState === "saving"
+                  ? "Saving…"
+                  : autosaveState === "saved"
+                    ? "Saved in this browser ✓"
+                    : "Changes save automatically"}
               </p>
             </div>
           </div>
@@ -778,7 +802,7 @@ export function ModelGalleryView() {
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
                 ref={shareButtonRef}
-                className="h-11 w-10 shrink-0 gap-1 px-0 sm:w-11"
+                className="hidden h-11 w-10 shrink-0 gap-1 px-0 sm:inline-flex sm:w-11"
                 disabled={!!historyPreviewSnapshot}
                 aria-label="Share model link"
                 aria-expanded={shareLink !== null}
@@ -816,55 +840,14 @@ export function ModelGalleryView() {
               onOutputLimitChange={setOutputLimitMiB}
               compact
             />
-            {getPrintServices().length === 1 ? (
-              <Button
-                type="button"
-                size="sm"
-                disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
-                aria-label="Order print"
-                title={exportDisabledReason("3mf") ?? "Order a print of this model"}
-                className="h-11 min-h-11 shrink-0 gap-1.5 bg-brepia-primary-button px-2 text-[11px] text-brepia-primary-button-text hover:bg-brepia-primary-button-hover sm:px-3 sm:text-xs"
-                onClick={() => setPendingPrintService(getPrintServices()[0])}
-              >
-                <span className="whitespace-nowrap"><span className="sm:hidden">Order</span><span className="hidden sm:inline">Order print</span></span>
-              </Button>
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
-                    aria-label="Order print"
-                title={exportDisabledReason("3mf") ?? "Order a print of this model"}
-                    className="h-11 min-h-11 shrink-0 gap-1.5 bg-brepia-primary-button px-2 text-[11px] text-brepia-primary-button-text hover:bg-brepia-primary-button-hover sm:px-3 sm:text-xs"
-                  >
-                    <span className="whitespace-nowrap"><span className="sm:hidden">Order</span><span className="hidden sm:inline">Order print</span></span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-1.5rem)]">
-                  {getPrintServices().map((service) => (
-                    <DropdownMenuItem
-                      key={service.id}
-                      aria-label={`Order print from ${service.name}`}
-                      onSelect={() => setPendingPrintService(service)}
-                      className="flex min-h-11 flex-col items-start gap-0.5"
-                    >
-                      <span className="font-medium">{service.name}</span>
-                      <span className="whitespace-normal break-words text-xs text-adam-neutral-400">{service.description}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
             <DropdownMenu onOpenChange={(open) => { if (!open) setOtherFormatsOpen(false); }}>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
                   disabled={exportingFormat !== null}
-                  className="h-11 min-h-11 shrink-0 gap-1.5 px-2 text-[11px] sm:px-3 sm:text-xs"
+                  data-testid="download-button"
+                  className="h-11 min-h-11 shrink-0 gap-1.5 bg-brepia-primary-button px-2.5 text-[11px] font-semibold text-brepia-primary-button-text hover:bg-brepia-primary-button-hover sm:px-3 sm:text-xs"
                   aria-label="Download model file"
                   title={exportingFormat !== null
                     ? "Download in progress…"
@@ -1021,12 +1004,57 @@ export function ModelGalleryView() {
                   </>)}
               </DropdownMenuContent>
             </DropdownMenu>
+            {getPrintServices().length === 1 ? (
+              <Button
+                type="button"
+                size="sm"
+                disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
+                aria-label="Order print"
+                title={exportDisabledReason("3mf") ?? "Order a print of this model"}
+                variant="outline"
+                data-testid="order-print-button"
+                className="h-11 min-h-11 shrink-0 gap-1.5 px-2 text-[11px] text-adam-neutral-300 sm:px-3 sm:text-xs"
+                onClick={() => setPendingPrintService(getPrintServices()[0])}
+              >
+                <span className="whitespace-nowrap"><span className="sm:hidden">Order</span><span className="hidden sm:inline">Order print</span></span>
+              </Button>
+            ) : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
+                    aria-label="Order print"
+                title={exportDisabledReason("3mf") ?? "Order a print of this model"}
+                    variant="outline"
+                data-testid="order-print-button"
+                className="h-11 min-h-11 shrink-0 gap-1.5 px-2 text-[11px] text-adam-neutral-300 sm:px-3 sm:text-xs"
+                  >
+                    <span className="whitespace-nowrap"><span className="sm:hidden">Order</span><span className="hidden sm:inline">Order print</span></span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-1.5rem)]">
+                  {getPrintServices().map((service) => (
+                    <DropdownMenuItem
+                      key={service.id}
+                      aria-label={`Order print from ${service.name}`}
+                      onSelect={() => setPendingPrintService(service)}
+                      className="flex min-h-11 flex-col items-start gap-0.5"
+                    >
+                      <span className="font-medium">{service.name}</span>
+                      <span className="whitespace-normal break-words text-xs text-adam-neutral-400">{service.description}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             <Button
               type="button"
               size="sm"
               onClick={() => void saveActiveRecord()}
               disabled={!!historyPreviewSnapshot}
-              className="h-11 min-h-11 min-w-11 shrink-0 gap-1.5 px-1.5 text-[11px] sm:px-3 sm:text-xs"
+              className="hidden h-11 min-h-11 min-w-11 shrink-0 gap-1.5 px-1.5 text-[11px] sm:inline-flex sm:px-3 sm:text-xs"
               aria-label="Save locally"
               title="Changes already save automatically in this browser. Save locally keeps a copy here; Download gives you a file."
             >
@@ -1046,6 +1074,35 @@ export function ModelGalleryView() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-1rem)]">
+                {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
+                  <DropdownMenuItem
+                    className="min-h-11 gap-2 sm:hidden"
+                    disabled={!!historyPreviewSnapshot}
+                    onSelect={() => {
+                      setShareLink(createViewerModelLink({
+                        kind: "library",
+                        repositoryId: activeRecord.sourceRepositoryId!,
+                        path: activeRecord.sourcePath!,
+                        ...(parameters.length
+                          ? {
+                              parameters: Object.fromEntries(
+                                parameters.map((parameter) => [parameter.name, parameter.value]),
+                              ),
+                            }
+                          : {}),
+                      }));
+                    }}
+                  >
+                    <Link2 className="h-4 w-4" aria-hidden="true" /> Share model link
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  className="min-h-11 gap-2 sm:hidden"
+                  disabled={!!historyPreviewSnapshot}
+                  onSelect={() => void saveActiveRecord()}
+                >
+                  <Check className="h-4 w-4" aria-hidden="true" /> Save locally
+                </DropdownMenuItem>
                 <DropdownMenuItem asChild className="min-h-11 sm:hidden">
                   <a href="https://github.com/weaf/brepia_viewer" target="_blank" rel="noopener noreferrer">
                     GitHub repository
@@ -1365,7 +1422,8 @@ export function ModelGalleryView() {
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-adam-neutral-400">
               Pick a model, customize it — for example the name on a sign —
-              then download it or order a print. No sign-in needed; your
+              then download it for your own printer. No printer? You can
+              order a print instead. No sign-in needed; your
               changes are saved automatically in this browser.
             </p>
             {storageStatus?.nearQuota && storageStatus.usageBytes !== null && (
