@@ -94,13 +94,11 @@ try {
       await page.getByTestId('print-readiness').getByText(/Ready to print|to check before printing/).waitFor({ timeout: 120000 });
       await page.getByRole('tab', { name: 'Customize' }).click();
       // The folder JSON must be loaded automatically for both URL and manual imports.
-      // Desktop reveals the panel; on mobile it stays closed until the
+      // The panel stays closed at every width until the
       // Presets icon is tapped.
       const saved = page.getByTestId('saved-variants-panel');
-      if (device.name === 'mobile') {
-        if (await saved.count()) throw new Error('Presets panel should start closed on mobile.');
-        await page.getByRole('button', { name: 'Show saved variants' }).click();
-      }
+      if (await saved.count()) throw new Error('Presets panel should start closed.');
+      await page.getByRole('button', { name: 'Show saved variants' }).click();
       await saved.waitFor({ state: 'visible', timeout: 30000 });
       const selector = saved.getByRole('combobox', { name: 'Choose saved variant' });
       await selector.locator('option', { hasText: 'Wide' }).waitFor({ state: 'attached', timeout: 10000 });
