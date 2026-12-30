@@ -134,6 +134,10 @@ async function deviceCheck(device) {
         await page.getByRole('button',{name:'Lock viewer and parameters layout'}).click();
       }
       assert.equal(await workspace.getAttribute('data-layout-locked'),'true');
+      // Main settings starts open; open the source group too so the
+      // parameter list is tall enough to scroll independently.
+      const dimensionsGroup=page.getByText('Dimensions',{exact:true});
+      if(await dimensionsGroup.count()) await dimensionsGroup.first().click();
       const previewBefore=await viewer.boundingBox();
       assert.ok(previewBefore && previewBefore.height>95);
       const dims=await scroller.evaluate(node=>{
