@@ -831,17 +831,15 @@ export function ModelGalleryView() {
             )}
             <span className="hidden sm:contents"><RepositoryLink compact iconOnly /></span>
             <span className="hidden sm:contents"><ColorModeToggle /></span>
-            <span className="hidden sm:contents">
-              <ExperimentalMenu
-                fastPreviewEnabled={fastPreviewEnabled}
-                onFastPreviewChange={setFastPreviewEnabled}
-                sourceMoveEnabled={sourceMoveEnabled}
-                onSourceMoveChange={setSourceMoveEnabled}
-                outputLimitMiB={outputLimitMiB}
-                onOutputLimitChange={setOutputLimitMiB}
-                compact
-              />
-            </span>
+            <ExperimentalMenu
+              fastPreviewEnabled={fastPreviewEnabled}
+              onFastPreviewChange={setFastPreviewEnabled}
+              sourceMoveEnabled={sourceMoveEnabled}
+              onSourceMoveChange={setSourceMoveEnabled}
+              outputLimitMiB={outputLimitMiB}
+              onOutputLimitChange={setOutputLimitMiB}
+              compact
+            />
             <DropdownMenu onOpenChange={(open) => { if (!open) setOtherFormatsOpen(false); }}>
               <DropdownMenuTrigger asChild>
                 <Button

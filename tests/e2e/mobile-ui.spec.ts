@@ -69,7 +69,7 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   await expect(page.getByTestId("model-workspace")).toBeVisible();
 
   // One short header row. Download is the primary action, Order print
-  // secondary beside it; Share/Save/Advanced yield to the More menu on
+  // secondary beside it; Share/Save yield to the More menu on
   // mobile so the model name keeps a usable one-line column.
   const header = page.getByTestId("model-editor-header");
   await expect(header).toBeVisible();
@@ -87,7 +87,7 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   // Secondary header controls moved to the More menu on mobile, so
   // even a long name gets a wide column instead of truncating to a
   // few characters (e.g. "The…").
-  expect(nameBox!.width).toBeGreaterThan(120);
+  expect(nameBox!.width).toBeGreaterThan(100);
   await expect(page.getByTestId("autosave-indicator")).toContainText(
     "Changes save automatically",
   );
