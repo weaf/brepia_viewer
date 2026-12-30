@@ -1,7 +1,7 @@
 {
  "version": 1,
- "generatedAt": "2026-12-28T21:20:36.193Z",
- "catalogTreeSha": "3d662e4db03bb58c1debf6c16bb53c5b69345ace",
+ "generatedAt": "2026-12-30T14:37:44.932Z",
+ "catalogTreeSha": "002b27082172844bfecd342f1d41cbb85504f89b",
  "profile": {
   "printer": "Snapmaker U1 (0.4 nozzle)",
   "material": "PLA"
@@ -5983,6 +5983,724 @@
     }
    ],
    "complete": true
+  },
+  "parametric-designs:dovetail/beta/dovetal_test.scad": {
+   "sourceSha": "bdc05293e5fb0b222570284369419f91cd2c9c57",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|dovetail/beta/dovetal_test.scad:bdc05293e5fb0b222570284369419f91cd2c9c57",
+   "projectHash": "416f66635a4897e1570f3c1851fe0ba176bfa47ad7d47d1001d992bda4164b74",
+   "estimates": [
+    {
+     "parameterHash": "a92d7384cc1df9702b006cdbacf518fdc996a866a36549c1310d7be6525b3f8d",
+     "dimensionsMm": {
+      "x": 175,
+      "y": 25,
+      "z": 175
+     },
+     "printTimeSeconds": 83990,
+     "filaments": [
+      {
+       "colorHex": "#4682B4",
+       "grams": 123.003
+      },
+      {
+       "colorHex": "#FF8C00",
+       "grams": 144.377
+      }
+     ],
+     "primeTowerGrams": 45.392
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:dovetail/dovetail.bak.scad": {
+   "sourceSha": "276f48418f88a31bdcfad45cac41106f898c6366",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|dovetail/3mf/dovetail_tolarance.3mf:bde188386e4f3589d39ac8897816b920e87c6d86|dovetail/DOVETAIL_DOCUMENTATION.md:7c0647d908778e50a255df4c1eebd81a3bd396f8|dovetail/beta/dovetal_test.scad:bdc05293e5fb0b222570284369419f91cd2c9c57|dovetail/dovetail.bak.scad:276f48418f88a31bdcfad45cac41106f898c6366|dovetail/dovetail.json:13fbc3d64b9399384f425fc708d8064cc6363be5|dovetail/dovetail.scad:dcdc652d1eb59b5fca31fa808331df1c6cce53da|dovetail/stl/dovetail_sliding.stl:0f0f513c84bc35607129cfb1f09325aca49ba153|dovetail/stl/dovetail_tolarance.stl:b86864bed76c417852501bdc07b2738700e4cb1b",
+   "projectHash": "8974891de81f22fcf417eb178e3ff0515f03ba8dc3ed399901409f7268f8f43b",
+   "estimates": [
+    {
+     "parameterHash": "0063353b3a2ccc5fa8d129e8b8287cb471dbe2430b488d4d8975ad96a562e501",
+     "dimensionsMm": {
+      "x": 24,
+      "y": 14.55,
+      "z": 80
+     },
+     "printTimeSeconds": 6358,
+     "filaments": [
+      {
+       "colorHex": "#4682B4",
+       "grams": 19.122
+      }
+     ]
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:dovetail/dovetail.scad": {
+   "sourceSha": "dcdc652d1eb59b5fca31fa808331df1c6cce53da",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|dovetail/3mf/dovetail_tolarance.3mf:bde188386e4f3589d39ac8897816b920e87c6d86|dovetail/DOVETAIL_DOCUMENTATION.md:7c0647d908778e50a255df4c1eebd81a3bd396f8|dovetail/beta/dovetal_test.scad:bdc05293e5fb0b222570284369419f91cd2c9c57|dovetail/dovetail.bak.scad:276f48418f88a31bdcfad45cac41106f898c6366|dovetail/dovetail.json:13fbc3d64b9399384f425fc708d8064cc6363be5|dovetail/dovetail.scad:dcdc652d1eb59b5fca31fa808331df1c6cce53da|dovetail/stl/dovetail_sliding.stl:0f0f513c84bc35607129cfb1f09325aca49ba153|dovetail/stl/dovetail_tolarance.stl:b86864bed76c417852501bdc07b2738700e4cb1b",
+   "projectHash": "2f8cdfece31107646ce865e97d26d37e0552ea4ab66ed0dfea81479de6f31a7c",
+   "estimates": [
+    {
+     "parameterHash": "bcb39aff6c40520d03be349b5b69a71d416c7ad07f801cf04ab4f3e0fa8680f5",
+     "dimensionsMm": {
+      "x": 24,
+      "y": 14.55,
+      "z": 80
+     },
+     "printTimeSeconds": 6358,
+     "filaments": [
+      {
+       "colorHex": "#4682B4",
+       "grams": 19.122
+      }
+     ]
+    },
+    {
+     "presetName": "New set 1",
+     "parameterHash": "1704f345c588e1ff86418565c7bad9c57991c2ccbba52f7e87cb7c1f26e13813",
+     "dimensionsMm": {
+      "x": 30,
+      "y": 9.5,
+      "z": 40
+     },
+     "printTimeSeconds": 2037,
+     "filaments": [
+      {
+       "colorHex": "#4682B4",
+       "grams": 7.17
+      }
+     ]
+    },
+    {
+     "presetName": "New set 2",
+     "parameterHash": "44ec423d032b75d6934d22a9d4d5adb0670b4a65ac6798ed86388082176c029d",
+     "dimensionsMm": {
+      "x": 30,
+      "y": 7.16,
+      "z": 80
+     },
+     "printTimeSeconds": 4011,
+     "filaments": [
+      {
+       "colorHex": "#4682B4",
+       "grams": 13.153
+      }
+     ]
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:elfa bracket/Elfa_Shelf_Bracket_8_7.scad": {
+   "sourceSha": "39fb29159afb8b4155bda0755d8ec7254ab63266",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|elfa bracket/3mf/elfa_bracket.3mf:8e230c7b0f16cb66e71f1d10594ab6e2778e050c|elfa bracket/Elfa_Shelf_Bracket_8_7.scad:39fb29159afb8b4155bda0755d8ec7254ab63266|elfa bracket/photos/20260517_094458.jpg:9004a70e735c40cd3cfc8504d19a8db7b55342bf|elfa bracket/photos/20260517_094501.jpg:eb2947c3fb671af5130aa83a26bb0339534d974c|elfa bracket/photos/20260517_094510.jpg:95156c4e48a7eda53964fed236b8429ad1534339|elfa bracket/photos/20260517_094526.jpg:2078ad95ca5c7bf1ea52206d5af8c506572bbaa4|elfa bracket/photos/20260517_094537.jpg:340a343741455f656a0b7e9dd6e487ce4b7b3617|elfa bracket/stl/Elfa_Shelf_Bracketv_8_7.stl:519e4d99285fb73695a3c063a8bb0564f8c42bc9",
+   "projectHash": "293dfc40a60d603e2e0e108251e02993da85d544fb7311f72c3cdf35bc9c5bbe",
+   "estimates": [
+    {
+     "parameterHash": "764c6ef82f0f74d69de2d486c2279c12e850b53a03d154310aa762cfdd3beeec",
+     "dimensionsMm": {
+      "x": 15,
+      "y": 24,
+      "z": 54
+     },
+     "printTimeSeconds": 2579,
+     "filaments": [
+      {
+       "colorHex": "#4682B4",
+       "grams": 7.633
+      }
+     ]
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:link/A_rotationsled_print_in_place.scad": {
+   "sourceSha": "a79eda042ff0222cdd69bfa645fe69928346353e",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|link/A_rotationsled_print_in_place.json:92c5d702ac71cbb8901f7cd6695408449f9c422e|link/A_rotationsled_print_in_place.scad:a79eda042ff0222cdd69bfa645fe69928346353e|link/C_kulled_snappfaste.scad:33d75f37343f9b892930a3e09c1a72936e87dd6f|link/D_axelled_cylinder_snappfaste.scad:ba5dc5a5f246c47b4af2bb587287be9057155be0|link/photos/20261121_140013~2.jpg:1e5e443c8cf3a9f63b86cb268645e32d8a6c46c4|link/photos/20261121_140131.jpg:5d2e580cd55dd108edc2c6e46621d7a29d4358e1",
+   "projectHash": "2d36329eee27e87bd1be96334439df44adc8eb69ab1ad88ba5ef9595ebe5a089",
+   "estimates": [
+    {
+     "parameterHash": "5462e16172f2544ff744713abc2a8ba8e68ed7118fa538bafbf23c79fdb4a8cb",
+     "dimensionsMm": {
+      "x": 52,
+      "y": 13.5,
+      "z": 6.2
+     },
+     "printTimeSeconds": 1424,
+     "filaments": [
+      {
+       "colorHex": "#4682B4",
+       "grams": 2.42
+      },
+      {
+       "colorHex": "#F4A640",
+       "grams": 1.8
+      }
+     ],
+     "primeTowerGrams": 1.619
+    },
+    {
+     "presetName": "Ny uppsättning 1",
+     "parameterHash": "f6b0265313139f9d8dee2996fd3731591fa5b0f14806fa551dd7e9d513fdc3a5",
+     "dimensionsMm": {
+      "x": 152,
+      "y": 8.5,
+      "z": 6.2
+     },
+     "printTimeSeconds": 3558,
+     "filaments": [
+      {
+       "colorHex": "#4682B4",
+       "grams": 3.526
+      },
+      {
+       "colorHex": "#F4A640",
+       "grams": 3.618
+      }
+     ],
+     "primeTowerGrams": 1.619
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:link/C_kulled_snappfaste.scad": {
+   "sourceSha": "33d75f37343f9b892930a3e09c1a72936e87dd6f",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|link/A_rotationsled_print_in_place.json:92c5d702ac71cbb8901f7cd6695408449f9c422e|link/A_rotationsled_print_in_place.scad:a79eda042ff0222cdd69bfa645fe69928346353e|link/C_kulled_snappfaste.scad:33d75f37343f9b892930a3e09c1a72936e87dd6f|link/D_axelled_cylinder_snappfaste.scad:ba5dc5a5f246c47b4af2bb587287be9057155be0|link/photos/20261121_140013~2.jpg:1e5e443c8cf3a9f63b86cb268645e32d8a6c46c4|link/photos/20261121_140131.jpg:5d2e580cd55dd108edc2c6e46621d7a29d4358e1",
+   "projectHash": "4bdfff24dbfccda62d4e9ddf43e9f2a8f48d95c1f42c3a0582508c8298fbfee0",
+   "estimates": [
+    {
+     "parameterHash": "afa5e5edd46f4933ed9095116830f8eff65a90c6e3e530b542dc5cec0cfe3bc0",
+     "dimensionsMm": {
+      "x": 31.59,
+      "y": 20.3,
+      "z": 13.9
+     },
+     "printTimeSeconds": 942,
+     "filaments": [
+      {
+       "colorHex": "#9AB8CD",
+       "grams": 1.505
+      },
+      {
+       "colorHex": "#4682B4",
+       "grams": 1.42
+      }
+     ],
+     "primeTowerGrams": 1.463
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:link/D_axelled_cylinder_snappfaste.scad": {
+   "sourceSha": "ba5dc5a5f246c47b4af2bb587287be9057155be0",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|link/A_rotationsled_print_in_place.json:92c5d702ac71cbb8901f7cd6695408449f9c422e|link/A_rotationsled_print_in_place.scad:a79eda042ff0222cdd69bfa645fe69928346353e|link/C_kulled_snappfaste.scad:33d75f37343f9b892930a3e09c1a72936e87dd6f|link/D_axelled_cylinder_snappfaste.scad:ba5dc5a5f246c47b4af2bb587287be9057155be0|link/photos/20261121_140013~2.jpg:1e5e443c8cf3a9f63b86cb268645e32d8a6c46c4|link/photos/20261121_140131.jpg:5d2e580cd55dd108edc2c6e46621d7a29d4358e1",
+   "projectHash": "a5931578840a33a7cc3d515bbf8517b54c043110388c2b4f53c4c172e70c9d85",
+   "estimates": [
+    {
+     "parameterHash": "71af1d03ca21b4d3429997dd0800d0bb28b4d46a0a1cbfd8209292593bc23fb1",
+     "dimensionsMm": {
+      "x": 31.87,
+      "y": 20.2,
+      "z": 9.6
+     },
+     "printTimeSeconds": 1666,
+     "filaments": [
+      {
+       "colorHex": "#F4A640",
+       "grams": 2.664
+      },
+      {
+       "colorHex": "#4682B4",
+       "grams": 2.025
+      },
+      {
+       "colorHex": "#9AB8CD",
+       "grams": 1.41
+      }
+     ],
+     "primeTowerGrams": 3.756
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:sign/themed_sign.scad": {
+   "sourceSha": "03c5abe0140f5c91c77436b459ba2d27f22ac0c8",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|sign/3mf/Unicorn_multicollored parts/base.3mf:d246979e48c2a6e4e7d877142881aac2f0c7caa5|sign/3mf/Unicorn_multicollored parts/horn.3mf:0be2f28de916c2fb1f440fe8e1d16bb635bc3873|sign/3mf/Unicorn_multicollored parts/mane.3mf:da756131ca237b9910e77c12a9129fbe571b57c0|sign/3mf/Unicorn_multicollored parts/tail.3mf:f87666cd1ccc3fe1a6dfae36be361c470fc373ba|sign/themed_sign.json:d54b805e094935dbed95e952b1057f99e6ab6db3|sign/themed_sign.scad:03c5abe0140f5c91c77436b459ba2d27f22ac0c8",
+   "projectHash": "619821f8350426d5e546b01dd4c2fdd490e1c3adbb39b2feb109083891a47fa2",
+   "estimates": [
+    {
+     "parameterHash": "7fa0f3388e697f666c000d6fbff24de744b95b2334e383ce596abf5e4ca7a287",
+     "dimensionsMm": {
+      "x": 151.18,
+      "y": 129.3,
+      "z": 4.7
+     },
+     "printTimeSeconds": 5926,
+     "filaments": [
+      {
+       "colorHex": "#FBE7F4",
+       "grams": 12.842
+      },
+      {
+       "colorHex": "#653884",
+       "grams": 2.256
+      },
+      {
+       "colorHex": "#F2B84D",
+       "grams": 0.303
+      },
+      {
+       "colorHex": "#FFFFFF",
+       "grams": 0.199
+      }
+     ],
+     "primeTowerGrams": 0.927
+    },
+    {
+     "presetName": "Ny uppsättning 1",
+     "parameterHash": "934a48044de4f7f5862d701d2fe6350cedfd3806703f8b89ed0bde304c7ea84e",
+     "dimensionsMm": {
+      "x": 130.75,
+      "y": 50,
+      "z": 5.3
+     },
+     "printTimeSeconds": 8367,
+     "filaments": [
+      {
+       "colorHex": "#C62828",
+       "grams": 12.76
+      },
+      {
+       "colorHex": "#141414",
+       "grams": 3.209
+      },
+      {
+       "colorHex": "#FFFFFF",
+       "grams": 0.272
+      }
+     ],
+     "primeTowerGrams": 0.771
+    },
+    {
+     "presetName": "Ny uppsättning 2",
+     "parameterHash": "72414c2394da2552305856418fcf608ccd8afe4eff36b4a3f35d5481dcb9b9a6",
+     "dimensionsMm": {
+      "x": 125,
+      "y": 50,
+      "z": 5.2
+     },
+     "printTimeSeconds": 7542,
+     "filaments": [
+      {
+       "colorHex": "#C62828",
+       "grams": 12.322
+      },
+      {
+       "colorHex": "#141414",
+       "grams": 2.95
+      },
+      {
+       "colorHex": "#FFFFFF",
+       "grams": 0.249
+      }
+     ],
+     "primeTowerGrams": 0.771
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:simple robot/simple_robot.scad": {
+   "sourceSha": "c59b356b8cf434ac27793597ae241f5db534fe0f",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|simple robot/.gitignore:099af22184b37036728550cf6802a8389024ebf3|simple robot/3mf/simple_robot_U1.3mf:0905c9793b418c01fd1235548e18ee3227998929|simple robot/README.md:dc812e43cd8530490bc3b9106babbcdbb5bcca41|simple robot/simple_robot.scad:c59b356b8cf434ac27793597ae241f5db534fe0f|simple robot/stl/simple_robot.stl:3a591193a20e152647148782cb491840fa297e89|simple robot/stl/simple_robot_1.stl:b3ab03d64a3d0e9bf610e830988fae10b77d8150",
+   "projectHash": "63c08fcede4bd2f8a4ee7c8f523329c473e24e4f4d3a2e63d246e23c4f882777",
+   "estimates": [
+    {
+     "parameterHash": "8103a0e1e24db41d2675d54932125e68c65b6af7dd78f0a1a56c3d354bbe960a",
+     "dimensionsMm": {
+      "x": 165.16,
+      "y": 131.21,
+      "z": 30.96
+     },
+     "printTimeSeconds": 27071,
+     "filaments": [
+      {
+       "colorHex": "#4682B4",
+       "grams": 86.258
+      }
+     ]
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:snake/orm_param_5_10cm_08mm.scad": {
+   "sourceSha": "f77191fae660e1862331d2218d506dc7bfe6bafc",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|snake/3mf/orm_10cm_08mm_P2s.3mf:6cfea7c420293cb9537474b4e78f3563be14e541|snake/3mf/snake_10cm_08mm_U1.3mf:780bd69421035a4a8a00ffd1db8d6a4ef3bcf8aa|snake/Photos-3-001/20260517_092150.jpg:85fc55fa508726e2d98fec4e606b7f14ea766b79|snake/Photos-3-001/20260517_092200.jpg:947c827bd64171c998c9f3256107b8d7f16e2db1|snake/Photos-3-001/20260603_215535.jpg:9eb75d5b4ab35302e8e73a3aa1a18619919c276e|snake/Photos-3-001/20260603_215540.jpg:a4cae8d53db7d689253e98ce77a3c13d0c468aac|snake/Photos-3-001/20260603_215544.jpg:ecdf18f50ac4d13d92a8359eb3f3e5163053d142|snake/Photos-3-001/20260603_215549.jpg:45881c4f5d45b18ab2166a16e4415706e7967941|snake/Photos-3-001/20260603_215625.jpg:a932ef3270285c3daa0440b88f274fb68021a372|snake/Photos-3-001/20260603_215631.jpg:e806af65bcbeb3b97384487b542c4677134a16a3|snake/Photos-3-001/20260603_215637.jpg:aea9719be6965b6869a335b5cbcb3a04d91da67d|snake/orm_param_5_10cm_08mm.json:9626489f2cabd7b2cc13e3ebb5aa4c934080165a|snake/orm_param_5_10cm_08mm.scad:f77191fae660e1862331d2218d506dc7bfe6bafc|snake/orm_param_5_10cm_08mm_multicolor.scad:195e66c0fa212144012981bc4fdfd75dcdd98adb|snake/stl/orm_10cm_08mm_3.stl:645efdd0a5c7ea0bf693b4baf6bcf7460a42f9c5|snake/stl/orm_param_5_10cm_08mm_no_tongue.stl:62c4cb23bf5d8a0626ba8a32b131514bc8a89ef1|snake/video_gif/20260521_173110.mp4:f7d356fe335146711d40f7fc93db8e1940357822|snake/video_gif/snake_10cm_08mm.gif:dcf2ab8e05f1163c71d0e87e0d607ea2f0430817",
+   "projectHash": "09d2eac193d350136d466741ade55bd565fd9eaa04015d1727fccbdb1d7f50e9",
+   "estimates": [
+    {
+     "parameterHash": "4552b9162eb0fb9fa7bd30f6397d3d910d4dc144c6fbe8f3a1ee082881b373b0",
+     "dimensionsMm": {
+      "x": 172.11,
+      "y": 25.99,
+      "z": 11.5
+     },
+     "printTimeSeconds": 6927,
+     "filaments": [
+      {
+       "colorHex": "#A0A0A0",
+       "grams": 4.237
+      },
+      {
+       "colorHex": "#9ACD32",
+       "grams": 13.612
+      },
+      {
+       "colorHex": "#2F4F4F",
+       "grams": 0.802
+      },
+      {
+       "colorHex": "#DC143C",
+       "grams": 0.904
+      }
+     ],
+     "primeTowerGrams": 4.223
+    },
+    {
+     "presetName": "New set 1",
+     "parameterHash": "33eb33134dbe0b7d02a5e9060801e376be29593e4982cd747d89c893b359f742",
+     "dimensionsMm": {
+      "x": 171.91,
+      "y": 25.99,
+      "z": 11.5
+     },
+     "printTimeSeconds": 6843,
+     "filaments": [
+      {
+       "colorHex": "#A0A0A0",
+       "grams": 4.107
+      },
+      {
+       "colorHex": "#9ACD32",
+       "grams": 13.756
+      },
+      {
+       "colorHex": "#2F4F4F",
+       "grams": 0.807
+      },
+      {
+       "colorHex": "#DC143C",
+       "grams": 0.897
+      }
+     ],
+     "primeTowerGrams": 4.223
+    },
+    {
+     "presetName": "New set 2",
+     "parameterHash": "f7869452e1801765b2449dbcf1e57c6a96a1b6e8833d03b56ed4c1f4ad05649f",
+     "dimensionsMm": {
+      "x": 172.11,
+      "y": 25.99,
+      "z": 11.5
+     },
+     "printTimeSeconds": 6959,
+     "filaments": [
+      {
+       "colorHex": "#A0A0A0",
+       "grams": 4.189
+      },
+      {
+       "colorHex": "#9ACD32",
+       "grams": 13.622
+      },
+      {
+       "colorHex": "#2F4F4F",
+       "grams": 0.802
+      },
+      {
+       "colorHex": "#DC143C",
+       "grams": 1.039
+      }
+     ],
+     "primeTowerGrams": 4.327
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:snake/orm_param_5_10cm_08mm_multicolor.scad": {
+   "sourceSha": "195e66c0fa212144012981bc4fdfd75dcdd98adb",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|snake/3mf/orm_10cm_08mm_P2s.3mf:6cfea7c420293cb9537474b4e78f3563be14e541|snake/3mf/snake_10cm_08mm_U1.3mf:780bd69421035a4a8a00ffd1db8d6a4ef3bcf8aa|snake/Photos-3-001/20260517_092150.jpg:85fc55fa508726e2d98fec4e606b7f14ea766b79|snake/Photos-3-001/20260517_092200.jpg:947c827bd64171c998c9f3256107b8d7f16e2db1|snake/Photos-3-001/20260603_215535.jpg:9eb75d5b4ab35302e8e73a3aa1a18619919c276e|snake/Photos-3-001/20260603_215540.jpg:a4cae8d53db7d689253e98ce77a3c13d0c468aac|snake/Photos-3-001/20260603_215544.jpg:ecdf18f50ac4d13d92a8359eb3f3e5163053d142|snake/Photos-3-001/20260603_215549.jpg:45881c4f5d45b18ab2166a16e4415706e7967941|snake/Photos-3-001/20260603_215625.jpg:a932ef3270285c3daa0440b88f274fb68021a372|snake/Photos-3-001/20260603_215631.jpg:e806af65bcbeb3b97384487b542c4677134a16a3|snake/Photos-3-001/20260603_215637.jpg:aea9719be6965b6869a335b5cbcb3a04d91da67d|snake/orm_param_5_10cm_08mm.json:9626489f2cabd7b2cc13e3ebb5aa4c934080165a|snake/orm_param_5_10cm_08mm.scad:f77191fae660e1862331d2218d506dc7bfe6bafc|snake/orm_param_5_10cm_08mm_multicolor.scad:195e66c0fa212144012981bc4fdfd75dcdd98adb|snake/stl/orm_10cm_08mm_3.stl:645efdd0a5c7ea0bf693b4baf6bcf7460a42f9c5|snake/stl/orm_param_5_10cm_08mm_no_tongue.stl:62c4cb23bf5d8a0626ba8a32b131514bc8a89ef1|snake/video_gif/20260521_173110.mp4:f7d356fe335146711d40f7fc93db8e1940357822|snake/video_gif/snake_10cm_08mm.gif:dcf2ab8e05f1163c71d0e87e0d607ea2f0430817",
+   "projectHash": "19c2c2987ef8d53c995201c1b640876b44ef308bfbad4367db147ee172cd3ff4",
+   "estimates": [
+    {
+     "parameterHash": "64aa7cc405c0bce55be090579128f481300874721125a268a7711f979b2ec068",
+     "dimensionsMm": {
+      "x": 164.41,
+      "y": 25.99,
+      "z": 11.5
+     },
+     "printTimeSeconds": 5495,
+     "filaments": [
+      {
+       "colorHex": "#FFFFE0",
+       "grams": 6.555
+      },
+      {
+       "colorHex": "#9ACD32",
+       "grams": 7.135
+      },
+      {
+       "colorHex": "#556B2F",
+       "grams": 2.071
+      },
+      {
+       "colorHex": "#2F4F4F",
+       "grams": 0.664
+      }
+     ],
+     "primeTowerGrams": 3.183
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:snowflake/snowflake.scad": {
+   "sourceSha": "f25e128b7d178016b00a068a35f6089361f51a59",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|snowflake/3mf/openscadsnowflake.3mf:497f37c78ee9b978958d0724d4b47a2becc0e1b2|snowflake/3mf/pyssel/snowflake.u1-04-single.3mf:b5cad837944bd5bfb13c4a5179db5c6d294a9bb4|snowflake/3mf/snowflake.u1-04-parts.3mf:ec8c0db2b878bad5e8f17d7b04a5ca40502b1933|snowflake/photos/20261125_182055~2.jpg:9d6adae5761f2766c55a7a92a0777168f1bcc3a8|snowflake/snowflake.json:568ababcf6634f6f2c594bd3ba6e88b5269f53e1|snowflake/snowflake.scad:f25e128b7d178016b00a068a35f6089361f51a59|snowflake/stl/snowflake.stl:37852891383a7576992baa9077f0b207b116d43b|snowflake/stl/snowflake_Design_34_V17_D90.stl:eb1433fb90e153b3c2ce1d4bce821294c2d1ade3|snowflake/stl/snowflake_Design_34_V17_D90_3D.stl:4d618c137a8add581be1a5fd9076f4bf0645fe36|snowflake/stl/snowflake_Design_9_V17_D75_3D.stl:e75d47194db1c492405f8e5509e292fd904a2eb7|snowflake/stl/snowflake_accent.stl:0f56485260683fbba2dd0b9029366c06c8fe3ebe|snowflake/stl/snowflake_base.stl:c40974167c7eb2dce2236fd0d1f94bc09800af35",
+   "projectHash": "b5a618b6d11ca5545330b84ee17175c8ff9ed64c5ddcccbb7e0e41d2e8fee0f4",
+   "estimates": [
+    {
+     "parameterHash": "6399863673cfa453d9d29ffdee320541c6b9d7fe93968261142ea365a3642909",
+     "dimensionsMm": {
+      "x": 90,
+      "y": 86.15,
+      "z": 2.4
+     },
+     "printTimeSeconds": 2422,
+     "filaments": [
+      {
+       "colorHex": "#93D2F3",
+       "grams": 5.922
+      }
+     ]
+    },
+    {
+     "presetName": "0.4 mm nozzle - balanced",
+     "parameterHash": "2422cf71369ee6e69945f5b4645db29cf358024834fa848062c738a1cac9ef36",
+     "dimensionsMm": {
+      "x": 171,
+      "y": 72.91,
+      "z": 2.4
+     },
+     "printTimeSeconds": 3506,
+     "filaments": [
+      {
+       "colorHex": "#FFFAFA",
+       "grams": 8.225
+      }
+     ]
+    },
+    {
+     "presetName": "Design_34_V17_D90",
+     "parameterHash": "2a1ac18914fae5657ba3cf0950a6df2d8a366580358f598fbedbc3ef83fa2890",
+     "dimensionsMm": {
+      "x": 90,
+      "y": 89.44,
+      "z": 2.4
+     },
+     "printTimeSeconds": 4903,
+     "filaments": [
+      {
+       "colorHex": "#93D2F3",
+       "grams": 8.984
+      }
+     ]
+    },
+    {
+     "presetName": "Design_34_V17_D90_3D",
+     "parameterHash": "0cc0dc75ad72bfbe3377b0bcb68ba383d866d21b0213c04f7da15f65b130ac0d",
+     "dimensionsMm": {
+      "x": 203.7,
+      "y": 89.44,
+      "z": 2.4
+     },
+     "printTimeSeconds": 11703,
+     "filaments": [
+      {
+       "colorHex": "#93D2F3",
+       "grams": 17.938
+      }
+     ]
+    },
+    {
+     "presetName": "Ny uppsättning 1",
+     "parameterHash": "04f35472ee54ccb95e528c1586e44cff9db680dc22ad9acceba538cb808bfa56",
+     "dimensionsMm": {
+      "x": 117,
+      "y": 47.25,
+      "z": 1.6
+     },
+     "printTimeSeconds": 1338,
+     "filaments": [
+      {
+       "colorHex": "#93D2F3",
+       "grams": 2.465
+      },
+      {
+       "colorHex": "#FFD700",
+       "grams": 0.348
+      }
+     ],
+     "primeTowerGrams": 0.426
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:spring/spring.scad": {
+   "sourceSha": "1e99529987002552069aaa5550a96559dc2efc72",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|spring/3mf/spring_ring.3mf:668c58b11e9f261a1b2a83ab524c7a8133b131f5|spring/spring.json:27f27a2440d21084f32b1e877def22e629c8ab26|spring/spring.scad:1e99529987002552069aaa5550a96559dc2efc72|spring/spring_v1.scad:5e6ebf488459478d7538ff5f6cfa26323e41caf0|spring/stl/spring_new_set_1.stl:99309373745a9f9b72cf10963c44d85614f64e82|spring/stl/spring_new_set_2.stl:934ccf996aa3d0e35acd641fed79c59c272d4c3c",
+   "projectHash": "4b9f9189201401083ccde3915841b8ae19e186653bc29667e39935e30a2df169",
+   "estimates": [
+    {
+     "parameterHash": "d52ba2b657e32c73c4ee46bc6e0bff55edc5503eb3ab1b330233b5d32a6ee6c9",
+     "dimensionsMm": {
+      "x": 101.01,
+      "y": 26,
+      "z": 25.55
+     },
+     "printTimeSeconds": 22171,
+     "filaments": [
+      {
+       "colorHex": "#9ACD32",
+       "grams": 31.6
+      }
+     ]
+    },
+    {
+     "presetName": "New set 1",
+     "parameterHash": "de4ce21461e488d676cce562b896212a456868c257fdc5653cbb1031e9a36ca0",
+     "dimensionsMm": {
+      "x": 100.5,
+      "y": 15,
+      "z": 14.55
+     },
+     "printTimeSeconds": 9802,
+     "filaments": [
+      {
+       "colorHex": "#9ACD32",
+       "grams": 14.295
+      }
+     ]
+    },
+    {
+     "presetName": "New set 2",
+     "parameterHash": "af9bea2db4b6f5f24954751a090a36bfc87d366d94f02f6d2f7e7e2c616717f1",
+     "dimensionsMm": {
+      "x": 100,
+      "y": 100,
+      "z": 9.75
+     },
+     "printTimeSeconds": 5615,
+     "filaments": [
+      {
+       "colorHex": "#9ACD32",
+       "grams": 14.378
+      }
+     ]
+    },
+    {
+     "presetName": "New set 3",
+     "parameterHash": "9c9a01935e7720cee8a5d460d25c7458283e836e2cb3008daf3d4679e202ebe1",
+     "dimensionsMm": {
+      "x": 109.68,
+      "y": 109.65,
+      "z": 12.2
+     },
+     "printTimeSeconds": 9745,
+     "filaments": [
+      {
+       "colorHex": "#9ACD32",
+       "grams": 32.473
+      }
+     ]
+    },
+    {
+     "presetName": "New set 4",
+     "parameterHash": "fc1c43b373930dd14c59e8e7df87714e031db096c0db64c234fe47bf0a63e2d1",
+     "dimensionsMm": {
+      "x": 109.64,
+      "y": 109.62,
+      "z": 12.2
+     },
+     "printTimeSeconds": 9491,
+     "filaments": [
+      {
+       "colorHex": "#9ACD32",
+       "grams": 32.476
+      }
+     ]
+    },
+    {
+     "presetName": "New set 5",
+     "parameterHash": "0c98586c39810803adae0ae3d462c37df6ab0145dd3db589630d8b6bcaf28f48",
+     "dimensionsMm": {
+      "x": 50,
+      "y": 50,
+      "z": 9.65
+     },
+     "printTimeSeconds": 2748,
+     "filaments": [
+      {
+       "colorHex": "#9ACD32",
+       "grams": 5.16
+      }
+     ]
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:spring/spring_v1.scad": {
+   "sourceSha": "5e6ebf488459478d7538ff5f6cfa26323e41caf0",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|spring/3mf/spring_ring.3mf:668c58b11e9f261a1b2a83ab524c7a8133b131f5|spring/spring.json:27f27a2440d21084f32b1e877def22e629c8ab26|spring/spring.scad:1e99529987002552069aaa5550a96559dc2efc72|spring/spring_v1.scad:5e6ebf488459478d7538ff5f6cfa26323e41caf0|spring/stl/spring_new_set_1.stl:99309373745a9f9b72cf10963c44d85614f64e82|spring/stl/spring_new_set_2.stl:934ccf996aa3d0e35acd641fed79c59c272d4c3c",
+   "projectHash": "4b0597dd106851535beebcb13d22e54668be9feb3e6d8f520cc8a0fa4e9c953f",
+   "estimates": [
+    {
+     "parameterHash": "9ce434bf6edd631234c840d000957a0c82b5a8d89d6a77441f425e5e0fb2b2f0",
+     "dimensionsMm": {
+      "x": 100.83,
+      "y": 24.3,
+      "z": 25.55
+     },
+     "printTimeSeconds": 6550,
+     "filaments": [
+      {
+       "colorHex": "#9ACD32",
+       "grams": 21.172
+      }
+     ]
+    }
+   ],
+   "complete": true
+  },
+  "parametric-designs:window_casing/casing.scad": {
+   "sourceSha": "ab02242c631a9f7cf35c33f1c2d36d5aec1f0dcf",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|window_casing/3mf/3sidor.3mf:d2d572effeb7e770523c5de6a1cdf4551949e41b|window_casing/casing.scad:ab02242c631a9f7cf35c33f1c2d36d5aec1f0dcf|window_casing/casing_2.scad:104d3e9387ca1a3a6eb1ea9d44725001ec7e0d88|window_casing/casing_3.scad:07363fc951db6d356fec552186dd8bcd99f6f4e7|window_casing/stl/3sidor.stl:db659fda0ebf2bfe40d0126057f2a868d20d7702|window_casing/stl/3sidor_diff szes.stl:ac3963c443021c1e6c3fd10df9c0318fcc7d52f5|window_casing/stl/3sidor_diff szes_hole_trhough.stl:e943d690dc4b5e640e37a602353ac9a3567dcdba|window_casing/stl/rak_1.stl:9435d5949d1e8d5fa838301708acba5a1fb34f98",
+   "projectHash": "7d58027be809858d7dbd9ee0236d203e5d70d5fbbcb0a59739bfb0c922d27aa3",
+   "estimates": [
+    {
+     "parameterHash": "f32b60bbd2d93c18274208a24ef4619d6032fe39566d0932e315918b4a52fad4",
+     "dimensionsMm": {
+      "x": 60,
+      "y": 243.33,
+      "z": 38
+     },
+     "printTimeSeconds": 25263,
+     "filaments": [
+      {
+       "colorHex": "#F4F5F7",
+       "grams": 154.216
+      }
+     ]
+    }
+   ],
+   "complete": true
   }
  },
  "failures": [
@@ -6061,6 +6779,18 @@
    "modelId": "parametric-designs:Pokemon_Ball/pokemon_ball.scad",
    "presetName": "Gallery 6 - Sweet Shop",
    "reason": "oversize: 564×102.6×257.2 mm exceeds the 270×270×270 mm build volume"
+  },
+  {
+   "modelId": "parametric-designs:minecraft_Money_Box/Minecraft_Money_Box.scad",
+   "reason": "oversize: 281.5×124×120 mm exceeds the 270×270×270 mm build volume"
+  },
+  {
+   "modelId": "parametric-designs:window_casing/casing_2.scad",
+   "reason": "oversize: 697×469×38 mm exceeds the 270×270×270 mm build volume"
+  },
+  {
+   "modelId": "parametric-designs:window_casing/casing_3.scad",
+   "reason": "oversize: 697×459×38 mm exceeds the 270×270×270 mm build volume"
   }
  ]
 }
