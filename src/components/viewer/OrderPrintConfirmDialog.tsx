@@ -19,6 +19,7 @@ export function OrderPrintConfirmDialog({
   modelName,
   dimensionsMm,
   colorCount,
+  changedSettings = [],
   onCancel,
   onConfirm,
 }: {
@@ -26,6 +27,8 @@ export function OrderPrintConfirmDialog({
   modelName: string;
   dimensionsMm: readonly [number, number, number] | null;
   colorCount: number;
+  /** Customized text/name and other changed settings, plain words. */
+  changedSettings?: readonly { label: string; value: string }[];
   onCancel: () => void;
   onConfirm: (service: PrintService) => void;
 }) {
@@ -59,6 +62,18 @@ export function OrderPrintConfirmDialog({
               {colorCount > 1 ? `${colorCount} colors` : "One color"}
             </dd>
           </div>
+          {changedSettings.slice(0, 6).map((setting) => (
+            <div key={setting.label} className="flex justify-between gap-4">
+              <dt className="text-adam-neutral-400">{setting.label}</dt>
+              <dd className="break-words text-right font-medium">{setting.value}</dd>
+            </div>
+          ))}
+          {changedSettings.length > 6 && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-adam-neutral-400">More changes</dt>
+              <dd className="font-medium">{changedSettings.length - 6} more changed settings</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-4">
             <dt className="text-adam-neutral-400">Print service</dt>
             <dd className="font-medium">{service?.name}</dd>

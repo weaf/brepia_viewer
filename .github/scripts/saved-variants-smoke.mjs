@@ -185,10 +185,9 @@ async function checkDevice(device) {
     await showPresets();
     assert.equal(await select.inputValue(), "Wide", "Hiding presets must not change selection");
     await page.reload({ waitUntil: "domcontentloaded" });
-    assert.equal(await page.getByTestId("saved-variants-panel").count(), 0, "Presets should stay collapsed after reload");
-    await page.getByRole("button", { name: "Open saved-variants-smoke", exact: true }).waitFor({ timeout: 40000 });
-    await page.getByRole("button", { name: "Open saved-variants-smoke", exact: true }).click();
+    // A reload returns to the open model in the same tab session.
     await page.getByRole('tab', { name: 'Customize' }).waitFor({ timeout: 45000 });
+    assert.equal(await page.getByTestId("saved-variants-panel").count(), 0, "Presets should stay collapsed after reload");
     await showPresets();
     assert.equal(await page.getByTestId("saved-variants-panel").getByRole("combobox", { name: "Choose saved variant" }).inputValue(), "Wide");
     assert.equal(await page.getByRole("textbox", { name: "Width", exact: true }).inputValue(), "35");

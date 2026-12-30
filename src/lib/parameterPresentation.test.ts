@@ -62,6 +62,7 @@ describe("humanizeEnumChoice", () => {
     expect(humanizeEnumChoice("flatPrint")).toBe("Flat print");
     expect(humanizeEnumChoice("2D")).toBe("2D");
     expect(humanizeEnumChoice(3)).toBe("3");
+    expect(humanizeEnumChoice("liberation-fonts/LiberationSans-Bold.ttf")).toBe("Liberation Sans Bold");
   });
 
   it("keeps author labels that already read as prose", () => {

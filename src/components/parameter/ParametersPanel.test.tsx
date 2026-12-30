@@ -16,7 +16,7 @@ const param = (over: Partial<Parameter>): Parameter => ({
 const noop = () => undefined;
 
 describe("ParametersPanel", () => {
-  it("shows Customizer groups with counts and changed badges", () => {
+  it("shows Main settings first with a single changed count", () => {
     const html = renderToString(
       <ParametersPanel
         parameters={[
@@ -30,14 +30,14 @@ describe("ParametersPanel", () => {
         onResetAll={noop}
       />,
     );
-    expect(html).toContain("Branches");
+    expect(html).toContain("Main settings");
     expect(html).toContain("Base");
-    expect(html).toContain("1 changed");
+    expect(html.match(/1 changed/g)).toHaveLength(1);
     expect(html).toContain("Reset 1 changed");
     expect(html).toContain('aria-label="Reset Branch Length to its original value"');
     // Reset appears only on the changed row, not as inactive noise.
     expect(html).not.toContain('aria-label="Reset Branch Width to its original value"');
-    expect(html).toContain(">Changed</span>");
+    expect(html).not.toContain(">Changed</span>");
     // Only the first group starts open; the rest start collapsed.
     expect(html.match(/<details[^>]* open/g)).toHaveLength(1);
     expect(html.replace(/<!-- -->/g, "")).toContain("Branch Length changed from its original value");
@@ -62,7 +62,7 @@ describe("ParametersPanel", () => {
     expect(html).not.toContain("changed from its original");
   });
 
-  it("keeps a short ungrouped list flat without search", () => {
+  it("shows a short list under Main settings without search", () => {
     const html = renderToString(
       <ParametersPanel
         parameters={[param({})]}
@@ -73,6 +73,7 @@ describe("ParametersPanel", () => {
       />,
     );
     expect(html).not.toContain('aria-label="Search settings"');
+    expect(html).toContain("Main settings");
     expect(html).not.toContain("General");
     expect(html).toContain("Reset all");
   });

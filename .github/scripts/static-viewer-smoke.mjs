@@ -75,31 +75,13 @@ try {
     const t0=Date.now();
     const response=await page.goto(origin+basePath,{waitUntil:'domcontentloaded',timeout:45000});
     await page.getByText('Model gallery',{exact:true}).first().waitFor({timeout:35000});
-    const repositoryLink = page.getByRole('link',{name:'View Brepia Viewer repository on GitHub'});
-    const assertRepositoryLink = async (view) => {
-      const links = await repositoryLink.count();
-      if (links !== 1) {
-        violations.push(device.name+' '+view+' GitHub repository link count: '+links);
-        return;
-      }
-      const link = repositoryLink.first();
-      const href = await link.getAttribute('href');
-      const target = await link.getAttribute('target');
-      const rel = (await link.getAttribute('rel'))?.split(/\s+/) || [];
-      if (href !== 'https://github.com/weaf/brepia_viewer') violations.push(device.name+' '+view+' GitHub repository URL mismatch');
-      if (target !== '_blank' || !rel.includes('noopener') || !rel.includes('noreferrer')) violations.push(device.name+' '+view+' GitHub link missing safe new-tab attributes');
-      if (!(await link.isVisible())) violations.push(device.name+' '+view+' GitHub repository link not visible');
-      if ((await link.locator('svg').count()) < 1) violations.push(device.name+' '+view+' GitHub icon missing');
-    };
-    if (device.name==='mobile') {
-      // The GitHub link lives in the gallery More menu on mobile.
+    {
+      // The GitHub link lives in the gallery More menu at every width.
       await page.getByRole('button',{name:'More gallery actions'}).click();
       const menuLink=page.getByRole('menuitem',{name:/GitHub repository/});
       await menuLink.waitFor({state:'visible'});
       if ((await menuLink.getAttribute('href'))!=='https://github.com/weaf/brepia_viewer') violations.push(device.name+' gallery GitHub menu link URL mismatch');
       await page.keyboard.press('Escape');
-    } else {
-      await assertRepositoryLink('gallery');
     }
     const tGallery=Date.now()-t0;
     const body=await page.locator('body').innerText();
@@ -198,6 +180,10 @@ try {
     if(await modelWorkspace.getAttribute('data-layout-locked')!=='true') {
       violations.push(device.name+' layout lock did not activate');
     }
+    // Main settings starts open; open the source group too so the
+    // parameter list is tall enough to scroll independently.
+    const dimensionsGroup=page.getByText('Dimensions',{exact:true});
+    if(await dimensionsGroup.count()) await dimensionsGroup.first().click();
     const lockedPreview=await previewPane.boundingBox();
     if(!lockedPreview || lockedPreview.height<95 || lockedPreview.y<0 ||
        lockedPreview.y+lockedPreview.height>device.height+2) {

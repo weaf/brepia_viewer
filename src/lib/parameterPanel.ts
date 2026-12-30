@@ -189,6 +189,10 @@ export function irrelevantGroupNames(parameters: Parameter[]): Set<string> {
       .map((option) => normalizeToken(String(option.label ?? option.value)))
       .filter((token) => token && token !== selected);
     for (const group of groups) {
+      // A model's primary customization (its text/name or size) is
+      // never "not needed", even when a preset choice is selected:
+      // the beginner must always be able to find their own words.
+      if (/\b(text|name|message|label|title|size|dimensions?)\b/i.test(group)) continue;
       const groupToken = normalizeToken(group);
       if (groupToken.includes(selected)) continue;
       if (others.some((token) => token.length >= 3 && groupToken.includes(token))) {
@@ -223,4 +227,119 @@ export function inactiveParameterReason(
     return "The theme palette is on, so this color has no effect. Turn the palette off to pick colors yourself.";
   }
   return null;
+}
+
+
+const PRIMARY_TEXT = /\b(text|name|message|label|title|words?)\b/i;
+const PRIMARY_SIZE = /\b(width|height|depth|diameter|length|size)\b/i;
+const NOT_PRIMARY = /\b(font|file|path|colou?r|thickness|layer|resolution|quality|spacing|margin|padding|border|radius|offset)\b/i;
+
+function parameterWords(parameter: Parameter): string {
+  return `${parameter.name} ${parameter.displayName} ${parameter.group ?? ""}`
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ");
+}
+
+/**
+ * The model's primary customization: its text/name/message (including
+ * a choice that switches to custom text) and its main size. Derived
+ * only from parameter names/groups — conditions are never guessed.
+ */
+export function isPrimaryParameter(parameter: Parameter): boolean {
+  const words = parameterWords(parameter);
+  if (NOT_PRIMARY.test(words)) return false;
+  if (/\b(gallery|style|theme)\b/i.test(words) && parameter.options?.length) {
+    return true;
+  }
+  if (PRIMARY_TEXT.test(words)) {
+    // Free-text fields and choices about the text are primary; other
+    // types mentioning text (sizes, toggles) are not.
+    return parameter.type === "string" || Boolean(parameter.options?.length);
+  }
+  if (PRIMARY_SIZE.test(words)) {
+    return parameter.type === "number" || parameter.type === undefined;
+  }
+  return false;
+}
+
+export interface OrganizedParameterGroups {
+  /** "Main settings", always first and open by default. */
+  main: ParameterGroup;
+  /** Ordinary groups after Main settings. */
+  rest: ParameterGroup[];
+  /** Hidden / not-needed-for-current-choices groups, behind a toggle. */
+  advanced: ParameterGroup[];
+}
+
+/**
+ * Every model gets a "Main settings" group first. When the source
+ * already declares one it is used as-is; otherwise the primary
+ * text/name/size parameters are gathered into one (wherever their
+ * source groups put them, including groups that would otherwise be
+ * classified as not needed), and when a model has neither, its first
+ * ordinary group is promoted so the panel always starts the same way.
+ */
+export function organizeParameterGroups(
+  parameters: Parameter[],
+): OrganizedParameterGroups {
+  const irrelevant = irrelevantGroupNames(parameters);
+  const all = groupParameters(parameters);
+  const declared = all.find((group) => /^main settings$/i.test(group.name.trim()));
+  let main: ParameterGroup;
+  let consumed = new Set<Parameter>();
+  if (declared) {
+    main = declared;
+    consumed = new Set(declared.parameters);
+  } else {
+    const primary = parameters.filter(isPrimaryParameter).slice(0, 8);
+    if (primary.length > 0) {
+      main = { name: "Main settings", parameters: primary };
+      consumed = new Set(primary);
+    } else {
+      const first =
+        all.find((group) => group.name && !isHiddenGroup(group.name) && !irrelevant.has(group.name)) ??
+        all[0] ?? { name: "", parameters: [] };
+      main = { name: "Main settings", parameters: first.parameters };
+      consumed = new Set(first.parameters);
+    }
+  }
+  const rest: ParameterGroup[] = [];
+  const advanced: ParameterGroup[] = [];
+  for (const group of all) {
+    if (group === declared) continue;
+    const remaining = group.parameters.filter((parameter) => !consumed.has(parameter));
+    if (remaining.length === 0) continue;
+    const entry = { name: group.name || "General", parameters: remaining };
+    if (isHiddenGroup(group.name) || irrelevant.has(group.name)) advanced.push(entry);
+    else rest.push(entry);
+  }
+  return { main, rest, advanced };
+}
+
+export interface ChangedSettingSummary {
+  label: string;
+  value: string;
+}
+
+/**
+ * Changed settings in plain words for the order confirmation: the
+ * customized text/name first (that is what a beginner wants to
+ * double-check), then the rest in source order.
+ */
+export function changedSettingsSummary(
+  parameters: Parameter[],
+  baseline: ParameterBaseline | undefined,
+  formatValue: (parameter: Parameter) => string,
+): ChangedSettingSummary[] {
+  const changed = parameters.filter((parameter) =>
+    isParameterChanged(parameter, baseline),
+  );
+  const textFirst = [
+    ...changed.filter((parameter) => PRIMARY_TEXT.test(parameterWords(parameter))),
+    ...changed.filter((parameter) => !PRIMARY_TEXT.test(parameterWords(parameter))),
+  ];
+  return textFirst.map((parameter) => ({
+    label: parameter.displayName,
+    value: formatValue(parameter),
+  }));
 }

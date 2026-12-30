@@ -791,8 +791,8 @@ export function ThreeScene({
               // right of the file-name chip (max-w calc(100%-5rem)), so
               // the ~62px cube overlaps neither; on desktop it clears
               // the bottom toolbar.
-              margin={initialIsMobile ? [40, 94] : [48, 100]}
-              scale={initialIsMobile ? 0.62 : 0.72}
+              margin={initialIsMobile ? [48, 102] : [56, 108]}
+              scale={initialIsMobile ? 0.78 : 0.9}
             />
           )}
         </Canvas>
@@ -899,10 +899,11 @@ export function ThreeScene({
       )}
       <div
         className={cn(
-          "absolute bottom-2 left-2 z-10 flex w-20 items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-1 py-1 backdrop-blur-sm sm:w-44 sm:gap-2 sm:px-2",
+          "absolute bottom-2 left-2 z-10 flex w-20 items-center gap-0.5 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-1 py-1 backdrop-blur-sm sm:w-44 lg:w-56 sm:gap-2 sm:px-2",
         )}
-        title="Viewer background"
+        title="Viewer background brightness"
       >
+        <span className="hidden text-[10px] font-medium text-adam-text-primary/70 lg:inline">Background</span>
         <Moon className="h-3 w-3 shrink-0 text-adam-text-primary/70 sm:h-3.5 sm:w-3.5" />
         <Slider
           value={[backgroundLightness]}
@@ -925,7 +926,7 @@ export function ThreeScene({
           viewer controls. */}
       {!gestureHintDismissed && (
         <p className="pointer-events-none absolute bottom-12 left-2 z-[5] flex max-w-[16rem] items-start gap-1 rounded-md border border-brepia-overlay-border/15 bg-brepia-overlay/70 px-2 py-1.5 text-[11px] leading-snug text-brepia-overlay-text/85">
-          <span>Drag to rotate · Scroll or pinch to zoom · Reset view brings the model back</span>
+          <span>Drag to rotate · Scroll or pinch to zoom · Tap the cube to change view · Reset view brings the model back</span>
           <button
             type="button"
             aria-label="Dismiss viewer gesture hint"
@@ -965,7 +966,7 @@ export function ThreeScene({
           {visualEditAllowed && (
             <Button type="button" size="icon"
               variant={visualMoving ? "secondary" : "ghost"}
-              className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
+              className="h-8 w-7 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-0 text-adam-text-primary backdrop-blur-sm sm:w-auto sm:px-2"
               aria-label="Preview visual movement"
               title="Move model or selected part"
               aria-pressed={visualMoving}
@@ -978,7 +979,8 @@ export function ThreeScene({
                 setMeasuring(false);
                 setVisualMoveDelta([0, 0, 0]);
               }}>
-              <Move3D className="h-4 w-4" />
+              <Move3D className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden text-[11px] font-medium sm:inline">Move</span>
             </Button>
           )}
           <Button
@@ -1034,7 +1036,7 @@ export function ThreeScene({
             type="button"
             variant={showViewGizmo ? "secondary" : "ghost"}
             size="icon"
-            className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
+            className="h-8 w-7 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-0 text-adam-text-primary backdrop-blur-sm sm:w-auto sm:px-2"
             aria-label={
               showViewGizmo ? "Hide orientation cube" : "Show orientation cube"
             }
@@ -1044,13 +1046,14 @@ export function ThreeScene({
             }
             onClick={() => setShowViewGizmo((visible) => !visible)}
           >
-            <Box className="h-4 w-4" />
+            <Box className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden text-[11px] font-medium sm:inline">Cube</span>
           </Button>
           <Button
             type="button"
             variant={showDimensionBox ? "secondary" : "ghost"}
             size="icon"
-            className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
+            className="h-8 w-7 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-0 text-adam-text-primary backdrop-blur-sm sm:w-auto sm:px-2"
             aria-label={
               showDimensionBox ? "Hide dimension box" : "Show dimension box"
             }
@@ -1063,7 +1066,8 @@ export function ThreeScene({
             data-testid="viewer-dimension-box-toolbar-button"
             onClick={toggleDimensionBox}
           >
-            <BoxSelect className="h-4 w-4" />
+            <BoxSelect className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden text-[11px] font-medium sm:inline">Size</span>
           </Button>
           {/* The original cube icons (square = orthographic, cube =
               perspective), restored at Tony's request instead of the

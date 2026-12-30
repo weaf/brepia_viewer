@@ -46,9 +46,9 @@ describe("dimension box geometry", () => {
   it("labels width, depth and height in mm outside their edges", () => {
     const labels = dimensionLabels(size);
     expect(labels.map((label) => [label.axis, label.text])).toEqual([
-      ["x", "40.00 mm"],
-      ["y", "20.00 mm"],
-      ["z", "10.00 mm"],
+      ["x", "Width 40.00 mm"],
+      ["y", "Depth 20.00 mm"],
+      ["z", "Height 10.00 mm"],
     ]);
     const [width, depth, height] = labels;
     // Width label below the front-bottom edge, centred on x.
@@ -75,7 +75,7 @@ describe("dimension box geometry", () => {
 
   it("updates with the model size (parameter changes)", () => {
     const bigger = dimensionLabels([80, 20, 10]);
-    expect(bigger[0].text).toBe("80.00 mm");
+    expect(bigger[0].text).toBe("Width 80.00 mm");
     expect(dimensionBoxHalfExtents([80, 20, 10])[0]).toBe(40);
   });
 

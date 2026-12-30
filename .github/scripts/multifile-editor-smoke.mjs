@@ -49,15 +49,13 @@ async function deviceCheck(device) {
     await step('folder import preserving use dependency', async () => {
       await page.goto(origin, { waitUntil: 'domcontentloaded' });
       await page.getByText('Model gallery', { exact: true }).waitFor({ timeout: 35000 });
-      const uploadFolder = page.getByRole('button', { name: 'Upload folder', exact: true });
+      // Secondary gallery actions live in the More menu at every width.
+      await page.locator('[toast-close]').evaluateAll(buttons => buttons.forEach(button => button.click()));
+      await page.getByRole('button', { name: 'More gallery actions' }).click();
+      const uploadFolder = page.getByRole('menuitem', { name: /Upload folder/ });
+      await uploadFolder.waitFor({ state: 'visible' });
       if (device.mobile) {
-        // Secondary gallery actions live in the More menu on mobile.
-        await page.locator('[toast-close]').evaluateAll(buttons => buttons.forEach(button => button.click()));
-        await page.getByRole('button', { name: 'More gallery actions' }).click();
-        await page.getByRole('menuitem', { name: /Upload folder/ }).waitFor({ state: 'visible' });
         await page.keyboard.press('Escape');
-      } else {
-        await uploadFolder.waitFor({ state: 'visible' });
       }
       if (device.mobile) {
         // Avoid opening an unfulfilled native chooser in emulated mobile Chrome.
@@ -136,6 +134,10 @@ async function deviceCheck(device) {
         await page.getByRole('button',{name:'Lock viewer and parameters layout'}).click();
       }
       assert.equal(await workspace.getAttribute('data-layout-locked'),'true');
+      // Main settings starts open; open the source group too so the
+      // parameter list is tall enough to scroll independently.
+      const dimensionsGroup=page.getByText('Dimensions',{exact:true});
+      if(await dimensionsGroup.count()) await dimensionsGroup.first().click();
       const previewBefore=await viewer.boundingBox();
       assert.ok(previewBefore && previewBefore.height>95);
       const dims=await scroller.evaluate(node=>{
