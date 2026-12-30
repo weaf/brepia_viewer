@@ -55,6 +55,9 @@ try {
       await page.getByRole('tab', { name: 'Customize' })
         .waitFor({ timeout: 60000 });
       const panel = page.getByTestId('model-parameters-scroll');
+      // Main settings (width) starts open; the source group with the
+      // enum choices starts collapsed behind its heading.
+      await panel.getByText('Model choices', { exact: true }).click();
       const part = panel.getByRole('combobox', { name: 'Part Selection' });
       const style = panel.getByRole('combobox', { name: 'Snowflake Style' });
       const number = panel.getByRole('combobox', { name: 'Numbered Design' });
