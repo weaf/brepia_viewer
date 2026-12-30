@@ -1,5 +1,4 @@
 import { ActivityIndicator } from "@/components/brand";
-import { RepositoryLink } from "@/components/RepositoryLink";
 import { BuiltInFolderCard } from "@/components/gallery/BuiltInFolderCard";
 import { ModelThumbnail } from "@/components/gallery/ModelThumbnail";
 import { GalleryDensityToggle } from "@/components/gallery/GalleryDensityToggle";
@@ -47,8 +46,11 @@ import { useOpenBuiltIn } from "@/hooks/useOpenBuiltIn";
 import { supportedSourceFile, useSourceImport } from "@/hooks/useSourceImport";
 import { formatStorageBytes } from "@/lib/storageStatus";
 import { useToast } from "@/hooks/use-toast";
-import { isMobileViewport, useIsMobile } from "@/hooks/useIsMobile";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { createViewerModelLink } from "@/lib/modelDeepLinks";
+import { forgetOpenModel, readOpenModelId, rememberOpenModel } from "@/lib/sessionRestore";
+import { changedSettingsSummary } from "@/lib/parameterPanel";
+import { formatParameterValue, humanizeEnumChoice } from "@/lib/parameterPresentation";
 import { getGithubScadSelection } from "@/lib/githubScadImport";
 import {
   finalizeScadFolderImport,
@@ -154,13 +156,11 @@ const workspaceFallback = (
 
 // One explicit locale everywhere numbers/dates are formatted, so the UI
 // never mixes e.g. "64 964,3" with "300.0" depending on the browser locale.
-const refreshTime = (updatedAt: number) => new Date(updatedAt).toLocaleString("en-US");
 
 export function ModelGalleryView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
-  const urlImportButtonRef = useRef<HTMLButtonElement>(null);
   const moreGalleryButtonRef = useRef<HTMLButtonElement>(null);
   const urlImportInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -173,7 +173,14 @@ export function ModelGalleryView() {
   const parameterSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     activeRecordRef.current = activeRecord;
+    if (activeRecord) {
+      rememberOpenModel(window.sessionStorage, activeRecord.id);
+    }
   }, [activeRecord]);
+  // An update reload returns to the open model (parameters are
+  // autosaved in the record) instead of the gallery. Only in the
+  // same tab session, and never over an explicit model link.
+  const sessionRestoreDoneRef = useRef(false);
   const [isOpeningModel, setIsOpeningModel] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingFolder, setPendingFolder] =
@@ -247,10 +254,11 @@ export function ModelGalleryView() {
   const [chainConfig, setChainConfig] = useState(() => createChain(5));
   // Same pattern as Scroll lock: panel starts collapsed, presets stay saved per model.
   const [savedVariantsVisible, setSavedVariantsVisible] = useState(false);
-  // Models with presets reveal the panel automatically on desktop only;
-  // on mobile it stays closed until the Presets icon is tapped.
-  const revealSavedVariants = useCallback((visible: boolean) => {
-    setSavedVariantsVisible(visible && !isMobileViewport());
+  // Presets stay collapsed behind their toggle by default on every
+  // width: the JSON import/export block is expert clutter in the
+  // beginner path. Opening a model never expands it.
+  const revealSavedVariants = useCallback((_visible: boolean) => {
+    setSavedVariantsVisible(false);
   }, []);
   const [versionHistoryVisible, setVersionHistoryVisible] = useState(false);
   // Bumped on version restore so the file editor remounts and unsaved drafts
@@ -293,7 +301,6 @@ export function ModelGalleryView() {
   const {
     builtIns,
     builtInsUpdatedAt,
-    isBuiltInCache,
     isBuiltInSnapshot,
     localModels,
     isLoadingGallery,
@@ -314,6 +321,26 @@ export function ModelGalleryView() {
     clearCatalog,
     removeLocalModel,
   } = useModelCatalog({ onError: setErrorMessage });
+
+  useEffect(() => {
+    if (sessionRestoreDoneRef.current || isLoadingGallery || activeRecord) return;
+    if (window.location.search) {
+      sessionRestoreDoneRef.current = true;
+      return;
+    }
+    const storedId = readOpenModelId(window.sessionStorage);
+    if (!storedId) {
+      sessionRestoreDoneRef.current = true;
+      return;
+    }
+    const record = localModels.find((model) => model.id === storedId);
+    if (record) {
+      sessionRestoreDoneRef.current = true;
+      setActiveRecord(record);
+    } else if (localModels.length > 0) {
+      sessionRestoreDoneRef.current = true;
+    }
+  }, [isLoadingGallery, localModels, activeRecord]);
 
   const {
     isBackupBusy,
@@ -544,9 +571,9 @@ export function ModelGalleryView() {
     // Return focus to the control that opened the panel: the desktop
     // Import button, or More on mobile where import lives in that menu.
     requestAnimationFrame(() => {
-      (isMobileGallery ? moreGalleryButtonRef : urlImportButtonRef).current?.focus();
+      moreGalleryButtonRef.current?.focus();
     });
-  }, [isMobileGallery, setShowUrlImport]);
+  }, [setShowUrlImport]);
 
   useEffect(() => {
     if (!showUrlImport) return;
@@ -670,6 +697,7 @@ export function ModelGalleryView() {
   };
 
   const backToGallery = () => {
+    forgetOpenModel(window.sessionStorage);
     setHistoryPreview(null);
     setSavedVariantsVisible(false);
     setActiveRecord(null);
@@ -1106,6 +1134,15 @@ export function ModelGalleryView() {
           modelName={modelDisplayName(activeRecord.name)}
           dimensionsMm={modelDimensionsMm}
           colorCount={modelColorCount}
+          changedSettings={changedSettingsSummary(parameters, parameterBaseline, (parameter) =>
+            typeof parameter.value === "number"
+              ? formatParameterValue(parameter, parameter.value)
+              : typeof parameter.value === "boolean"
+                ? parameter.value ? "On" : "Off"
+                : Array.isArray(parameter.value)
+                  ? parameter.value.join(", ")
+                  : humanizeEnumChoice(String(parameter.value)),
+          )}
           onCancel={() => setPendingPrintService(null)}
           onConfirm={(service) => {
             setPendingPrintService(null);
@@ -1391,11 +1428,6 @@ export function ModelGalleryView() {
               order a print instead. No sign-in needed; your
               changes are saved automatically in this browser.
             </p>
-            <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-adam-neutral-200" aria-label="How it works">
-              <li>1. Choose a model</li>
-              <li>2. Customize it</li>
-              <li>3. Download or order a print</li>
-            </ol>
             {storageStatus?.nearQuota && storageStatus.usageBytes !== null && (
               <p className="mt-1 break-words text-[11px] leading-relaxed text-adam-neutral-400 sm:mt-2 sm:text-xs" data-testid="storage-status">
                 This browser is almost out of space for your saved models
@@ -1423,7 +1455,6 @@ export function ModelGalleryView() {
             </a>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {!isMobileGallery && <RepositoryLink />}
             <ColorModeToggle />
             <ExperimentalMenu
               fastPreviewEnabled={fastPreviewEnabled}
@@ -1433,41 +1464,6 @@ export function ModelGalleryView() {
               outputLimitMiB={outputLimitMiB}
               onOutputLimitChange={setOutputLimitMiB}
             />
-            {!isMobileGallery && (<>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isBackupBusy || isUploading || isLoadingGallery}
-                  className="gap-2 border-adam-neutral-700"
-                >
-                  <Download className="h-4 w-4" />
-                  {isBackupBusy ? "Working..." : "Project backup"}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => void downloadProjectBackup()}>
-                  Download backup (.zip)
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => backupInputRef.current?.click()}>
-                  Restore backup (.zip)
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="mx-2" />
-                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-brepia-danger">
-                  Danger zone
-                </DropdownMenuLabel>
-                <DropdownMenuItem
-                  disabled={isLoadingGallery}
-                  onSelect={() => void clearViewerData()}
-                  title="Clear local data (requires confirmation)"
-                  className="min-h-11 gap-2 text-brepia-danger focus:bg-brepia-danger/15 focus:text-brepia-danger"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" /> Clear local data
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            </>)}
             <input
               ref={backupInputRef}
               type="file"
@@ -1519,34 +1515,8 @@ export function ModelGalleryView() {
               )}
               Upload model
             </Button>
-            {!isMobileGallery && (<>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => folderInputRef.current?.click()}
-              disabled={isUploading}
-              className="gap-2 border-adam-neutral-700"
-            >
-              <FolderOpen className="h-4 w-4" /> Upload folder
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              ref={urlImportButtonRef}
-              onClick={() => {
-                resetGithubSelection();
-                setShowUrlImport((value) => !value);
-              }}
-              disabled={isUploading}
-              className="gap-2 border-adam-neutral-700"
-              aria-expanded={showUrlImport}
-              aria-controls="url-import-panel"
-            >
-              <Link2 className="h-4 w-4" /> Import from URL
-            </Button>
-            </>)}
             <RecentModelsMenu entries={recentMenuEntries} disabled={isOpeningModel} />
-            {isMobileGallery && (
+            {(
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" variant="outline" ref={moreGalleryButtonRef} className="h-11 gap-2 border-adam-neutral-700" aria-label="More gallery actions">
@@ -1804,21 +1774,6 @@ export function ModelGalleryView() {
                 </select>
               </label>
             )}
-            {builtInsUpdatedAt !== null && (
-              <span
-                className="hidden items-center gap-1.5 sm:inline-flex"
-                title={isBuiltInSnapshot
-                  ? "Showing the catalog snapshot built into the app"
-                  : isBuiltInCache ? "Showing cached catalog" : undefined}
-              >
-                <Clock3 className="h-3.5 w-3.5" />
-                {isBuiltInSnapshot
-                  ? "Catalog snapshot"
-                  : isBuiltInCache
-                    ? "Catalog last updated"
-                    : "Models fetched"}: {refreshTime(builtInsUpdatedAt)}
-              </span>
-            )}
             <Button
               type="button"
               variant="ghost"
@@ -1855,8 +1810,9 @@ export function ModelGalleryView() {
         )}
 
         {isLoadingGallery ? (
-          <div className="flex min-h-64 items-center justify-center">
-            <ActivityIndicator label="Loading model gallery" size="lg" />
+          <div className="flex min-h-64 flex-col items-center justify-center gap-3" role="status">
+            <ActivityIndicator label="Loading models" size="lg" />
+            <p className="text-sm text-adam-neutral-300">Loading models…</p>
           </div>
         ) : (
           <>
@@ -2040,9 +1996,6 @@ export function ModelGalleryView() {
                         </div>
                         <div className={cn("flex items-start justify-between gap-2 text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
                           <span>Tap to customize</span>
-                          <span className="ml-3 shrink-0 group-hover:text-adam-text-primary">
-                            Open →
-                          </span>
                         </div>
                       </button>
                     );

@@ -747,7 +747,7 @@ export function LocalOpenScadPreview({
           )}
         </div>
       )}
-      {isCompiling && showUpdatingBanner && (
+      {isCompiling && (showUpdatingBanner || (!geometry && !coloredGroup)) && (
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20">
           <div
             role="progressbar"
@@ -759,7 +759,7 @@ export function LocalOpenScadPreview({
           <div className="mx-3 mt-3 flex items-center gap-3 rounded-md border border-brepia-overlay-border/15 bg-brepia-overlay/70 px-3 py-2 text-xs text-brepia-overlay-text">
             <ActivityIndicator label="Updating the model preview" size="sm" />
             <p role="status" className="min-w-0 flex-1">
-              <span className="font-semibold">Updating the model…</span>{" "}
+              <span className="font-semibold">{(geometry || coloredGroup) ? "Updating the model…" : "Loading your model…"}</span>{" "}
               {(geometry || coloredGroup)
                 ? "The previous model stays visible until the new one is ready. Download and ordering wait for the new model."
                 : "Building the first preview of this model — this can take a few seconds."}

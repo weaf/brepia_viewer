@@ -7,10 +7,8 @@ import { Input } from "@/components/ui/input";
 import {
   baselineValueFor,
   filterParameters,
-  groupParameters,
   inactiveParameterReason,
-  irrelevantGroupNames,
-  isHiddenGroup,
+  organizeParameterGroups,
   isParameterChanged,
   parameterSearchMatch,
   type ParameterBaseline,
@@ -52,6 +50,12 @@ export function ParametersPanel({
   // as one expanded wall. Searching or Changed-only opens every group
   // that has matches.
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string> | null>(null);
+  // Changes that were already there when the model opened (autosaved
+  // earlier) get a discreet keep-or-reset choice, once.
+  const [earlierChangeCount] = useState(
+    () => parameters.filter((parameter) => isParameterChanged(parameter, baseline)).length,
+  );
+  const [earlierChoiceMade, setEarlierChoiceMade] = useState(false);
   const changed = useMemo(
     () =>
       parameters.flatMap((parameter) => {
@@ -69,22 +73,21 @@ export function ParametersPanel({
   }, [parameters, query, changedOnly, baseline]);
   const searching = query.trim().length > 0;
   const [showAdvancedGroups, setShowAdvancedGroups] = useState(false);
-  const irrelevant = useMemo(() => irrelevantGroupNames(parameters), [parameters]);
+  // Main settings first in every model; searching or Changed-only
+  // shows every match, still with Main settings first.
+  const organized = useMemo(() => organizeParameterGroups(visible), [visible]);
   const groups = useMemo(() => {
-    const all = groupParameters(visible);
+    const all = [organized.main, ...organized.rest, ...organized.advanced]
+      .filter((group) => group.parameters.length > 0);
     if (searching || changedOnly) return all;
-    const main = all.filter((group) => !isHiddenGroup(group.name) && !irrelevant.has(group.name));
-    const rest = all.filter((group) => isHiddenGroup(group.name) || irrelevant.has(group.name));
-    return showAdvancedGroups ? [...main, ...rest] : main;
-  }, [visible, searching, changedOnly, showAdvancedGroups, irrelevant]);
+    return showAdvancedGroups
+      ? all
+      : [organized.main, ...organized.rest].filter((group) => group.parameters.length > 0);
+  }, [organized, searching, changedOnly, showAdvancedGroups]);
   const advancedGroupCount = useMemo(
-    () => groupParameters(parameters).filter(
-      (group) => isHiddenGroup(group.name) || irrelevant.has(group.name),
-    ).length,
-    [parameters, irrelevant],
+    () => organizeParameterGroups(parameters).advanced.length,
+    [parameters],
   );
-  // A single unnamed group is just a plain list; headings would be noise.
-  const flat = groups.length === 1 && groups[0].name === "";
 
   const renderParameter = (parameter: Parameter) => {
     const isChanged = isParameterChanged(parameter, baseline);
@@ -120,11 +123,6 @@ export function ParametersPanel({
                 </>
               );
             })()}
-            {isChanged && (
-              <span className="mt-0.5 inline-block rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-semibold text-brepia-warning-soft">
-                Changed
-              </span>
-            )}
           </div>
           {/* Reset only appears once a value actually differs — an
               inactive icon on every row is noise. */}
@@ -180,6 +178,33 @@ export function ParametersPanel({
           </button>
         )}
       </div>
+      {earlierChangeCount > 0 && !earlierChoiceMade && !readOnly && (
+        <div className="mb-3 rounded-md border border-adam-neutral-700 bg-adam-background-1 px-3 py-2 text-xs leading-relaxed text-adam-neutral-300" role="status">
+          <p>
+            You changed {earlierChangeCount} {earlierChangeCount === 1 ? "setting" : "settings"} on
+            this model earlier — they are saved in this browser.
+          </p>
+          <div className="mt-1.5 flex gap-3">
+            <button
+              type="button"
+              className="min-h-9 font-medium text-adam-text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              onClick={() => setEarlierChoiceMade(true)}
+            >
+              Keep my changes
+            </button>
+            <button
+              type="button"
+              className="min-h-9 font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+              onClick={() => {
+                setEarlierChoiceMade(true);
+                onResetAll(changed);
+              }}
+            >
+              Reset to original
+            </button>
+          </div>
+        </div>
+      )}
       {parameters.length === 0 ? (
         <p className="text-xs leading-relaxed text-adam-neutral-400">
           This model has no settings to change. Advanced project files below let experienced users edit its code.
@@ -257,16 +282,9 @@ export function ParametersPanel({
             <p className="text-xs leading-relaxed text-adam-neutral-400">
               This model only has advanced settings.
             </p>
-          ) : flat ? (
-            <div className="flex flex-col gap-4">
-              {groups[0].parameters.map(renderParameter)}
-            </div>
           ) : (
             <div className="flex flex-col gap-2">
               {groups.map((group, groupIndex) => {
-                const groupChanged = group.parameters.filter((parameter) =>
-                  isParameterChanged(parameter, baseline),
-                ).length;
                 return (
                   <details
                     key={group.name || "general"}
@@ -304,11 +322,6 @@ export function ParametersPanel({
                       <span className="break-words">
                         {group.name || "General"}
                       </span>
-                      {groupChanged > 0 && (
-                        <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[11px] font-semibold text-brepia-warning-soft">
-                          {groupChanged} changed
-                        </span>
-                      )}
                     </summary>
                     <div className="flex flex-col gap-4 px-3 pb-3 pt-1">
                       {group.parameters.map(renderParameter)}

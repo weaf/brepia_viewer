@@ -13,7 +13,7 @@ registerServiceWorkerWhenIdle({
     toast({
       title: "Update available",
       description:
-        "A new version of Brepia Viewer is ready. Reload when it suits you — your local projects stay saved in this browser.",
+        "A new version of Brepia Viewer is ready. Reload when it suits you — your work is saved in this browser and the model you have open will reopen.",
       duration: Infinity,
       action: (
         <ToastAction altText="Reload to update" onClick={applyUpdate}>

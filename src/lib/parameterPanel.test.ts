@@ -9,6 +9,7 @@ import {
   shouldClearClampNotice,
   inactiveParameterReason,
   irrelevantGroupNames,
+  organizeParameterGroups,
   isHiddenGroup,
 } from "./parameterPanel";
 
@@ -136,5 +137,29 @@ describe("beginner relevance helpers", () => {
     ];
     expect(inactiveParameterReason(parameters[1], parameters)).toMatch(/Auto size is on/);
     expect(inactiveParameterReason(parameters[0], parameters)).toBeNull();
+  });
+});
+
+describe("organizeParameterGroups", () => {
+  it("puts text and size in Main settings first, even from a not-needed group", () => {
+    const parameters = [
+      param({ name: "view", displayName: "Sign View", group: "Model", type: "string", value: "desk", defaultValue: "desk", options: [{ value: "desk" }, { value: "message" }] }),
+      param({ name: "custom_message", displayName: "Custom Message", group: "Message", type: "string", value: "Anna", defaultValue: "Anna" }),
+      param({ name: "desk_width", displayName: "Desk Width", group: "Desk", value: 116, defaultValue: 116 }),
+      param({ name: "secret", displayName: "Secret", group: "Hidden" }),
+    ];
+    const organized = organizeParameterGroups(parameters);
+    expect(organized.main.name).toBe("Main settings");
+    expect(organized.main.parameters.map((p) => p.name)).toEqual(["custom_message", "desk_width"]);
+    expect(organized.advanced.map((g) => g.name)).toEqual(["Hidden"]);
+    expect(irrelevantGroupNames(parameters).has("Message")).toBe(false);
+  });
+  it("promotes the first ordinary group when there is no text or size", () => {
+    const organized = organizeParameterGroups([
+      param({ name: "teeth", displayName: "Teeth", group: "Gear" }),
+      param({ name: "secret", displayName: "Secret", group: "Hidden" }),
+    ]);
+    expect(organized.main.name).toBe("Main settings");
+    expect(organized.main.parameters.map((p) => p.name)).toEqual(["teeth"]);
   });
 });

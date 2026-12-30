@@ -12,6 +12,11 @@ describe("modelDisplayName", () => {
   });
   it("humanises separators and capitalises the first word", () => {
     expect(modelDisplayName("themed_sign")).toBe("Themed sign");
+    expect(modelDisplayName("kropp4")).toBe("Body 4");
+    expect(modelDisplayName("Haloween box")).toBe("Halloween box");
+    expect(modelDisplayName("Låda V4")).toBe("Box V4");
+    expect(modelDisplayName("Pumpa 2")).toBe("Pumpkin 2");
+    expect(modelDisplayName("Bighero")).toBe("Big Hero");
     expect(modelDisplayName("key ring")).toBe("Key ring");
   });
 });

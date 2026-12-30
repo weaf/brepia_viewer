@@ -7,6 +7,12 @@
 
 const DISPLAY_NAME_FIXES: Record<string, string> = {
   baloon: "Balloon",
+  kropp4: "Body 4",
+  "haloween box": "Halloween box",
+  "låda v4": "Box V4",
+  "pumpa 2": "Pumpkin 2",
+  bighero: "Big Hero",
+  "big hero megabot": "Big Hero Megabot",
 };
 
 function titleWord(word: string): string {

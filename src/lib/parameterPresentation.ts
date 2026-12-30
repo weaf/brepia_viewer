@@ -111,6 +111,12 @@ export function humanizeEnumChoice(
   label?: string,
 ): string {
   const raw = String(value);
+  // Font file paths read as raw internals ("liberation-fonts/
+  // LiberationSans-Bold.ttf"); show the friendly font name instead.
+  if (/\.(ttf|otf|woff2?)$/i.test(raw.trim())) {
+    const base = raw.trim().split("/").pop()!.replace(/\.(ttf|otf|woff2?)$/i, "");
+    return base.replace(/([a-z])([A-Z])/g, "$1 $2").split(/[\s_-]+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  }
   if (label && label !== raw) {
     // Author labels that are themselves raw identifiers get humanised too.
     if (/^[a-z0-9]+([_-][a-z0-9]+)+$/i.test(label.trim())) {
