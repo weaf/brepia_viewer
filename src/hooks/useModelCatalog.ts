@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildBuiltInGalleryCards } from "@/lib/builtInGalleryGroups";
-import { modelCategoryLabel, modelSearchScore } from "@/lib/modelDisplay";
+import { isBetaOrExperimental, modelCategoryLabel, modelSearchScore } from "@/lib/modelDisplay";
 import { useToast } from "@/hooks/use-toast";
 import {
   BUILT_IN_MODELS_REFRESH_INTERVAL_MS,
@@ -23,11 +23,13 @@ export function filterBuiltIns(
   search: string,
   repositoryFilter: string,
   categoryFilter = "all",
+  showBeta = false,
 ): BuiltInModel[] {
   const scored = builtIns
     .filter((model) =>
       (repositoryFilter === "all" || model.repositoryId === repositoryFilter) &&
-      (categoryFilter === "all" || modelCategoryLabel(model.category) === categoryFilter),
+      (categoryFilter === "all" || modelCategoryLabel(model.category) === categoryFilter) &&
+      (showBeta || search.trim() !== "" || !isBetaOrExperimental(model)),
     )
     .map((model) => ({ model, score: modelSearchScore(model, search) }))
     .filter(({ score }) => score >= 0);
@@ -75,6 +77,7 @@ export function useModelCatalog({
   const [search, setSearch] = useState("");
   const [repositoryFilter, setRepositoryFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [showBeta, setShowBeta] = useState(false);
 
   const refreshLocalModels = useCallback(async () => {
     setLocalModels(await getLocalModels());
@@ -169,8 +172,8 @@ export function useModelCatalog({
     [builtIns],
   );
   const filteredBuiltIns = useMemo(
-    () => filterBuiltIns(builtIns, search, repositoryFilter, categoryFilter),
-    [builtIns, search, repositoryFilter, categoryFilter],
+    () => filterBuiltIns(builtIns, search, repositoryFilter, categoryFilter, showBeta),
+    [builtIns, search, repositoryFilter, categoryFilter, showBeta],
   );
   const builtInGalleryCards = useMemo(
     () => buildBuiltInGalleryCards(filteredBuiltIns, search),
@@ -208,6 +211,8 @@ export function useModelCatalog({
     setRepositoryFilter,
     categoryFilter,
     setCategoryFilter,
+    showBeta,
+    setShowBeta,
     categories,
     refreshLocalModels,
     reloadBuiltIns,

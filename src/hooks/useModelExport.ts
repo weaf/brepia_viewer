@@ -133,7 +133,7 @@ export function useModelExport({
           filename: `${filename}.scad`,
           mimeType: "text/plain",
         });
-        toast({title:"SCAD exported",description:"The download has started. Check your downloads folder if the save prompt does not appear."});
+        toast({title:"SCAD exported",description:`${filename}.scad is in your downloads folder. Re-open it here any time to keep editing.`});
       } else if (format === "dxf") {
         const dxf = await previewExportState.exportDxf();
         await downloadFile({
@@ -141,7 +141,7 @@ export function useModelExport({
           filename: `${filename}.dxf`,
           mimeType: "application/dxf",
         });
-        toast({title:"DXF exported",description:"The download has started. Check your downloads folder if the save prompt does not appear."});
+        toast({title:"DXF exported",description:`${filename}.scad is in your downloads folder. Re-open it here any time to keep editing.`});
       } else {
         const metadata = OPENSCAD_EXPORT_FORMATS.find(
           (candidate) => candidate.id === format && candidate.enabled,
@@ -181,7 +181,7 @@ export function useModelExport({
           });
         }
         if (!gradientThreeMf&&format !== "orca3mf"&&format !== "orcaparts3mf") {
-          toast({title:`${format.toUpperCase()} exported`,description:"The download has started. Check your downloads folder if the save prompt does not appear."});
+          toast({title:`${format.toUpperCase()} exported`,description:`${filename}.scad is in your downloads folder. Re-open it here any time to keep editing.`});
         }
         if (!gradientThreeMf&&format === "orca3mf") {
           toast({

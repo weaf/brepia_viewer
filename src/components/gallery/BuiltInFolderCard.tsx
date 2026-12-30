@@ -4,7 +4,7 @@ import type { BuiltInModel } from "@/services/localModelLibrary";
 import { builtInModelRecordId } from "@/services/localModelLibrary";
 import type { BuiltInGalleryCard } from "@/lib/builtInGalleryGroups";
 import { ModelThumbnail } from "@/components/gallery/ModelThumbnail";
-import { modelDisplayName } from "@/lib/modelDisplay";
+import { modelDisplayName, modelPurpose, modelWhatYouCanChange } from "@/lib/modelDisplay";
 import type { ThumbnailStatus } from "@/lib/galleryThumbnail";
 
 type FolderCard = Extract<BuiltInGalleryCard, { kind: "folder" }>;
@@ -56,12 +56,13 @@ export function BuiltInFolderCard({
         <div className="flex min-w-0 items-start gap-3">
           <Folder className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" aria-hidden="true" />
           <div className="min-w-0">
-            <h3 className="break-words text-sm font-medium leading-snug">{card.label}</h3>
-            <p className="mt-1 text-[10px] leading-snug text-adam-neutral-400">
-              {repositoryLabel}
+            <h3 className="break-words text-sm font-medium leading-snug" title={repositoryLabel}>{card.label}</h3>
+            <p className="mt-1 text-[11px] leading-snug text-adam-neutral-300">
+              {modelPurpose(card.representative)}
             </p>
+              <p className="mt-0.5 text-[11px] leading-snug text-adam-neutral-400">{modelWhatYouCanChange(card.representative)}</p>
+            </div>
           </div>
-        </div>
         <div className={`${compact ? "mt-2.5" : "mt-5"} flex items-center justify-between gap-2 text-[11px] text-adam-neutral-300`}>
           <span>
             {card.entries.length === card.totalCount

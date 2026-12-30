@@ -58,8 +58,9 @@ export function ShareLinkPanel({
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">Share this model</h2>
           <p className="mt-1 text-xs leading-relaxed text-adam-neutral-300">
-            The link opens this model with the current parameter values.
-            Gradient settings are not included in the link.
+            Anyone with the link can open this model with the current
+            parameter values — no sign-in needed. Gradient settings are
+            not included in the link.
           </p>
         </div>
         <Button

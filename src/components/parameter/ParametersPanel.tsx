@@ -56,6 +56,7 @@ export function ParametersPanel({
     () => parameters.filter((parameter) => isParameterChanged(parameter, baseline)).length,
   );
   const [earlierChoiceMade, setEarlierChoiceMade] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState(false);
   const changed = useMemo(
     () =>
       parameters.flatMap((parameter) => {
@@ -150,7 +151,7 @@ export function ParametersPanel({
         )}
         {parameter.description && (
           <p className="mt-1 break-words pl-3.5 text-[11px] leading-snug text-adam-neutral-400">
-            {parameter.description}
+            {parameter.description.replace(/use \|[^.]*/i, "Use Add line break for a new line")}
           </p>
         )}
       </div>
@@ -168,7 +169,7 @@ export function ParametersPanel({
           <button
             type="button"
             disabled={changed.length === 0}
-            onClick={() => onResetAll(changed)}
+            onClick={() => setResetConfirm(true)}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-adam-neutral-700 px-2.5 text-[11px] font-medium text-adam-neutral-200 transition-colors enabled:hover:border-adam-neutral-500 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -178,11 +179,23 @@ export function ParametersPanel({
           </button>
         )}
       </div>
+      {resetConfirm && changed.length > 0 && (
+        <div className="mb-3 rounded-md border border-adam-neutral-700 bg-adam-background-1 px-3 py-2 text-xs text-adam-neutral-300" role="alertdialog" aria-label="Reset changed settings">
+          <p>Reset {changed.length} changed {changed.length === 1 ? "setting" : "settings"} to the original? You can undo this in History.</p>
+          <div className="mt-1.5 flex gap-3">
+            <button type="button" className="min-h-9 font-medium underline underline-offset-4" onClick={() => { setResetConfirm(false); onResetAll(changed); }}>Yes, reset</button>
+            <button type="button" className="min-h-9 font-medium underline underline-offset-4" onClick={() => setResetConfirm(false)}>Keep my changes</button>
+          </div>
+        </div>
+      )}
+      {changed.length > 0 && (
+        <p className="mb-2 text-[11px] text-adam-neutral-400"><span aria-hidden="true" className="text-amber-300">●</span> changed from the original</p>
+      )}
       {earlierChangeCount > 0 && !earlierChoiceMade && !readOnly && (
         <div className="mb-3 rounded-md border border-adam-neutral-700 bg-adam-background-1 px-3 py-2 text-xs leading-relaxed text-adam-neutral-300" role="status">
           <p>
             You changed {earlierChangeCount} {earlierChangeCount === 1 ? "setting" : "settings"} on
-            this model earlier — they are saved in this browser.
+            this model earlier — saved on this browser, so they are still here.
           </p>
           <div className="mt-1.5 flex gap-3">
             <button
@@ -197,7 +210,7 @@ export function ParametersPanel({
               className="min-h-9 font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
               onClick={() => {
                 setEarlierChoiceMade(true);
-                onResetAll(changed);
+                setResetConfirm(true);
               }}
             >
               Reset to original
@@ -283,6 +296,21 @@ export function ParametersPanel({
               This model only has advanced settings.
             </p>
           ) : (
+            <>
+            {!readOnly && (() => {
+              const width = parameters.find((parameter) =>
+                (parameter.type === "number" || parameter.type === undefined) &&
+                /\b(width|diameter)\b/i.test(`${parameter.name} ${parameter.displayName}`) &&
+                !/manual|insert|inner|wall/i.test(`${parameter.name} ${parameter.displayName}`));
+              if (!width || typeof width.value !== "number") return null;
+              const step = Math.max(1, Math.round(width.value * 0.1));
+              return (
+                <div className="mb-2 flex flex-wrap gap-2" aria-label="Quick changes">
+                  <button type="button" className="min-h-9 rounded-full border border-adam-neutral-600 px-3 text-[11px] font-medium" onClick={() => onCommit(width, width.value as number + step)}>Make it wider</button>
+                  <button type="button" className="min-h-9 rounded-full border border-adam-neutral-600 px-3 text-[11px] font-medium" onClick={() => onCommit(width, Math.max(1, (width.value as number) - step))}>Make it narrower</button>
+                </div>
+              );
+            })()}
             <div className="flex flex-col gap-2">
               {groups.map((group, groupIndex) => {
                 return (
@@ -330,6 +358,7 @@ export function ParametersPanel({
                 );
               })}
             </div>
+            </>
           )}
           {advancedGroupCount > 0 && !searching && !changedOnly && (
             <button

@@ -110,8 +110,20 @@ export function LocalOpenScadPreview({
   // The updating banner only appears if compiling actually takes a
   // moment, so quick updates never flash a notice that outlives them.
   const [showUpdatingBanner, setShowUpdatingBanner] = useState(false);
+  const [showPreviewUpdated, setShowPreviewUpdated] = useState(false);
+  const wasCompilingRef = useRef(false);
   useEffect(() => {
-    if (!isCompiling) { setShowUpdatingBanner(false); return; }
+    if (!isCompiling) {
+      setShowUpdatingBanner(false);
+      if (wasCompilingRef.current) {
+        wasCompilingRef.current = false;
+        setShowPreviewUpdated(true);
+        const done = window.setTimeout(() => setShowPreviewUpdated(false), 2500);
+        return () => window.clearTimeout(done);
+      }
+      return;
+    }
+    wasCompilingRef.current = true;
     const timer = window.setTimeout(() => setShowUpdatingBanner(true), 600);
     return () => window.clearTimeout(timer);
   }, [isCompiling]);
@@ -759,7 +771,7 @@ export function LocalOpenScadPreview({
           <div className="mx-3 mt-3 flex items-center gap-3 rounded-md border border-brepia-overlay-border/15 bg-brepia-overlay/70 px-3 py-2 text-xs text-brepia-overlay-text">
             <ActivityIndicator label="Updating the model preview" size="sm" />
             <p role="status" className="min-w-0 flex-1">
-              <span className="font-semibold">{(geometry || coloredGroup) ? "Updating the model…" : "Loading your model…"}</span>{" "}
+              <span className="font-semibold">{(geometry || coloredGroup) ? "Updating preview…" : "Loading your model…"}</span>{" "}
               {(geometry || coloredGroup)
                 ? "The previous model stays visible until the new one is ready. Download and ordering wait for the new model."
                 : "Building the first preview of this model — this can take a few seconds."}
@@ -775,6 +787,11 @@ export function LocalOpenScadPreview({
           </div>
           <style>{`@keyframes compiling-slide { 0% { transform: translateX(-100%);} 100% { transform: translateX(300%);} }`}</style>
         </div>
+      )}
+      {!isCompiling && showPreviewUpdated && (geometry || coloredGroup) && (
+        <p role="status" className="pointer-events-none absolute left-3 top-3 z-20 rounded-md border border-brepia-overlay-border/15 bg-brepia-overlay/70 px-3 py-2 text-xs text-brepia-overlay-text">
+          Preview updated ✓ — outer size is shown by the dimension box; some settings change details inside without changing the outer size.
+        </p>
       )}
       {!isCompiling && !geometry && !coloredGroup && (
         <div className={`flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-4 text-center ${constrained ? "" : "min-h-[22rem] sm:p-8"}`}>

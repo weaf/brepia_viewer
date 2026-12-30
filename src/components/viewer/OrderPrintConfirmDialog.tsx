@@ -38,9 +38,10 @@ export function OrderPrintConfirmDialog({
         <DialogHeader>
           <DialogTitle>Order a print from {service?.name}?</DialogTitle>
           <DialogDescription>
-            You are leaving brepia viewer. The model file is sent to{" "}
-            {service?.name} in a new tab, where you see the price and finish
-            the order. Nothing is ordered yet.
+            You'll see the price there before paying. You are leaving
+            brepia viewer: the model file is sent to {service?.name} in a
+            new tab, where you finish the order. Nothing is ordered or
+            paid yet — Stay here keeps you in brepia viewer.
           </DialogDescription>
         </DialogHeader>
         <dl className="space-y-1 text-sm">
