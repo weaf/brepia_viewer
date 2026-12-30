@@ -320,6 +320,7 @@ export function ParameterInput({
         >
           {paramState.displayName}
         </Label>
+        <div className="flex min-w-0 flex-col gap-1">
         <Input
           id={paramState.name}
           name={paramState.name}
@@ -332,6 +333,13 @@ export function ParameterInput({
           onBlur={() => handleValueCommit(paramState.value)}
           onKeyDown={onEnter}
         />
+        {(currentValue.includes("|") || (paramState.description ?? "").includes("|")) && (
+          <button type="button" className="min-h-9 self-start text-[11px] font-medium text-adam-neutral-200 underline underline-offset-4"
+            onClick={() => handleValueCommit(currentValue.endsWith("|") ? currentValue : `${currentValue}|`)}>
+            Add line break
+          </button>
+        )}
+        </div>
       </div>
     );
   }

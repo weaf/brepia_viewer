@@ -17,7 +17,7 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
   await expect(page.getByRole("button", { name: "More gallery actions" })).toBeVisible();
   // Secondary actions and intro text do not take screen space up front.
   await expect(page.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
-  await expect(page.getByText(/Pick a model, customize it/)).toBeVisible();
+  await expect(page.getByText(/Pick a model and make it yours/)).toBeVisible();
   await expect(page.getByText("Download your file")).toBeVisible();
   await expect(page.getByLabel("Search models")).toBeVisible();
   // Experimental carries a visible text label on mobile, not just an icon.
@@ -80,7 +80,7 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   await expect(exportButton).toBeVisible();
   await expect(exportButton.locator("span")).toBeVisible();
   const modelName = page.getByTestId("model-editor-name");
-  await expect(modelName).toHaveText("A very long model name for the mobile header");
+  await expect(modelName).toHaveText("A Very Long Model Name For The Mobile Header");
   const nameBox = await modelName.boundingBox();
   expect(nameBox).not.toBeNull();
   expect(nameBox!.height).toBeLessThan(24);

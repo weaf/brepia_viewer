@@ -41,7 +41,7 @@ import { useLocalProjectBackup } from "@/hooks/useLocalProjectBackup";
 import { useModelThumbnails } from "@/hooks/useModelThumbnails";
 import { useModelExport, type ModelExportFormat } from "@/hooks/useModelExport";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
-import { modelCategoryLabel, modelDisplayName } from "@/lib/modelDisplay";
+import { isGoodFirstModel, modelDisplayName, modelPurpose, modelWhatYouCanChange } from "@/lib/modelDisplay";
 import { useOpenBuiltIn } from "@/hooks/useOpenBuiltIn";
 import { supportedSourceFile, useSourceImport } from "@/hooks/useSourceImport";
 import { formatStorageBytes } from "@/lib/storageStatus";
@@ -268,6 +268,26 @@ export function ModelGalleryView() {
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [otherFormatsOpen, setOtherFormatsOpen] = useState(false);
   const [shareLink, setShareLink] = useState<string | null>(null);
+  // Card metadata from pre-sliced estimates, lazy-loaded so the
+  // gallery chunk stays light. First estimate per model only.
+  const [estimateSummary, setEstimateSummary] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    void import("@/lib/printEstimates.json").then((module) => {
+      if (cancelled) return;
+      const data = (module as { default: { models: Record<string, { estimates: { dimensionsMm: {x:number;y:number;z:number}; printTimeSeconds: number; filaments: unknown[] }[] }> } }).default;
+      const summary: Record<string, string> = {};
+      for (const [key, model] of Object.entries(data.models)) {
+        const estimate = model.estimates[0];
+        if (!estimate) continue;
+        const hours = estimate.printTimeSeconds / 3600;
+        const time = hours >= 1 ? `about ${Math.round(hours)} h print` : `about ${Math.max(1, Math.round(estimate.printTimeSeconds / 60))} min print`;
+        summary[key] = `${Math.round(estimate.dimensionsMm.x)} × ${Math.round(estimate.dimensionsMm.y)} × ${Math.round(estimate.dimensionsMm.z)} mm · ${estimate.filaments.length} ${estimate.filaments.length === 1 ? "color" : "colors"} · ${time}`;
+      }
+      setEstimateSummary(summary);
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
   // Discreet autosave feedback in the editor header: parameter edits
   // save automatically, and the header says so when it happens.
   const [autosaveState, setAutosaveState] = useState<"idle" | "saving" | "saved">("idle");
@@ -311,6 +331,8 @@ export function ModelGalleryView() {
     setRepositoryFilter,
     categoryFilter,
     setCategoryFilter,
+    showBeta,
+    setShowBeta,
     categories,
     refreshLocalModels,
     reloadBuiltIns,
@@ -1423,10 +1445,7 @@ export function ModelGalleryView() {
               Model gallery
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-adam-neutral-400">
-              Pick a model, customize it — for example the name on a sign —
-              then download it for your own printer. No printer? You can
-              order a print instead. No sign-in needed; your
-              changes are saved automatically in this browser.
+              Pick a model and make it yours — no sign-in needed.
             </p>
             {storageStatus?.nearQuota && storageStatus.usageBytes !== null && (
               <p className="mt-1 break-words text-[11px] leading-relaxed text-adam-neutral-400 sm:mt-2 sm:text-xs" data-testid="storage-status">
@@ -1774,6 +1793,10 @@ export function ModelGalleryView() {
                 </select>
               </label>
             )}
+            <label className="flex min-h-10 items-center gap-2 text-xs text-adam-neutral-300">
+              <input type="checkbox" checked={showBeta} onChange={(event) => setShowBeta(event.target.checked)} className="h-4 w-4" />
+              Show beta / experimental
+            </label>
             <Button
               type="button"
               variant="ghost"
@@ -1902,6 +1925,21 @@ export function ModelGalleryView() {
               </section>
             )}
 
+            {repositoryFilter !== "uploads" && !search && categoryFilter === "all" && builtIns.some(isGoodFirstModel) && (
+              <section className="mt-7" aria-labelledby="good-first-title">
+                <h2 id="good-first-title" className="mb-1 text-sm font-semibold">Good first models</h2>
+                <p className="mb-3 text-xs text-adam-neutral-400">Easy wins for a first try — change the words or size, then download.</p>
+                <div className="flex flex-wrap gap-2">
+                  {builtIns.filter(isGoodFirstModel).slice(0, 5).map((entry) => (
+                    <button key={entry.repositoryId + ":" + entry.path} type="button" disabled={isOpeningModel}
+                      onClick={() => void openBuiltInAndRecord(entry)}
+                      className="min-h-11 rounded-full border border-adam-neutral-600 px-4 text-sm font-medium text-adam-text-primary transition-colors hover:border-adam-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue disabled:opacity-60">
+                      {modelDisplayName(entry.name)}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             {repositoryFilter !== "uploads" && (
             <section id="built-in-models" className="mt-8 scroll-mt-4" aria-labelledby="builtins-title">
               <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -1981,8 +2019,12 @@ export function ModelGalleryView() {
                               <h3 className="break-words text-sm font-medium leading-snug">
                                 {modelDisplayName(entry.name)}
                               </h3>
-                              <p className="mt-1 break-words text-[11px] leading-snug text-adam-neutral-400">
-                                {modelCategoryLabel(entry.category)} · customizable
+                              <p className="mt-1 break-words text-[11px] leading-snug text-adam-neutral-300">
+                                {modelPurpose(entry)}
+                              </p>
+                              <p className="mt-0.5 break-words text-[11px] leading-snug text-adam-neutral-400">
+                                {modelWhatYouCanChange(entry)}
+                                {estimateSummary[`${entry.repositoryId}:${entry.path}`] ? ` · ${estimateSummary[`${entry.repositoryId}:${entry.path}`]}` : ""}
                               </p>
                               <p className="mt-1.5 flex flex-wrap gap-1">
                                 {entry.presetPath && (

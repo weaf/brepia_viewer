@@ -287,13 +287,19 @@ export function organizeParameterGroups(
   const declared = all.find((group) => /^main settings$/i.test(group.name.trim()));
   let main: ParameterGroup;
   let consumed = new Set<Parameter>();
+  const byIntent = (list: Parameter[]) => [...list].sort((a, b) => {
+    const rank = (parameter: Parameter) =>
+      PRIMARY_TEXT.test(parameterWords(parameter)) && (parameter.type === "string" || parameter.options?.length) ? 0
+      : PRIMARY_SIZE.test(parameterWords(parameter)) ? 2 : 1;
+    return rank(a) - rank(b);
+  });
   if (declared) {
-    main = declared;
+    main = { ...declared, parameters: byIntent(declared.parameters) };
     consumed = new Set(declared.parameters);
   } else {
     const primary = parameters.filter(isPrimaryParameter).slice(0, 8);
     if (primary.length > 0) {
-      main = { name: "Main settings", parameters: primary };
+      main = { name: "Main settings", parameters: byIntent(primary) };
       consumed = new Set(primary);
     } else {
       const first =
