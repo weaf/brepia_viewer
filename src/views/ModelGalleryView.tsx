@@ -8,7 +8,6 @@ import { OnboardingCard } from "@/components/gallery/OnboardingCard";
 import { FilePathText } from "@/components/gallery/FilePathText";
 import { ShareLinkPanel } from "@/components/gallery/ShareLinkPanel";
 import { getPrintServices, type PrintService } from "@/config/printServices";
-import { OrderPrintConfirmDialog } from "@/components/viewer/OrderPrintConfirmDialog";
 import { ExperimentalMenu } from "@/components/ExperimentalMenu";
 import { ColorModeToggle } from "@/components/ColorModeToggle";
 import {
@@ -25,11 +24,8 @@ import {
 import { createChain } from "@/lib/chainGenerator/chainGenerator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ParametersPanel } from "@/components/parameter/ParametersPanel";
 import { captureCustomizerValues } from "@/lib/openScadPresets";
 import { ModelInfoTab } from "@/components/viewer/ModelInfoTab";
-import { SavedVariantsPanel } from "@/components/parameter/SavedVariantsPanel";
-import { HistoryPreviewBanner, VersionHistoryPanel } from "@/components/parameter/VersionHistoryPanel";
 import type { ProjectSnapshot } from "@/lib/projectHistory";
 import { createSavedVariantActions } from "@/lib/savedVariantActions";
 import {
@@ -119,10 +115,27 @@ import { cn } from "@/lib/utils";
 // loaded on demand so the gallery shell stays light on first paint.
 // Only needed when an "Order print" handoff falls back to manual upload;
 // lazy so it stays out of the gallery route chunk's bundle budget.
+const OrderPrintConfirmDialog = lazy(() =>
+  import("@/components/viewer/OrderPrintConfirmDialog").then((module) => ({
+    default: module.OrderPrintConfirmDialog,
+  })),
+);
 const PrintServiceFallbackPanel = lazy(() =>
   import("@/components/viewer/PrintServiceFallbackPanel").then((module) => ({
     default: module.PrintServiceFallbackPanel,
   })),
+);
+const ParametersPanel = lazy(() =>
+  import("@/components/parameter/ParametersPanel").then((m) => ({ default: m.ParametersPanel })),
+);
+const SavedVariantsPanel = lazy(() =>
+  import("@/components/parameter/SavedVariantsPanel").then((m) => ({ default: m.SavedVariantsPanel })),
+);
+const VersionHistoryPanel = lazy(() =>
+  import("@/components/parameter/VersionHistoryPanel").then((m) => ({ default: m.VersionHistoryPanel })),
+);
+const HistoryPreviewBanner = lazy(() =>
+  import("@/components/parameter/VersionHistoryPanel").then((m) => ({ default: m.HistoryPreviewBanner })),
 );
 const LocalOpenScadPreview = lazy(() =>
   import("@/components/viewer/LocalOpenScadPreview").then((m) => ({ default: m.LocalOpenScadPreview })),
@@ -704,6 +717,7 @@ export function ModelGalleryView() {
 
   if (activeRecord) {
     const parametersSection = (
+      <Suspense fallback={workspaceFallback}>
       <ParametersPanel
         key={`parameters:${activeRecord.id}:${historyPreviewSnapshot?.id ?? "current"}`}
         parameters={parameters}
@@ -728,6 +742,7 @@ export function ModelGalleryView() {
           })();
         }}
       />
+      </Suspense>
     );
     return (
       <main className="flex h-full min-h-0 flex-col bg-adam-bg-dark text-adam-text-primary">
@@ -1068,7 +1083,9 @@ export function ModelGalleryView() {
           </Suspense>
         )}
 
-        <OrderPrintConfirmDialog
+        {pendingPrintService !== null && (
+          <Suspense fallback={null}>
+          <OrderPrintConfirmDialog
           service={pendingPrintService}
           modelName={modelDisplayName(activeRecord.name)}
           dimensionsMm={modelDimensionsMm}
@@ -1078,7 +1095,9 @@ export function ModelGalleryView() {
             setPendingPrintService(null);
             void orderPrint(service);
           }}
-        />
+          />
+          </Suspense>
+        )}
 
         {errorMessage && (
           <div
@@ -1091,12 +1110,14 @@ export function ModelGalleryView() {
         )}
 
         {historyPreviewSnapshot && (
+          <Suspense fallback={null}>
           <HistoryPreviewBanner
             snapshot={historyPreviewSnapshot}
             restoring={restoringHistoryPreview}
             onRestore={() => void restoreHistoryPreview()}
             onCancel={() => setHistoryPreview(null)}
           />
+          </Suspense>
         )}
 
         <div
@@ -1231,6 +1252,7 @@ export function ModelGalleryView() {
               />
               </Suspense>
               {savedVariantsVisible && !historyPreviewSnapshot && (
+                <Suspense fallback={null}>
                 <SavedVariantsPanel
                   key={`variants:${activeRecord.id}`}
                   saved={activeRecord.savedVariants}
@@ -1243,8 +1265,10 @@ export function ModelGalleryView() {
                   onImport={(file) => { void savedVariantActions.importJson(file); }}
                   onExport={savedVariantActions.exportJson}
                 />
+                </Suspense>
               )}
               {versionHistoryVisible && (
+                <Suspense fallback={null}>
                 <VersionHistoryPanel
                   key={`history:${activeRecord.id}`}
                   record={activeRecord}
@@ -1256,6 +1280,7 @@ export function ModelGalleryView() {
                   }
                   onRestored={onVersionRestored}
                 />
+                </Suspense>
               )}
               {parametersSection}
             </div>
