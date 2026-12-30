@@ -38,7 +38,7 @@ export function PrintReadinessPanel({
   const conclusion =
     actionIssues.length > 0
       ? `Check the ${actionIssues.length === 1 ? "point" : "points"} below before printing.`
-      : `Ready to download or order: ${formatMm(x)} × ${formatMm(y)} × ${formatMm(z)} mm${colorCount > 1 ? `, ${colorCount} colors` : ", one color"}. The surface is closed, so a printer can tell inside from outside.`;
+      : `Ready to download: ${formatMm(x)} × ${formatMm(y)} × ${formatMm(z)} mm${colorCount > 1 ? `, ${colorCount} colors` : ", one color"}. The surface is closed, so a printer can tell inside from outside. No printer? Order print can send it to a print service instead.`;
 
   return (
     <details
@@ -49,7 +49,6 @@ export function PrintReadinessPanel({
     >
       <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2 font-medium [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
-        <span className="shrink-0">Print check</span>
         <span
           className={
             "break-words font-semibold " +
@@ -65,6 +64,7 @@ export function PrintReadinessPanel({
         )}
         <span className="break-words font-normal text-adam-neutral-400">
           {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm
+          {colorCount > 1 ? ` · ${colorCount} colors` : " · one color"}
         </span>
       </summary>
       <div className="space-y-2 px-3 pb-2.5">

@@ -18,7 +18,7 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
   // Secondary actions and intro text do not take screen space up front.
   await expect(page.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
   await expect(page.getByText(/Pick a model, customize it/)).toBeVisible();
-  await expect(page.getByText("Download or order a print")).toBeVisible();
+  await expect(page.getByText("Download your file")).toBeVisible();
   await expect(page.getByLabel("Search models")).toBeVisible();
   // Experimental carries a visible text label on mobile, not just an icon.
   const experimentalButton = page.getByRole("button", { name: "Advanced menu" });
@@ -68,16 +68,15 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
     });
   await expect(page.getByTestId("model-workspace")).toBeVisible();
 
-  // One short header row. Export and Save keep visible text on mobile
-  // (their icons yield instead) and the model name keeps a usable
-  // one-line ellipsised column.
+  // One short header row. Download is the primary action, Order print
+  // secondary beside it; Share/Save/Advanced yield to the More menu on
+  // mobile so the model name keeps a usable one-line column.
   const header = page.getByTestId("model-editor-header");
   await expect(header).toBeVisible();
   const headerBox = await header.boundingBox();
   expect(headerBox).not.toBeNull();
   expect(headerBox!.height).toBeLessThan(70);
   const exportButton = page.getByRole("button", { name: "Download model file" });
-  const saveButton = page.getByRole("button", { name: "Save locally", exact: true });
   await expect(exportButton).toBeVisible();
   await expect(exportButton.locator("span")).toBeVisible();
   const modelName = page.getByTestId("model-editor-name");
@@ -85,9 +84,13 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   const nameBox = await modelName.boundingBox();
   expect(nameBox).not.toBeNull();
   expect(nameBox!.height).toBeLessThan(24);
-  // Narrower mobile icon buttons/padding give the name a usable
-  // column (it used to truncate to a few characters, e.g. "Big…").
-  expect(nameBox!.width).toBeGreaterThan(72);
+  // Secondary header controls moved to the More menu on mobile, so
+  // even a long name gets a wide column instead of truncating to a
+  // few characters (e.g. "The…").
+  expect(nameBox!.width).toBeGreaterThan(120);
+  await expect(page.getByTestId("autosave-indicator")).toContainText(
+    "Changes save automatically",
+  );
   const nameStyle = await modelName.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
@@ -101,12 +104,24 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
     textOverflow: "ellipsis",
     ellipsised: true,
   });
-  await expect(saveButton).toBeVisible();
-  await expect(saveButton).toContainText("Save locally");
-  // Order print is a visible primary action and always confirms before
-  // the model leaves brepia viewer for an external service.
+  // Save locally is not a header button on mobile any more.
+  await expect(
+    header.getByRole("button", { name: "Save locally", exact: true }),
+  ).toBeHidden();
+  // Download is primary (filled, first), Order print secondary
+  // (outline, after it) but still visible without opening a menu, and
+  // ordering always confirms before the model leaves brepia viewer.
   const orderButton = page.getByRole("button", { name: "Order print", exact: true });
   await expect(orderButton).toBeVisible();
+  await expect(exportButton).toHaveClass(/bg-brepia-primary-button/);
+  await expect(orderButton).not.toHaveClass(/bg-brepia-primary-button/);
+  const [downloadBox, orderBox] = await Promise.all([
+    exportButton.boundingBox(),
+    orderButton.boundingBox(),
+  ]);
+  expect(downloadBox).not.toBeNull();
+  expect(orderBox).not.toBeNull();
+  expect(downloadBox!.x).toBeLessThan(orderBox!.x);
   await expect(orderButton).toBeEnabled({ timeout: 60_000 });
   await orderButton.click();
   await expect(page.getByRole("dialog")).toContainText("You are leaving brepia viewer");
@@ -117,7 +132,13 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   await expect(header.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
   const moreButton = page.getByRole("button", { name: "More editor actions" });
   await expect(moreButton).toBeVisible();
-  for (const button of [exportButton, saveButton, moreButton]) {
+  // Save locally lives in the More menu on mobile.
+  await moreButton.click();
+  await expect(
+    page.getByRole("menuitem", { name: /Save locally/ }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  for (const button of [exportButton, orderButton, moreButton]) {
     const box = await button.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(44);
@@ -152,6 +173,21 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
     "10.00 × 10.00 × 10.00 mm",
     { timeout: 60_000 },
   );
+  // The info tab leads with the ready verdict, size and colors;
+  // Parts & colors follows it.
+  await expect(page.getByTestId("print-readiness")).toContainText(
+    "Ready to print ✓",
+  );
+  const infoOrder = await page.evaluate(() => {
+    const readiness = document.querySelector('[data-testid="print-readiness"]');
+    const parts = document.querySelector('[data-testid="off-component-inspector"]');
+    if (!readiness || !parts) return "missing";
+    return readiness.compareDocumentPosition(parts) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+      ? "readiness-first"
+      : "parts-first";
+  });
+  expect(infoOrder).toBe("readiness-first");
   await expect(page.getByTestId("openscad-console")).toContainText("hello from cube");
 
   await page.getByRole("tab", { name: "Customize" }).click();

@@ -74,6 +74,11 @@ export interface DimensionLabel {
 export function dimensionLabels(sizeMm: ModelSizeMm): DimensionLabel[] {
   const [hx, hy, hz] = dimensionBoxHalfExtents(sizeMm);
   const pad = Math.max(1.5, Math.max(...sizeMm) * 0.06);
+  // On a flat model the depth label (bottom edge) and the height label
+  // (centred on a short vertical edge) would sit on top of each other,
+  // so the depth label drops below its edge and the height label rises
+  // above centre by at least a label height, in model units.
+  const labelClearance = Math.max(pad, Math.max(...sizeMm) * 0.09);
   return [
     {
       axis: "x",
@@ -83,12 +88,12 @@ export function dimensionLabels(sizeMm: ModelSizeMm): DimensionLabel[] {
     {
       axis: "y",
       text: `${formatDimensionMm(sizeMm[1])} mm`,
-      position: [hx + pad / 2, -hy, 0],
+      position: [hx + pad / 2, -hy - labelClearance / 2, 0],
     },
     {
       axis: "z",
       text: `${formatDimensionMm(sizeMm[2])} mm`,
-      position: [hx + pad / 2, 0, hz],
+      position: [hx + pad / 2, Math.max(0, labelClearance / 2 - hy / 2), hz],
     },
   ];
 }

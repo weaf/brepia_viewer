@@ -16,8 +16,8 @@ const steps = [
   },
   {
     icon: Download,
-    title: "Download or order a print",
-    text: "Download a file for your own printer, or use Order print to send the model to a print service.",
+    title: "Download your file",
+    text: "Download a file for your own printer. No printer? Order print can send the model to a print service instead.",
   },
 ] as const;
 
@@ -36,7 +36,7 @@ export function OnboardingCard() {
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id="onboarding-title" className="text-base font-semibold">
-          Customize a 3D model, then download it or order a print
+          Customize a 3D model, then download it for your printer
         </h2>
         <button
           type="button"

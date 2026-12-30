@@ -32,8 +32,11 @@ describe("PrintReadinessPanel", () => {
     const html = renderToString(
       <PrintReadinessPanel readiness={readiness} defaultOpen={false} />,
     );
-    expect(html).toContain("Print check");
-    expect(html).toContain("1 thing to check before printing");
+    // The verdict leads the summary, before size and colors.
+    expect(text(html).indexOf("1 thing to check before printing")).toBeLessThan(
+      text(html).indexOf("414.0 × 200.0 × 143.0 mm"),
+    );
+    expect(text(html)).toContain("one color");
     expect(text(html)).toContain("414.0 × 200.0 × 143.0 mm");
     expect(html).not.toContain('open=""');
   });
@@ -79,7 +82,7 @@ describe("PrintReadinessPanel", () => {
       ),
     );
     expect(html).toContain("Ready to print ✓");
-    expect(html).toContain("Ready to download or order");
+    expect(html).toContain("Ready to download:");
     expect(html).toContain("surface is closed");
     expect(html).toContain("Closed mesh — watertight");
     expect(html).toContain("rough hint of material use");
