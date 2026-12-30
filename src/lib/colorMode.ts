@@ -31,6 +31,22 @@ export interface ColorModeOption {
    * it right away and that choice persists until the next toggle.
    */
   suggestedViewerLightness: number;
+  /**
+   * Orientation cube colors. The cube floats over the 3D backdrop,
+   * whose lightness the brightness slider owns, so the face must
+   * contrast with one backdrop extreme while the edge stroke defines
+   * it against the other: dark mode gets a deep slate face with white
+   * text and edges, light mode a warm-white face with near-black text
+   * and edges. `hover` multiplies the whole face texture (drei's
+   * model), so it stays a pale tint that keeps the label readable.
+   * Contrast is verified numerically in colorMode.test.ts.
+   */
+  viewCube: {
+    face: string;
+    text: string;
+    stroke: string;
+    hover: string;
+  };
 }
 
 export const COLOR_MODES: Record<ColorMode, ColorModeOption> = {
@@ -39,6 +55,12 @@ export const COLOR_MODES: Record<ColorMode, ColorModeOption> = {
     canvasColor: '#191A1A',
     viewerTint: { hue: 0, saturation: 0 },
     suggestedViewerLightness: 23,
+    viewCube: {
+      face: '#2E4356',
+      text: '#FFFFFF',
+      stroke: '#FFFFFF',
+      hover: '#A8C8E8',
+    },
   },
   light: {
     id: 'light',
@@ -47,6 +69,12 @@ export const COLOR_MODES: Record<ColorMode, ColorModeOption> = {
     // models keep contrast; the slider still owns lightness.
     viewerTint: { hue: 42, saturation: 22 },
     suggestedViewerLightness: 76,
+    viewCube: {
+      face: '#FBFAF7',
+      text: '#26241F',
+      stroke: '#26241F',
+      hover: '#CFE8E4',
+    },
   },
 };
 
