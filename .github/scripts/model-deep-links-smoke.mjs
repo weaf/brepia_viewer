@@ -147,7 +147,15 @@ try {
           const variants = presetsPanel.getByRole('combobox', { name: 'Choose saved variant' });
           await variants.locator('option', { hasText: 'Wide' }).waitFor({ state: 'attached', timeout: 10000 });
           await variants.locator('option', { hasText: 'Narrow' }).waitFor({ state: 'attached', timeout: 10000 });
-          const share = page.getByRole('button', { name: 'Share' });
+          // Share is a header button on desktop; on mobile it lives in
+          // the More menu so the model name keeps real width.
+          let share;
+          if (device.name === 'mobile') {
+            await page.getByRole('button', { name: 'More editor actions' }).click();
+            share = page.getByRole('menuitem', { name: /Share model link/ });
+          } else {
+            share = page.getByRole('button', { name: 'Share' });
+          }
           if (!(await share.isVisible())) throw new Error('Library model share control missing.');
           const buttonBounds = await share.boundingBox();
           if (!buttonBounds || buttonBounds.x < 0 || buttonBounds.x + buttonBounds.width > device.width) {
