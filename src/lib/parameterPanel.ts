@@ -248,6 +248,9 @@ function parameterWords(parameter: Parameter): string {
 export function isPrimaryParameter(parameter: Parameter): boolean {
   const words = parameterWords(parameter);
   if (NOT_PRIMARY.test(words)) return false;
+  if (/\b(gallery|style|theme)\b/i.test(words) && parameter.options?.length) {
+    return true;
+  }
   if (PRIMARY_TEXT.test(words)) {
     // Free-text fields and choices about the text are primary; other
     // types mentioning text (sizes, toggles) are not.
