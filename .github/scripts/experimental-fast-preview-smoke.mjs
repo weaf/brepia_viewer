@@ -61,7 +61,7 @@ try {
       await page.getByTestId('off-component-inspector').waitFor({ timeout: 60000 });
       await page.getByRole('tab', { name: 'Customize' }).click();
       await page.screenshot({ path: path.join(evidence, device.name + '-default-colors.png') });
-      const experimental = page.getByRole('button', { name: 'Experimental menu' });
+      const experimental = page.getByRole('button', { name: 'Advanced menu' });
       const openExperimental = async () => {
         // An upload success notification can overlap the mobile toolbar.
         // Dismiss notifications through their own Close controls, then tap
@@ -140,7 +140,7 @@ try {
         await sizeInput.blur();
       }
       await page.waitForTimeout(1000);
-      await page.getByRole('button', { name: 'Export model' }).click();
+      await page.getByRole('button', { name: 'Download model file' }).click();
       const [plainDownload] = await Promise.all([
         page.waitForEvent('download', { timeout: 30000 }),
         page.getByRole('menuitem', { name: /\.3MF.*Recommended/ }).click(),
@@ -156,7 +156,7 @@ try {
 
       // The export must still obtain full OFF colors on demand, rather
       // than silently turning a colored model into a monochrome 3MF.
-      await page.getByRole('button', { name: 'Export model' }).click();
+      await page.getByRole('button', { name: 'Download model file' }).click();
       const [download] = await Promise.all([
         page.waitForEvent('download', { timeout: 50000 }),
         page.getByRole('menuitem', { name: 'Orca Color: Single Object' }).click(),

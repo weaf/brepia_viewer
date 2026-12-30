@@ -106,8 +106,8 @@ describe("orthographicFitDistance and clipPlanes", () => {
 
 describe("zoomLimits", () => {
   it("are relative to the fit zoom for any model size", () => {
-    expect(zoomLimits(40)).toEqual({ minZoom: 2, maxZoom: 4000 });
-    expect(zoomLimits(0.4)).toEqual({ minZoom: 0.02, maxZoom: 40 });
+    expect(zoomLimits(40)).toEqual({ minZoom: 10, maxZoom: 4000 });
+    expect(zoomLimits(0.4)).toEqual({ minZoom: 0.1, maxZoom: 40 });
     expect(zoomLimits(0).minZoom).toBeGreaterThan(0);
   });
 });

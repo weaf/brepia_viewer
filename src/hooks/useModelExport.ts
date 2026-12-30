@@ -64,6 +64,7 @@ export function useModelExport({
 
   const gradientThreeMf=gradientEnabled&&previewExportState?.project===activeRecord?.project?previewExportState?.gradientThreeMf??null:null;
   const modelColorCount=previewExportState?.project===activeRecord?.project?previewExportState?.modelColorCount??0:0;
+  const modelDimensionsMm=previewExportState?.project===activeRecord?.project?previewExportState?.modelDimensionsMm??null:null;
   const exportFormatAvailable = (format: ModelExportFormat): boolean => {
     if (
       !activeRecord ||
@@ -97,7 +98,7 @@ export function useModelExport({
       return "Preview is not ready yet";
     }
     if (previewExportState.isCompiling) {
-      return "Compiling preview…";
+      return "Updating the model — wait a moment";
     }
     if (exportFormatAvailable(format)) return null;
     if (isThreeMfFormat(format) && gradientThreeMf) {
@@ -315,6 +316,7 @@ export function useModelExport({
     exportingFormat,
     gradientThreeMf,
     modelColorCount,
+    modelDimensionsMm,
     exportFormatAvailable,
     exportFormatUnavailableReason,
     exportModel,

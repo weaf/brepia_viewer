@@ -75,7 +75,7 @@ try {
       const panel = page.getByTestId("chain-generator");
       await panel.waitFor({state:"visible"});
       const pointerLock = await page.evaluate(() => document.body.style.pointerEvents);
-      assert.notEqual(pointerLock,"none","Experimental menu left body interactions disabled");
+      assert.notEqual(pointerLock,"none","Advanced menu left body interactions disabled");
       await panel.getByLabel("Number of segments (1–150)").fill("25");
       await panel.getByRole("group",{name:"Choose segment"}).getByRole("button",{name:"7",exact:true}).click();
       await panel.getByLabel("Body Shape").selectOption("Sphere");
@@ -130,13 +130,13 @@ try {
 
       // Chain generator is now available only from Links, not Experimental.
       await panel.getByRole("button",{name:"Close",exact:true}).click();
-      await page.getByRole("button",{name:"Experimental menu"}).click();
+      await page.getByRole("button",{name:"Advanced menu"}).click();
       await page.getByRole("menuitemcheckbox",{name:"Enable fast STL-only preview"}).waitFor({state:"visible"});
       assert.equal(await page.getByRole("menuitem",{name:"Open parametric chain generator"}).count(),0,
         "Chain generator must not appear in Experimental");
       assert.equal(await page.getByRole("menuitemcheckbox",{name:"Enable visual move and diagnostics"}).count(),0, "Move must be in the standard toolbar");
       await page.screenshot({path:path.join(output,device.name+"-experimental-menu.png"),fullPage:true});
-      await page.getByRole("button",{name:"Experimental menu"}).click();
+      await page.getByRole("button",{name:"Advanced menu"}).click();
       await page.getByRole("button",{name:"Open chain generator",exact:true}).click();
       await panel.waitFor({state:"visible"});
       assert.equal(await panel.getByLabel("Number of segments (1–150)").inputValue(),"25",

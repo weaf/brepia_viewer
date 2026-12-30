@@ -163,3 +163,64 @@ export function isParameterChanged(
   }
   return String(original) !== String(parameter.value);
 }
+
+/** Groups the source itself calls hidden: advanced, not for beginners. */
+export function isHiddenGroup(name: string): boolean {
+  return /^hidden\b/i.test(name.trim());
+}
+
+function normalizeToken(text: string): string {
+  return text.toLocaleLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+/**
+ * Groups that clearly belong to a choice that is not selected — for
+ * example "Spider-Man graphics" while Theme = Unicorn. Derived only
+ * from exact option values/labels appearing in the group name; when
+ * nothing matches exactly, nothing is guessed and the group stays.
+ */
+export function irrelevantGroupNames(parameters: Parameter[]): Set<string> {
+  const irrelevant = new Set<string>();
+  const groups = [...new Set(parameters.map((p) => p.group?.trim() ?? ""))].filter(Boolean);
+  for (const parameter of parameters) {
+    if (!parameter.options?.length) continue;
+    const selected = normalizeToken(String(parameter.value));
+    const others = parameter.options
+      .map((option) => normalizeToken(String(option.label ?? option.value)))
+      .filter((token) => token && token !== selected);
+    for (const group of groups) {
+      const groupToken = normalizeToken(group);
+      if (groupToken.includes(selected)) continue;
+      if (others.some((token) => token.length >= 3 && groupToken.includes(token))) {
+        irrelevant.add(group);
+      }
+    }
+  }
+  return irrelevant;
+}
+
+/**
+ * Fields that cannot change anything right now, with the reason in plain
+ * English. Only two patterns that are unambiguous from the names:
+ * manual size fields while an auto-size switch is on, and color fields
+ * while a theme palette switch is on.
+ */
+export function inactiveParameterReason(
+  parameter: Parameter,
+  parameters: Parameter[],
+): string | null {
+  const name = `${parameter.name} ${parameter.displayName}`.toLocaleLowerCase();
+  const switchOn = (pattern: RegExp) =>
+    parameters.some(
+      (candidate) =>
+        candidate.value === true &&
+        pattern.test(`${candidate.name} ${candidate.displayName}`.toLocaleLowerCase()),
+    );
+  if (/manual.*(width|height|size)/.test(name) && switchOn(/auto.*size/)) {
+    return "Auto size is on, so this field has no effect. Turn Auto size off to set the size yourself.";
+  }
+  if (/colou?r/.test(name) && switchOn(/theme.*palette|use.*palette/)) {
+    return "The theme palette is on, so this color has no effect. Turn the palette off to pick colors yourself.";
+  }
+  return null;
+}

@@ -127,12 +127,12 @@ try {
     // Standard Gradient tab must be discoverable without enabling experiments.
     // Opening a model must not mount the gradient worker or activate a gradient.
     const sourceTab=page.getByRole('tab',{name:'Customize',exact:true});
-    const gradientTab=page.getByRole('tab',{name:'Gradient',exact:true});
+    const gradientTab=page.getByRole('tab',{name:'Color gradient (advanced)',exact:true});
     if(!(await gradientTab.isVisible()) || await sourceTab.getAttribute('aria-selected')!=='true' ||
        await gradientTab.getAttribute('aria-selected')!=='false' || await page.getByTestId('gradient-panel').count()) {
       violations.push(device.name+' standard Gradient tab or inactive default is incorrect');
     }
-    await page.getByRole('button',{name:'Experimental menu'}).click();
+    await page.getByRole('button',{name:'Advanced menu'}).click();
     await page.getByRole('menuitemcheckbox',{name:'Enable fast STL-only preview'}).waitFor();
     if(await page.getByRole('menuitemcheckbox',{name:'Enable Gradient Colors'}).count()) {
       violations.push(device.name+' planar Gradient is still behind Experimental');
@@ -153,7 +153,7 @@ try {
     }
     for(const action of [
       ...(device.name==='mobile' ? [] : [page.getByRole('link',{name:'View Brepia Viewer repository on GitHub'})]),
-      modelHeader.getByRole('button',{name:'Export model'}),
+      modelHeader.getByRole('button',{name:'Download model file'}),
       modelHeader.getByRole('button',{name:'Save locally',exact:true}),
       modelHeader.getByRole('button',{name:'More editor actions'}),
     ]) {
@@ -460,7 +460,7 @@ try {
     await page.screenshot({path:path.join(evidence,device.name+'-editor.png'),fullPage:true});
     let stlExport=null;
     try {
-      await page.getByRole('button',{name:'Export model'}).click({timeout:30000});
+      await page.getByRole('button',{name:'Download model file'}).click({timeout:30000});
       const stepMenuCount=await page.getByRole('menuitem',{name:/\.STEP/}).count();
       if(stepMenuCount) violations.push(device.name+' static export menu still exposes STEP');
       const orcaHeader=page.getByText('Orca Color',{exact:true});
@@ -501,7 +501,7 @@ try {
     // orcaThreeMfExport.test.ts and requires separate real-slicer acceptance.
     let orcaColorExport = null;
     try {
-      await page.getByRole('button',{name:'Export model'}).click({timeout:30000});
+      await page.getByRole('button',{name:'Download model file'}).click({timeout:30000});
       const [orcaDownload] = await Promise.all([
         page.waitForEvent('download',{timeout:40000}),
         page.getByRole('menuitem',{name:'Orca Color: Single Object'}).click({timeout:10000}),

@@ -37,17 +37,17 @@ export function ExperimentalMenu({
           type="button"
           variant="outline"
           size="sm"
-          aria-label="Experimental menu"
-          title="Experimental features"
+          aria-label="Advanced menu"
+          title="Advanced tools — you do not need these to customize or order a model"
           className="h-11 min-h-11 min-w-10 shrink-0 gap-1 border-adam-neutral-700 px-2 sm:min-w-11 sm:gap-1.5 sm:px-2.5"
         >
           <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className={compact ? "hidden" : "text-[11px]"}>Experimental</span>
-          {(fastPreviewEnabled || sourceMoveEnabled || outputLimitMiB !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-label="An experimental tool is active" />}
+          <span className={compact ? "hidden" : "text-[11px]"}>Advanced</span>
+          {(fastPreviewEnabled || sourceMoveEnabled || outputLimitMiB !== OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-label="An advanced tool is active" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-[min(85dvh,40rem)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto p-1">
-        <DropdownMenuLabel className="px-3 py-2">Experimental features</DropdownMenuLabel>
+        <DropdownMenuLabel className="px-3 py-2">Advanced tools<span className="block text-xs font-normal text-adam-neutral-300">Optional extras for experienced users. You do not need these to customize, download or order a model.</span></DropdownMenuLabel>
         <DropdownMenuCheckboxItem
           checked={fastPreviewEnabled}
           onCheckedChange={(checked) => onFastPreviewChange(checked === true)}

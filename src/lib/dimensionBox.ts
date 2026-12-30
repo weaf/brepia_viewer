@@ -83,12 +83,12 @@ export function dimensionLabels(sizeMm: ModelSizeMm): DimensionLabel[] {
     {
       axis: "y",
       text: `${formatDimensionMm(sizeMm[1])} mm`,
-      position: [hx + pad, -hy, 0],
+      position: [hx + pad / 2, -hy, 0],
     },
     {
       axis: "z",
       text: `${formatDimensionMm(sizeMm[2])} mm`,
-      position: [hx + pad, 0, hz],
+      position: [hx + pad / 2, 0, hz],
     },
   ];
 }

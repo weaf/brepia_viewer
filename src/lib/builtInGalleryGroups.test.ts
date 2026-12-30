@@ -29,7 +29,7 @@ describe("built-in gallery folders", () => {
     const cards = buildBuiltInGalleryCards(catalog, "");
     expect(cards).toHaveLength(4);
     const card = cards.find((value) => value.kind === "folder");
-    expect(card).toMatchObject({ kind: "folder", folder: "dovetail", label: "dovetail", totalCount: 3 });
+    expect(card).toMatchObject({ kind: "folder", folder: "dovetail", label: "Dovetail", totalCount: 3 });
     if (card?.kind !== "folder") throw new Error("Missing dovetail folder");
     expect(card.representative.path).toBe("dovetail/dovetail.scad");
     expect(card.entries.map((entry) => entry.path)).toEqual([

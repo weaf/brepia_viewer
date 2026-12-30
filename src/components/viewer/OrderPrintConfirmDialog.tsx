@@ -1,0 +1,82 @@
+import type { PrintService } from "@/config/printServices";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+/**
+ * Confirmation before the model leaves brepia viewer for an external print
+ * service. Brepia stays generic: it shows the model, its size and colors
+ * and the chosen service — price and ordering belong to the service.
+ */
+export function OrderPrintConfirmDialog({
+  service,
+  modelName,
+  dimensionsMm,
+  colorCount,
+  onCancel,
+  onConfirm,
+}: {
+  service: PrintService | null;
+  modelName: string;
+  dimensionsMm: readonly [number, number, number] | null;
+  colorCount: number;
+  onCancel: () => void;
+  onConfirm: (service: PrintService) => void;
+}) {
+  return (
+    <Dialog open={service !== null} onOpenChange={(open) => { if (!open) onCancel(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Order a print from {service?.name}?</DialogTitle>
+          <DialogDescription>
+            You are leaving brepia viewer. The model file is sent to{" "}
+            {service?.name} in a new tab, where you see the price and finish
+            the order. Nothing is ordered yet.
+          </DialogDescription>
+        </DialogHeader>
+        <dl className="space-y-1 text-sm">
+          <div className="flex justify-between gap-4">
+            <dt className="text-adam-neutral-400">Model</dt>
+            <dd className="font-medium">{modelName}</dd>
+          </div>
+          {dimensionsMm && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-adam-neutral-400">Size</dt>
+              <dd className="font-medium">
+                {dimensionsMm.map((value) => value.toFixed(1)).join(" × ")} mm
+              </dd>
+            </div>
+          )}
+          <div className="flex justify-between gap-4">
+            <dt className="text-adam-neutral-400">Colors</dt>
+            <dd className="font-medium">
+              {colorCount > 1 ? `${colorCount} colors` : "One color"}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-adam-neutral-400">Print service</dt>
+            <dd className="font-medium">{service?.name}</dd>
+          </div>
+        </dl>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Stay here
+          </Button>
+          <Button
+            type="button"
+            className="bg-brepia-primary-button text-brepia-primary-button-text hover:bg-brepia-primary-button-hover"
+            onClick={() => { if (service) onConfirm(service); }}
+          >
+            Continue to {service?.name}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

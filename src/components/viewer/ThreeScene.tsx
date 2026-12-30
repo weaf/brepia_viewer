@@ -925,7 +925,7 @@ export function ThreeScene({
           viewer controls. */}
       {!gestureHintDismissed && (
         <p className="pointer-events-none absolute bottom-12 left-2 z-[5] flex max-w-[16rem] items-start gap-1 rounded-md border border-brepia-overlay-border/15 bg-brepia-overlay/70 px-2 py-1.5 text-[11px] leading-snug text-brepia-overlay-text/85">
-          <span>Drag to rotate · pinch or scroll to zoom · double-click the model to fit it</span>
+          <span>Drag to rotate · Scroll or pinch to zoom · Reset view brings the model back</span>
           <button
             type="button"
             aria-label="Dismiss viewer gesture hint"
@@ -952,14 +952,15 @@ export function ThreeScene({
             type="button"
             size="icon"
             variant="ghost"
-            className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
-            aria-label="Fit model to view"
-            title="Fit / reset view (double-click the model)"
+            className="h-8 w-7 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-0 text-adam-text-primary backdrop-blur-sm sm:w-auto sm:px-2"
+            aria-label="Reset view"
+            title="Reset view — fit the whole model (double-click the model)"
             data-testid="viewer-fit-toolbar-button"
             disabled={framingRadius === null}
             onClick={resetView}
           >
             <Scan className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden text-[11px] font-medium sm:inline">Reset view</span>
           </Button>
           {visualEditAllowed && (
             <Button type="button" size="icon"
@@ -984,7 +985,7 @@ export function ThreeScene({
             type="button"
             size="icon"
             variant={measuring ? "secondary" : "ghost"}
-            className="h-8 w-7 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 text-adam-text-primary backdrop-blur-sm sm:w-8"
+            className="h-8 w-7 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-0 text-adam-text-primary backdrop-blur-sm sm:w-auto sm:px-2"
             aria-label={measuring ? "Turn off measurement" : "Measure distance or angle"}
             title={measuring ? "Turn off measurement" : "Measure distance or angle"}
             aria-pressed={measuring}
@@ -1001,7 +1002,8 @@ export function ThreeScene({
               setSnapNotice(null);
             }}
           >
-            <Ruler className="h-4 w-4" />
+            <Ruler className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden text-[11px] font-medium sm:inline">Measure</span>
           </Button>
           {/* Icon, text, pressed state, and label all describe the
               current state the same way: locked upright (pressed)

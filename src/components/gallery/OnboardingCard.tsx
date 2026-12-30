@@ -11,13 +11,13 @@ const steps = [
   },
   {
     icon: SlidersHorizontal,
-    title: "Adjust the parameters",
-    text: "Change sizes and options with sliders and see the 3D preview update in your browser.",
+    title: "Customize",
+    text: "Change the name, size and options — for example the name on a sign — and see the model update right away.",
   },
   {
     icon: Download,
-    title: "Export for printing",
-    text: "Use Export → .3MF for a print-ready file, including multi-filament Gradient colors for Orca and Snapmaker printers.",
+    title: "Download or order a print",
+    text: "Download a file for your own printer, or use Order print to send the model to a print service.",
   },
 ] as const;
 
@@ -36,7 +36,7 @@ export function OnboardingCard() {
     >
       <div className="flex items-start justify-between gap-3">
         <h2 id="onboarding-title" className="text-base font-semibold">
-          Design it, color it, print it — right in your browser
+          Customize a 3D model, then download it or order a print
         </h2>
         <button
           type="button"
@@ -63,17 +63,17 @@ export function OnboardingCard() {
               <h3 className="text-sm font-medium">
                 {index + 1}. {step.title}
               </h3>
-              <p className="mt-1 hidden text-xs leading-relaxed text-adam-neutral-300 sm:block">
+              <p className="mt-1 text-xs leading-relaxed text-adam-neutral-300">
                 {step.text}
               </p>
             </div>
           </li>
         ))}
       </ol>
-      <p className="mt-4 hidden text-xs leading-relaxed text-adam-neutral-300 sm:block">
-        The Gradient tool paints a model in several filament colors — Rings,
-        Lines or Dither — and exports it as a physical multi-filament 3MF.
-        Open any model and look for the Gradient tab to try it.
+      <p className="mt-4 text-xs leading-relaxed text-adam-neutral-300">
+        No sign-in is needed. Your changes are saved automatically in this
+        browser. Advanced tools, like the color gradient, are there when you
+        want them — you do not need them to get started.
       </p>
       <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
         <Button asChild className="bg-brepia-primary-button text-brepia-primary-button-text hover:bg-brepia-primary-button-hover">

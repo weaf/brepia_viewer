@@ -7,6 +7,9 @@ import {
   isParameterChanged,
   parameterSearchMatch,
   shouldClearClampNotice,
+  inactiveParameterReason,
+  irrelevantGroupNames,
+  isHiddenGroup,
 } from "./parameterPanel";
 
 const param = (over: Partial<Parameter>): Parameter => ({
@@ -110,5 +113,28 @@ describe("changed detection against the original baseline", () => {
     expect(isParameterChanged(param({ name: "size[0]", value: 21 }), baseline)).toBe(true);
     expect(isParameterChanged(param({ name: "new_param", value: 1 }), baseline)).toBe(false);
     expect(isParameterChanged(param({ value: 99 }), undefined)).toBe(false);
+  });
+});
+
+describe("beginner relevance helpers", () => {
+  it("recognises hidden groups", () => {
+    expect(isHiddenGroup("Hidden")).toBe(true);
+    expect(isHiddenGroup("Dimensions")).toBe(false);
+  });
+  it("marks groups for a theme that is not selected", () => {
+    const parameters = [
+      param({ name: "theme", displayName: "Theme", value: "unicorn", options: [{ value: "unicorn" }, { value: "spiderman", label: "Spider-Man" }] }),
+      param({ name: "a", group: "Spider-Man graphics" }),
+      param({ name: "b", group: "Unicorn graphics" }),
+    ];
+    expect([...irrelevantGroupNames(parameters)]).toEqual(["Spider-Man graphics"]);
+  });
+  it("explains fields with no effect while a switch is on", () => {
+    const parameters = [
+      param({ name: "auto_size", displayName: "Auto Size", value: true }),
+      param({ name: "manual_width", displayName: "Manual Width (mm)" }),
+    ];
+    expect(inactiveParameterReason(parameters[1], parameters)).toMatch(/Auto size is on/);
+    expect(inactiveParameterReason(parameters[0], parameters)).toBeNull();
   });
 });

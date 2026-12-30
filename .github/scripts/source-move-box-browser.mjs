@@ -106,7 +106,7 @@ try {
     await page.getByRole("button", { name: "Cancel preview" }).waitFor({
       state: "hidden", timeout: 240000,
     });
-    await page.getByRole("button", { name: "Experimental menu" }).click();
+    await page.getByRole("button", { name: "Advanced menu" }).click();
     await page.getByRole("menuitemcheckbox", { name: "Enable source-aware Part Move" }).click();
     const panel = page.getByTestId("source-move-panel");
     await panel.waitFor({ state: "visible" });
@@ -264,7 +264,7 @@ try {
     await page.getByTestId("off-component-inspector").waitFor({state:"visible",timeout:240000});
     await page.getByRole("tab",{name:"Customize"}).click();
     await page.getByRole("button",{name:"Cancel preview"}).waitFor({state:"hidden",timeout:240000});
-    const exportButton=page.getByRole("button",{name:"Export model"});
+    const exportButton=page.getByRole("button",{name:"Download model file"});
     await exportButton.waitFor({state:"visible"});
     assert.ok(await exportButton.isEnabled(),"SCAD export unavailable after reload");
     await exportButton.click();

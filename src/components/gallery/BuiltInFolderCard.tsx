@@ -4,7 +4,7 @@ import type { BuiltInModel } from "@/services/localModelLibrary";
 import { builtInModelRecordId } from "@/services/localModelLibrary";
 import type { BuiltInGalleryCard } from "@/lib/builtInGalleryGroups";
 import { ModelThumbnail } from "@/components/gallery/ModelThumbnail";
-import { FilePathText } from "@/components/gallery/FilePathText";
+import { modelDisplayName } from "@/lib/modelDisplay";
 import type { ThumbnailStatus } from "@/lib/galleryThumbnail";
 
 type FolderCard = Extract<BuiltInGalleryCard, { kind: "folder" }>;
@@ -58,7 +58,7 @@ export function BuiltInFolderCard({
           <div className="min-w-0">
             <h3 className="break-words text-sm font-medium leading-snug">{card.label}</h3>
             <p className="mt-1 text-[10px] leading-snug text-adam-neutral-400">
-              {repositoryLabel} / <FilePathText path={card.folder} />
+              {repositoryLabel}
             </p>
           </div>
         </div>
@@ -68,7 +68,7 @@ export function BuiltInFolderCard({
               ? card.totalCount + " models"
               : card.entries.length + " of " + card.totalCount + " models"}
           </span>
-          <span>{expanded ? "Hide files ↑" : "Choose model ↓"}</span>
+          <span>{expanded ? "Hide models ↑" : "Choose model ↓"}</span>
         </div>
       </button>
       {expanded && (
@@ -78,13 +78,13 @@ export function BuiltInFolderCard({
               <li key={entry.repositoryId + ":" + entry.path}>
                 <button
                   type="button"
-                  aria-label={"Open " + entry.path}
+                  aria-label={"Open " + modelDisplayName(entry.name)}
                   disabled={disabled}
                   onClick={() => void onOpen(entry)}
                   className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-left text-xs text-adam-neutral-200 transition-colors hover:bg-adam-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue disabled:opacity-60"
                 >
                   <Code2 className="h-4 w-4 shrink-0 text-adam-neutral-400" aria-hidden="true" />
-                  <FilePathText path={entry.path.slice(card.folder.length + 1)} className="flex-1 font-mono" />
+                  <span className="flex-1">{modelDisplayName(entry.name)}</span>
                   <span className="shrink-0 text-adam-neutral-400">View →</span>
                 </button>
               </li>

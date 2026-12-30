@@ -1,4 +1,5 @@
 import type { BuiltInModel } from "@/services/localModelLibrary";
+import { modelDisplayName, modelMatchesSearch } from "@/lib/modelDisplay";
 
 export type BuiltInGalleryCard =
   | { kind: "model"; key: string; entry: BuiltInModel }
@@ -24,8 +25,7 @@ function groupKey(repositoryId: string, folder: string): string {
 }
 
 function matches(model: BuiltInModel, search: string): boolean {
-  return !search || (model.name + " " + model.category + " " + model.path)
-    .toLocaleLowerCase().includes(search);
+  return modelMatchesSearch(model, search);
 }
 
 /** Present folders containing multiple OpenSCAD models as one expandable card. */
@@ -64,7 +64,7 @@ export function buildBuiltInGalleryCards(
         kind: "folder",
         key: "folder:" + key,
         folder,
-        label: folder.replace(/[_-]+/g, " "),
+        label: modelDisplayName(folder),
         repositoryId: model.repositoryId,
         representative,
         entries,

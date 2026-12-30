@@ -8,6 +8,9 @@ import {
   baselineValueFor,
   filterParameters,
   groupParameters,
+  inactiveParameterReason,
+  irrelevantGroupNames,
+  isHiddenGroup,
   isParameterChanged,
   parameterSearchMatch,
   type ParameterBaseline,
@@ -64,8 +67,22 @@ export function ParametersPanel({
       ? searched.filter((parameter) => isParameterChanged(parameter, baseline))
       : searched;
   }, [parameters, query, changedOnly, baseline]);
-  const groups = useMemo(() => groupParameters(visible), [visible]);
   const searching = query.trim().length > 0;
+  const [showAdvancedGroups, setShowAdvancedGroups] = useState(false);
+  const irrelevant = useMemo(() => irrelevantGroupNames(parameters), [parameters]);
+  const groups = useMemo(() => {
+    const all = groupParameters(visible);
+    if (searching || changedOnly) return all;
+    const main = all.filter((group) => !isHiddenGroup(group.name) && !irrelevant.has(group.name));
+    const rest = all.filter((group) => isHiddenGroup(group.name) || irrelevant.has(group.name));
+    return showAdvancedGroups ? [...main, ...rest] : main;
+  }, [visible, searching, changedOnly, showAdvancedGroups, irrelevant]);
+  const advancedGroupCount = useMemo(
+    () => groupParameters(parameters).filter(
+      (group) => isHiddenGroup(group.name) || irrelevant.has(group.name),
+    ).length,
+    [parameters, irrelevant],
+  );
   // A single unnamed group is just a plain list; headings would be noise.
   const flat = groups.length === 1 && groups[0].name === "";
 
@@ -86,11 +103,23 @@ export function ParametersPanel({
             }
           />
           <div className="min-w-0 flex-1">
-            <ParameterInput
-              param={slot ? { ...parameter, value: shownColor(slot, parameter.value) } : parameter}
-              handleCommit={slot ? (_, value) => onCommit(parameter, pickedColor(slot, value)) : onCommit}
-              originalValue={shownOriginal}
-            />
+            {(() => {
+              const inactive = inactiveParameterReason(parameter, parameters);
+              return (
+                <>
+                  <fieldset disabled={inactive !== null} className={inactive ? "opacity-50" : undefined}>
+                    <ParameterInput
+                      param={slot ? { ...parameter, value: shownColor(slot, parameter.value) } : parameter}
+                      handleCommit={slot ? (_, value) => onCommit(parameter, pickedColor(slot, value)) : onCommit}
+                      originalValue={shownOriginal}
+                    />
+                  </fieldset>
+                  {inactive && (
+                    <p className="mt-1 text-[11px] leading-snug text-adam-neutral-400">{inactive}</p>
+                  )}
+                </>
+              );
+            })()}
             {isChanged && (
               <span className="mt-0.5 inline-block rounded-full bg-amber-300/20 px-2 py-0.5 text-[10px] font-semibold text-brepia-warning-soft">
                 Changed
@@ -135,7 +164,7 @@ export function ParametersPanel({
       <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-semibold text-adam-text-primary">
-          Model parameters
+          Customize
           {parameters.length > 0 && (
             <span className="ml-1.5 font-mono font-normal text-adam-neutral-400">
               {parameters.length}
@@ -230,6 +259,10 @@ export function ParametersPanel({
                 Clear search and filters
               </button>
             </div>
+          ) : groups.length === 0 && advancedGroupCount > 0 && !showAdvancedGroups ? (
+            <p className="text-xs leading-relaxed text-adam-neutral-400">
+              This model only has advanced settings.
+            </p>
           ) : flat ? (
             <div className="flex flex-col gap-4">
               {groups[0].parameters.map(renderParameter)}
@@ -293,6 +326,18 @@ export function ParametersPanel({
                 );
               })}
             </div>
+          )}
+          {advancedGroupCount > 0 && !searching && !changedOnly && (
+            <button
+              type="button"
+              aria-expanded={showAdvancedGroups}
+              onClick={() => setShowAdvancedGroups((value) => !value)}
+              className="mt-3 min-h-9 text-[11px] font-medium text-adam-neutral-300 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+            >
+              {showAdvancedGroups
+                ? "Hide advanced settings"
+                : `Show advanced settings (${advancedGroupCount} ${advancedGroupCount === 1 ? "group" : "groups"} not needed for the current choices)`}
+            </button>
           )}
         </>
       )}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildBuiltInGalleryCards } from "@/lib/builtInGalleryGroups";
+import { modelCategoryLabel, modelSearchScore } from "@/lib/modelDisplay";
 import { useToast } from "@/hooks/use-toast";
 import {
   BUILT_IN_MODELS_REFRESH_INTERVAL_MS,
@@ -21,13 +22,17 @@ export function filterBuiltIns(
   builtIns: BuiltInModel[],
   search: string,
   repositoryFilter: string,
+  categoryFilter = "all",
 ): BuiltInModel[] {
-  const needle = search.trim().toLocaleLowerCase();
-  return builtIns.filter((model) =>
-    (repositoryFilter === "all" || model.repositoryId === repositoryFilter) &&
-    (!needle || `${model.name} ${model.category} ${model.path}`
-      .toLocaleLowerCase().includes(needle)),
-  );
+  const scored = builtIns
+    .filter((model) =>
+      (repositoryFilter === "all" || model.repositoryId === repositoryFilter) &&
+      (categoryFilter === "all" || modelCategoryLabel(model.category) === categoryFilter),
+    )
+    .map((model) => ({ model, score: modelSearchScore(model, search) }))
+    .filter(({ score }) => score >= 0);
+  if (search.trim()) scored.sort((a, b) => b.score - a.score);
+  return scored.map(({ model }) => model);
 }
 
 /** Uploaded models matching the gallery search and library filter. */
@@ -69,6 +74,7 @@ export function useModelCatalog({
   const [isReloading, setIsReloading] = useState(false);
   const [search, setSearch] = useState("");
   const [repositoryFilter, setRepositoryFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
 
   const refreshLocalModels = useCallback(async () => {
     setLocalModels(await getLocalModels());
@@ -158,9 +164,13 @@ export function useModelCatalog({
       model.repositoryId === entry.repositoryId && model.path === entry.path) ?? entry;
   };
 
+  const categories = useMemo(
+    () => [...new Set(builtIns.map((model) => modelCategoryLabel(model.category)))].sort(),
+    [builtIns],
+  );
   const filteredBuiltIns = useMemo(
-    () => filterBuiltIns(builtIns, search, repositoryFilter),
-    [builtIns, search, repositoryFilter],
+    () => filterBuiltIns(builtIns, search, repositoryFilter, categoryFilter),
+    [builtIns, search, repositoryFilter, categoryFilter],
   );
   const builtInGalleryCards = useMemo(
     () => buildBuiltInGalleryCards(filteredBuiltIns, search),
@@ -196,6 +206,9 @@ export function useModelCatalog({
     setSearch,
     repositoryFilter,
     setRepositoryFilter,
+    categoryFilter,
+    setCategoryFilter,
+    categories,
     refreshLocalModels,
     reloadBuiltIns,
     resolveBuiltIn,

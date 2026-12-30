@@ -103,8 +103,8 @@ describe("useModelExport", () => {
     expect(api.exportFormatUnavailableReason("stl")).toBe("Preview is not ready yet");
     api.handlePreviewExportStateChange(previewState({ isCompiling: true }));
     api = render();
-    expect(api.exportFormatUnavailableReason("stl")).toBe("Compiling preview…");
-    expect(api.exportFormatUnavailableReason("scad")).toBe("Compiling preview…");
+    expect(api.exportFormatUnavailableReason("stl")).toBe("Updating the model — wait a moment");
+    expect(api.exportFormatUnavailableReason("scad")).toBe("Updating the model — wait a moment");
     api.handlePreviewExportStateChange(previewState({ output: undefined }));
     api = render();
     expect(api.exportFormatUnavailableReason("stl")).toContain("No compiled model yet");
