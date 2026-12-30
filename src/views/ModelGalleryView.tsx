@@ -791,7 +791,7 @@ export function ModelGalleryView() {
               </Button>
             )}
             <span className="hidden sm:contents"><RepositoryLink compact iconOnly /></span>
-            <ColorModeToggle />
+            <span className="hidden sm:contents"><ColorModeToggle /></span>
             <ExperimentalMenu
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
