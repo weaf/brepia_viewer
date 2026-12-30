@@ -6,6 +6,8 @@ import {
   modelMatchesSearch,
   modelPurpose,
   modelSearchScore,
+  modelIntentCategory,
+  modelWhatYouCanChange,
 } from "./modelDisplay";
 
 describe("modelDisplayName", () => {
@@ -84,5 +86,18 @@ describe("gallery helpers", () => {
     expect(modelPurpose(pumpkin)).toContain("seasonal");
     expect(modelPurpose({ name: "themed sign", category: "Parametric designs / Sign" }))
       .toContain("words");
+  });
+});
+
+describe("intent categories", () => {
+  it("groups by use, not by model name", () => {
+    expect(modelIntentCategory({ name: "themed sign", category: "Parametric designs / Sign" })).toBe("Signs & name tags");
+    expect(modelIntentCategory({ name: "Elfa Shelf Bracket 8 7", category: "Parametric designs / Elfa" })).toBe("Practical parts");
+    expect(modelIntentCategory({ name: "ball buddies", category: "Parametric designs / Ball" })).toBe("Figures & toys");
+    expect(modelIntentCategory({ name: "Pumpa 2", category: "Parametric designs / Haloween_pumpkin" })).toBe("Home & seasonal");
+  });
+  it("never falls back to the vague options line for known kinds", () => {
+    expect(modelWhatYouCanChange({ name: "key ring", category: "Key" })).toContain("text");
+    expect(modelWhatYouCanChange({ name: "isolator", category: "Isolator" })).toContain("fit");
   });
 });

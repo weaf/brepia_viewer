@@ -20,6 +20,7 @@ export function ModelThumbnail({
   status,
   folder = false,
   className = "",
+  onError,
 }: {
   name: string;
   url?: string;
@@ -28,6 +29,8 @@ export function ModelThumbnail({
   status?: ThumbnailStatus;
   folder?: boolean;
   className?: string;
+  /** Broken image URL: parent drops it and re-renders the preview. */
+  onError?: () => void;
 }) {
   const frame =
     "model-thumbnail-frame flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 " +
@@ -39,8 +42,9 @@ export function ModelThumbnail({
           src={url}
           alt={`Preview of ${name}`}
           loading="lazy"
+          onError={onError}
           data-thumbnail-stale={stale ? "true" : undefined}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
         />
       </div>
     );

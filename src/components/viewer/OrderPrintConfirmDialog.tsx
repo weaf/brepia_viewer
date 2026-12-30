@@ -20,6 +20,7 @@ export function OrderPrintConfirmDialog({
   dimensionsMm,
   colorCount,
   changedSettings = [],
+  includedParts = null,
   onCancel,
   onConfirm,
 }: {
@@ -29,6 +30,8 @@ export function OrderPrintConfirmDialog({
   colorCount: number;
   /** Customized text/name and other changed settings, plain words. */
   changedSettings?: readonly { label: string; value: string }[];
+  /** What the sent file contains, when the model has a parts choice. */
+  includedParts?: string | null;
   onCancel: () => void;
   onConfirm: (service: PrintService) => void;
 }) {
@@ -38,7 +41,7 @@ export function OrderPrintConfirmDialog({
         <DialogHeader>
           <DialogTitle>Order a print from {service?.name}?</DialogTitle>
           <DialogDescription>
-            You'll see the price there before paying. You are leaving
+            You'll see the price there before paying — checking the price is free and does not commit you to ordering. You are leaving
             brepia viewer: the model file is sent to {service?.name} in a
             new tab, where you finish the order. Nothing is ordered or
             paid yet — Stay here keeps you in brepia viewer.
@@ -53,8 +56,14 @@ export function OrderPrintConfirmDialog({
             <div className="flex justify-between gap-4">
               <dt className="text-adam-neutral-400">Size</dt>
               <dd className="font-medium">
-                {dimensionsMm.map((value) => value.toFixed(1)).join(" × ")} mm
+                {dimensionsMm.map((value) => value.toFixed(1)).join(" × ")} mm ({dimensionsMm.map((value) => (value / 10).toFixed(1)).join(" × ")} cm)
               </dd>
+            </div>
+          )}
+          {includedParts && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-adam-neutral-400">Included</dt>
+              <dd className="break-words text-right font-medium">{includedParts}</dd>
             </div>
           )}
           <div className="flex justify-between gap-4">

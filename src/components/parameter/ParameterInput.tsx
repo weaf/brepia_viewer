@@ -12,8 +12,12 @@ import {
   enumChoiceHint,
   formatParameterValue,
   humanizeEnumChoice,
+  parameterDisplayLabel,
   parameterMetaText,
   parameterUnit,
+  printScopeHint,
+  isPrintScopeParameter,
+  translateKnownText,
 } from '@/lib/parameterPresentation';
 import { ParameterSlider } from '@/components/parameter/ParameterSlider';
 import { Label } from '@/components/ui/label';
@@ -92,7 +96,7 @@ export function ParameterInput({
       currentOption?.value ?? currentValue,
       currentOption?.label,
     );
-    const hint = enumChoiceHint(currentOption?.value ?? currentValue);
+    const hint = (isPrintScopeParameter(paramState) ? printScopeHint(currentOption?.value ?? currentValue) : null) ?? enumChoiceHint(currentOption?.value ?? currentValue);
     const originalOption =
       originalValue !== undefined
         ? options.find((option) => String(option.value) === String(originalValue))
@@ -105,13 +109,13 @@ export function ParameterInput({
           className="mb-1 block min-w-0 break-words text-xs font-normal leading-snug text-adam-neutral-300"
           title={paramState.displayName}
         >
-          {paramState.displayName}
+          {parameterDisplayLabel(paramState)}
         </Label>
         <div className="relative min-w-0">
           <select
             id={paramState.name}
             name={paramState.name}
-            aria-label={paramState.displayName}
+            aria-label={parameterDisplayLabel(paramState)}
             value={currentValue}
             title={currentLabel}
             onChange={(event) => {
@@ -129,7 +133,7 @@ export function ParameterInput({
             )}
             {options.map((option) => (
               <option key={String(option.value)} value={String(option.value)}>
-                {humanizeEnumChoice(option.value, option.label)}
+                {translateKnownText(humanizeEnumChoice(option.value, option.label))}
               </option>
             ))}
           </select>

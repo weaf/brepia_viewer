@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildBuiltInGalleryCards } from "@/lib/builtInGalleryGroups";
-import { isBetaOrExperimental, modelCategoryLabel, modelSearchScore } from "@/lib/modelDisplay";
+import { isBetaOrExperimental, modelIntentCategory, modelSearchScore } from "@/lib/modelDisplay";
 import { useToast } from "@/hooks/use-toast";
 import {
   BUILT_IN_MODELS_REFRESH_INTERVAL_MS,
@@ -28,7 +28,7 @@ export function filterBuiltIns(
   const scored = builtIns
     .filter((model) =>
       (repositoryFilter === "all" || model.repositoryId === repositoryFilter) &&
-      (categoryFilter === "all" || modelCategoryLabel(model.category) === categoryFilter) &&
+      (categoryFilter === "all" || modelIntentCategory(model) === categoryFilter) &&
       (showBeta || search.trim() !== "" || !isBetaOrExperimental(model)),
     )
     .map((model) => ({ model, score: modelSearchScore(model, search) }))
@@ -168,7 +168,7 @@ export function useModelCatalog({
   };
 
   const categories = useMemo(
-    () => [...new Set(builtIns.map((model) => modelCategoryLabel(model.category)))].sort(),
+    () => [...new Set(builtIns.map((model) => modelIntentCategory(model)))].sort(),
     [builtIns],
   );
   const filteredBuiltIns = useMemo(

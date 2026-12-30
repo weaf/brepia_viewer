@@ -12,6 +12,10 @@ const DISPLAY_NAME_FIXES: Record<string, string> = {
   "haloween pumpkin": "Halloween Pumpkin",
   "bighero megabot": "Big Hero Megabot",
   "låda v4": "Box V4",
+  "elfa shelf bracket 8 7": "Elfa Shelf Bracket",
+  isolator: "Cable Isolator",
+  "body 4": "Figure Body",
+  "pumpkin 2": "Halloween Pumpkin",
   "pumpa 2": "Pumpkin 2",
   bighero: "Big Hero",
   "big hero megabot": "Big Hero Megabot",
@@ -140,8 +144,13 @@ export function modelWhatYouCanChange(model: { name: string; category: string })
   const has = (...keywords: string[]) => keywords.some((word) => words.has(word));
   if (has("sign", "message", "nameplate")) return "You can change: the words, size and colors";
   if (has("box", "case", "casing", "låda")) return "You can change: size, walls and lid options";
-  if (has("ball", "buddies", "figure", "robot")) return "You can change: character, colors and size";
-  return "You can change: size and the model's options";
+  if (has("ball", "buddies", "figure", "robot", "hero", "body")) return "You can change: character, colors and size";
+  if (has("key", "keyring", "keychain")) return "You can change: the text, size and colors";
+  if (has("bracket", "holder", "mount", "elfa", "isolator", "casing")) return "You can change: size and fit";
+  if (has("lamp", "light", "pot", "planter", "vase")) return "You can change: size, shape and colors";
+  if (has("snowflake", "pumpkin", "halloween", "haloween", "balloon", "baloon")) return "You can change: size and colors";
+  if (has("link", "chain", "spring", "dovetail", "joint")) return "You can change: size and count";
+  return "You can change: size, colors and details";
 }
 
 /** Models a first-time visitor can succeed with quickly. */
@@ -151,4 +160,16 @@ export const GOOD_FIRST_MODEL_PATTERNS = [
 
 export function isGoodFirstModel(model: { name: string; path: string }): boolean {
   return GOOD_FIRST_MODEL_PATTERNS.some((pattern) => pattern.test(`${model.name} ${model.path}`));
+}
+
+/** Intent-based gallery category, derived only from name/folder words
+ * that clearly signal the use; otherwise "More models". */
+export function modelIntentCategory(model: { name: string; category: string }): string {
+  const words = modelWords(model);
+  const has = (...keywords: string[]) => keywords.some((word) => words.has(word));
+  if (has("sign", "message", "nameplate", "key", "keyring", "keychain")) return "Signs & name tags";
+  if (has("bracket", "holder", "mount", "elfa", "isolator", "casing", "box", "case", "låda", "link", "chain", "spring", "dovetail", "joint")) return "Practical parts";
+  if (has("ball", "buddies", "figure", "robot", "hero", "snake", "orm", "body")) return "Figures & toys";
+  if (has("lamp", "light", "pot", "planter", "vase", "snowflake", "pumpkin", "halloween", "haloween", "balloon", "baloon")) return "Home & seasonal";
+  return "More models";
 }

@@ -70,7 +70,7 @@ export function OpenScadConsolePanel({ log }: { log: OpenScadConsoleLog }) {
     >
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="shrink-0 text-adam-neutral-300 transition-transform group-open:rotate-90">▸</span>
-        <span className="shrink-0">OpenSCAD console</span>
+        <span className="shrink-0">Technical details</span>
         <span className={hasProblems ? "font-semibold text-brepia-warning" : "text-adam-neutral-300"}>
           {hasProblems
             ? `${countLabel(entries)} — needs attention`

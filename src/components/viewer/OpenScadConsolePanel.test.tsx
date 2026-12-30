@@ -17,7 +17,7 @@ describe('OpenScadConsolePanel', () => {
         log={parseOpenScadConsoleLog({ stdErr: ['ECHO: width = 42'] })}
       />,
     );
-    expect(html).toContain('OpenSCAD console');
+    expect(html).toContain('Technical details');
     expect(html).toContain('1 echo');
     expect(html).toContain('no action needed');
     expect(html).toContain('width = 42');
