@@ -406,32 +406,25 @@ test("mobile export menu leads with the recommended choice and color consequence
   });
   await page.getByRole("button", { name: "Download model file" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
-  await expect(page.getByText("For printing", { exact: true })).toBeVisible();
-
-  // Recommended generic .3MF first with standard color data; STL loses colors.
+  // One plain default first, no Recommended badge anywhere, and no
+  // duplicate Order print inside the Download menu.
   const items = page.getByRole("menuitem");
-  await expect(items.first()).toContainText(".3MF");
-  await expect(items.first()).toContainText("Recommended");
-  await expect(items.first()).toContainText("standard color data");
+  await expect(items.first()).toContainText("Download file for printing (.3MF)");
+  await expect(page.getByRole("menu")).not.toContainText("Recommended");
+  await expect(page.getByRole("menuitem", { name: /Order print/ })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: /\.STL/ })).toHaveCount(0);
+
+  // Other formats / printer-specific choices stay collapsed until expanded.
+  await expect(page.getByRole("menuitem", { name: /\.SCAD/ })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: /Other formats/ }).click();
   await expect(page.getByRole("menuitem", { name: /\.STL/ })).toContainText(
     "colors are lost",
   );
   await expect(
     page.getByRole("menuitem", { name: "Orca Color: Single Object" }),
   ).toContainText("model colors as filament painting");
-
-  // Registered print services are listed under "Order print".
-  await expect(page.getByRole("menu").getByText("Order print", { exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("menuitem", { name: "Order print from Noty Print Lab" }),
-  ).toContainText("price quote");
-
-  // Grouping kept: other formats stay collapsed until expanded.
-  await expect(page.getByRole("menuitem", { name: /\.SCAD/ })).toHaveCount(0);
-  await page.getByRole("menuitem", { name: /Other formats/ }).click();
   const scadItem = page.getByRole("menuitem", { name: /\.SCAD/ });
   await expect(scadItem).toBeVisible();
-  // Other-format descriptions wrap instead of truncating to one line.
   await expect(scadItem).toContainText("Source code — re-open and edit later");
   const descriptionStyle = await scadItem
     .locator("span", { hasText: "Source code" })
@@ -483,10 +476,10 @@ test("scroll lock is on by default on mobile and the choice persists", async ({ 
     page.getByRole("button", { name: "Hide orientation cube" }),
   ).toHaveAttribute("aria-pressed", "true");
   const fitButton = page.getByTestId("viewer-fit-toolbar-button");
-  const orthoButton = page.getByRole("button", { name: "Orthographic view" });
+  const orthoButton = page.getByRole("button", { name: "Flat view (true size)" });
   await expect(orthoButton).toHaveText("");
   await expect(
-    page.getByRole("button", { name: "Perspective view" }),
+    page.getByRole("button", { name: "3D view (nearer parts look larger)" }),
   ).toHaveText("");
   await expect(page.getByTestId("model-dimension-strip")).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Model view" })).toHaveCount(0);
@@ -585,7 +578,7 @@ test("dimension box shows model size by default and the toggle persists", async 
   await expect(toggle).toHaveAccessibleName("Hide dimension box");
   // The toggle fits the one compact toolbar row with Fit/projection.
   const fitButton = page.getByTestId("viewer-fit-toolbar-button");
-  const orthoButton = page.getByRole("button", { name: "Orthographic view" });
+  const orthoButton = page.getByRole("button", { name: "Flat view (true size)" });
   const [toggleBox, fitBox, orthoBox] = await Promise.all([
     toggle.boundingBox(),
     fitButton.boundingBox(),

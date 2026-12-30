@@ -20,13 +20,14 @@ export function ColorModeToggle() {
       title={isLight ? "Switch to dark mode" : "Switch to light mode"}
       data-testid="color-mode-toggle"
       onClick={toggleColorMode}
-      className="h-11 min-h-11 w-11 min-w-11 shrink-0 border-adam-neutral-700 px-0"
+      className="h-11 min-h-11 w-11 min-w-11 shrink-0 gap-1.5 border-adam-neutral-700 px-0 lg:w-auto lg:px-2"
     >
       {isLight ? (
         <Moon className="h-4 w-4 shrink-0" aria-hidden="true" />
       ) : (
         <Sun className="h-4 w-4 shrink-0" aria-hidden="true" />
       )}
+      <span className="hidden text-[11px] lg:inline">{isLight ? "Dark" : "Light"}</span>
     </Button>
   );
 }

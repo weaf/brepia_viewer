@@ -38,7 +38,7 @@ export function PrintReadinessPanel({
   const conclusion =
     actionIssues.length > 0
       ? `Check the ${actionIssues.length === 1 ? "point" : "points"} below before printing.`
-      : `Ready to download: ${formatMm(x)} × ${formatMm(y)} × ${formatMm(z)} mm${colorCount > 1 ? `, ${colorCount} colors` : ", one color"}. The surface is closed, so a printer can tell inside from outside. No printer? Order print can send it to a print service instead.`;
+      : `Ready to download. Actual size ${formatMm(x)} × ${formatMm(y)} × ${formatMm(z)} mm${colorCount > 1 ? `, ${colorCount} colors` : ", one color"}. Actual size is measured from the finished model, so it can differ a little from a width or height setting if the model adds a border or margin. The surface is closed, so a printer can tell inside from outside. No printer? Order print can send it to a print service instead.`;
 
   return (
     <details
@@ -100,16 +100,18 @@ export function PrintReadinessPanel({
           <div className="flex flex-wrap gap-x-1.5">
             <dt className="font-medium text-adam-neutral-300">Size</dt>
             <dd>
-              {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm — scale and
-              placement are adjusted in your slicer.
+              Actual size {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm,
+              measured from the finished model. It can differ from a width
+              setting when the model adds a border or margin. Scale and
+              placement are adjusted in your printer program.
             </dd>
           </div>
           <div className="flex flex-wrap gap-x-1.5">
             <dt className="font-medium text-adam-neutral-300">Surface</dt>
             <dd>
               {readiness.closed
-                ? "Closed mesh — watertight, as a printable model should be."
-                : "Open mesh — not watertight, see above."}
+                ? "Closed surface, as a printable model should be."
+                : "Open surface — see above."}
             </dd>
           </div>
           <div className="flex flex-wrap gap-x-1.5">
@@ -125,16 +127,16 @@ export function PrintReadinessPanel({
             <dt className="font-medium text-adam-neutral-300">Volume</dt>
             <dd>
               {readiness.volumeMm3 !== null
-                ? `${readiness.volumeMm3.toLocaleString("en-US", { maximumFractionDigits: 1 })} mm³ of solid — only a rough hint of material use; walls and infill in the slicer decide the real amount.`
+                ? `${readiness.volumeMm3.toLocaleString("en-US", { maximumFractionDigits: 1 })} mm³ of solid — only a rough hint of material use; walls and filling in your printer program decide the real amount.`
                 : "Unknown while the surface is open."}
             </dd>
           </div>
           <div className="flex flex-wrap gap-x-1.5">
-            <dt className="font-medium text-adam-neutral-300">Triangles</dt>
+            <dt className="font-medium text-adam-neutral-300">Surface detail</dt>
             <dd>
-              {readiness.triangleCount.toLocaleString("en-US")} — the detail
-              level of the surface. More triangles mean a larger file and
-              slower slicing, not a better print by itself.
+              {readiness.triangleCount.toLocaleString("en-US")} small flat
+              pieces make up the surface. More of them mean a larger file
+              and slower preparation, not a better print by itself.
             </dd>
           </div>
         </dl>

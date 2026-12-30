@@ -58,8 +58,6 @@ export function getOpenScadExportFormat(value: string) {
 export type PrintingExportFormatId = (typeof PRINTING_EXPORT_FORMAT_IDS)[number];
 
 export interface ExportGuidance {
-  /** The one choice marked "Recommended" at the top of the menu. */
-  recommended: boolean;
   /** One sentence on the color/slicer consequence of choosing it. */
   description: string;
 }
@@ -70,38 +68,33 @@ export interface ExportGuidance {
  * slicer turns that into filament assignments is up to the slicer), the
  * Orca variants additionally as Orca filament painting / part extruders,
  * and Snapmaker U1 as the Orca variant plus U1 printer/process metadata.
- * Only .STL drops colors. The recommendation preserves filament
- * assignment: the gradient archive with a gradient active, Orca Color
- * for a colored model, generic .3MF otherwise.
+ * Only .STL drops colors. The menu leads with the generic .3MF as
+ * the plain default; printer-specific variants sit under other formats.
  */
 export function printingExportGuidance(
   formatId: PrintingExportFormatId,
   gradientActive: boolean,
-  hasModelColors = false,
+  _hasModelColors = false,
 ): ExportGuidance {
   switch (formatId) {
     case '3mf':
       return {
-        recommended: gradientActive || !hasModelColors,
         description: gradientActive
           ? 'Physical gradient colors as separate filaments; verify material profiles in your slicer'
           : 'Generic 3MF with standard color data; opens in most slicers, filament assignment depends on the slicer',
       };
     case 'stl':
       return {
-        recommended: false,
         description:
           'Single color only — model colors are lost; works in every slicer',
       };
     case 'orca3mf':
       return {
-        recommended: !gradientActive && hasModelColors,
         description:
           'For Orca Slicer: model colors as filament painting on one object; map filaments in the slicer',
       };
     case 'orcaparts3mf':
       return {
-        recommended: false,
         description:
           'For Orca Slicer: separate colored parts when possible; colors survive splitting',
       };

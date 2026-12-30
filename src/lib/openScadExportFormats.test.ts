@@ -27,18 +27,9 @@ describe("export format grouping", () => {
 });
 
 describe("export menu guidance", () => {
-  it("recommends exactly one printing choice, preserving filament assignment", () => {
-    const cases = [
-      { gradientActive: false, hasModelColors: false, expected: ["3mf"] },
-      { gradientActive: false, hasModelColors: true, expected: ["orca3mf"] },
-      { gradientActive: true, hasModelColors: false, expected: ["3mf"] },
-      { gradientActive: true, hasModelColors: true, expected: ["3mf"] },
-    ] as const;
-    for (const { gradientActive, hasModelColors, expected } of cases) {
-      const recommended = PRINTING_EXPORT_FORMAT_IDS.filter(
-        (id) => printingExportGuidance(id, gradientActive, hasModelColors).recommended,
-      );
-      expect(recommended).toEqual(expected);
+  it("has no recommended badge concept in guidance", () => {
+    for (const id of PRINTING_EXPORT_FORMAT_IDS) {
+      expect(printingExportGuidance(id, false, true)).not.toHaveProperty("recommended");
     }
   });
 

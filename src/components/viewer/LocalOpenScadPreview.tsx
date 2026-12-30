@@ -107,6 +107,14 @@ export function LocalOpenScadPreview({
     isError,
   } = useOpenSCAD(outputLimitMiB);
   const isMobile = useIsMobile();
+  // The updating banner only appears if compiling actually takes a
+  // moment, so quick updates never flash a notice that outlives them.
+  const [showUpdatingBanner, setShowUpdatingBanner] = useState(false);
+  useEffect(() => {
+    if (!isCompiling) { setShowUpdatingBanner(false); return; }
+    const timer = window.setTimeout(() => setShowUpdatingBanner(true), 600);
+    return () => window.clearTimeout(timer);
+  }, [isCompiling]);
   const [partsOpen, setPartsOpen] = usePersistedOpen("brepia-parts-colors-open", false);
   const [viewerExpanded, setViewerExpanded] = useState(false);
   useEffect(() => {
@@ -603,8 +611,8 @@ export function LocalOpenScadPreview({
             {offInspection.topology === "skipped-for-complexity" ? (
               <p role="status" className="text-adam-neutral-400">
                 {printReadiness && printReadiness.bodyCount > 0
-                  ? `The model is ${printReadiness.bodyCount} separate ${printReadiness.bodyCount === 1 ? "piece" : "pieces"}, but it has too many triangles to list each piece here. The colors below are still complete, and the pieces export together — check in the slicer that each sits as intended.`
-                  : "The model has too many triangles to list its pieces here; the colors below are still complete, and the pieces export together."}
+                  ? `The model is ${printReadiness.bodyCount} separate ${printReadiness.bodyCount === 1 ? "piece" : "pieces"}, but it has too detailed to list each piece here. The colors below are still complete, and the pieces export together — check in the slicer that each sits as intended.`
+                  : "The model has too detailed to list its pieces here; the colors below are still complete, and the pieces export together."}
               </p>
             ) : offInspection.components.length > 1 ? (
               <ul className="grid gap-1 sm:grid-cols-2" aria-label="Model pieces">
@@ -648,8 +656,8 @@ export function LocalOpenScadPreview({
         : `relative flex h-full flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-neutral-800 ${constrained ? "min-h-[16rem]" : "min-h-[22rem]"}`}
       aria-label="3D model preview"
     >
-      <div className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-words [word-break:normal] rounded-md border border-brepia-overlay-border/10 bg-brepia-overlay/45 px-2.5 py-1.5 font-mono text-[10px] leading-snug text-brepia-overlay-text/75">
-        {entrypoint.path}
+      <div title={entrypoint.path} className="absolute left-3 top-3 z-10 max-w-[calc(100%-5rem)] break-words [word-break:normal] rounded-md border border-brepia-overlay-border/10 bg-brepia-overlay/45 px-2.5 py-1.5 text-[10px] leading-snug text-brepia-overlay-text/75">
+        3D preview — drag to rotate
       </div>
       <button type="button"
         className="absolute right-3 top-3 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-brepia-overlay-border/25 bg-brepia-overlay/75 text-brepia-overlay-text"
@@ -739,7 +747,7 @@ export function LocalOpenScadPreview({
           )}
         </div>
       )}
-      {isCompiling && (
+      {isCompiling && showUpdatingBanner && (
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20">
           <div
             role="progressbar"

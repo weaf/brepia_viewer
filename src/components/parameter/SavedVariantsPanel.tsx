@@ -2,12 +2,13 @@ import { useRef, useState } from "react";
 import { Download, FileUp, Plus, RefreshCw, Save, Trash2, Pencil, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { SavedVariants } from "@/lib/openScadPresets";
+import { variantDisplayName, type SavedVariants } from "@/lib/openScadPresets";
 
 /** Match the familiar OpenSCAD Customizer default naming while avoiding collisions. */
 function nextVariantName(existingNames: readonly string[]): string {
+  const taken = new Set(existingNames.map(variantDisplayName));
   let index = 1;
-  while (existingNames.includes(`New set ${index}`)) index += 1;
+  while (taken.has(`New set ${index}`)) index += 1;
   return `New set ${index}`;
 }
 
@@ -87,7 +88,7 @@ export function SavedVariantsPanel({
           className="h-11 w-full min-w-0 flex-1 rounded-md border border-adam-neutral-600 bg-adam-neutral-900 px-3 text-sm text-adam-text-primary"
         >
           <option value="">Current / unsaved parameters</option>
-          {names.map((item) => <option key={item} value={item}>{item}</option>)}
+          {names.map((item) => <option key={item} value={item}>{variantDisplayName(item)}</option>)}
         </select>
         <Button
           type="button"
@@ -171,7 +172,7 @@ export function SavedVariantsPanel({
           aria-describedby={!selected ? "saved-variants-disabled-hint" : undefined}
           title={selected ? "Rename selected variant" : "Choose a saved variant first"}
           onClick={() => {
-            setName(selected);
+            setName(variantDisplayName(selected));
             setRenaming(true);
           }}
         >
