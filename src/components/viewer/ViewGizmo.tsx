@@ -3,6 +3,7 @@ import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { GizmoHelper, GizmoViewcube } from '@react-three/drei';
 import * as THREE from 'three';
 import { useAppearance } from '@/contexts/AppearanceContext';
+import { colorModeOption } from '@/lib/colorMode';
 
 type Alignment =
   | 'top-left'
@@ -104,17 +105,16 @@ export function ViewGizmo({
         <GizmoViewcube
           // drei 10.0.7 types this ignored callback return as null.
           onClick={handleClick as never}
-          {...(colorMode === 'light'
-            ? {
-                // Deeper warm faces with dark edges so the cube and
-                // its labels stay readable against the light studio
-                // backdrop, where pale faces would disappear.
-                color: '#C9BFA4',
-                hoverColor: '#0E6E6B',
-                textColor: '#26241F',
-                strokeColor: '#6E6450',
-              }
-            : {})}
+          // Explicit high-contrast colors in both modes (tokens in
+          // colorMode.ts, contrast-tested): drei's pale default face
+          // washed out against the backdrop and its thin 20px label
+          // blurred away at cube size, so the label is bold and
+          // larger too. Size, placement and behaviour are unchanged.
+          color={colorModeOption(colorMode).viewCube.face}
+          hoverColor={colorModeOption(colorMode).viewCube.hover}
+          textColor={colorModeOption(colorMode).viewCube.text}
+          strokeColor={colorModeOption(colorMode).viewCube.stroke}
+          font="700 30px Arial, sans-serif"
         />
       </group>
     </GizmoHelper>
