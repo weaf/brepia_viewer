@@ -260,7 +260,8 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
     });
   await expect(page.getByTestId("model-workspace")).toBeVisible();
 
-  // 5.3: one compact project row, file name only, edit icon.
+  // Project files sit behind Advanced; settings come first.
+  await page.getByText("Advanced: project files and code").click();
   await expect(page.getByTestId("project-file-row")).toHaveCount(1);
   await expect(page.getByTestId("project-file-row")).toContainText("cube.scad");
   await expect(page.getByRole("button", { name: "Edit cube.scad" })).toBeVisible();

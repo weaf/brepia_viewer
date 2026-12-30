@@ -55,7 +55,7 @@ test("upload, render and export STL through the export menu", async ({ page }) =
     "10.00 × 10.00 × 10.00 mm",
     { timeout: 60_000 },
   );
-  await expect(page.getByTestId("print-readiness")).toContainText("Closed mesh");
+  await expect(page.getByTestId("print-readiness")).toContainText("Closed surface");
   await expect(page.getByTestId("off-component-inspector")).toBeVisible();
   await expect(page.getByTestId("openscad-console")).toBeVisible();
   await page.getByRole("tab", { name: "Customize" }).click();
@@ -64,6 +64,7 @@ test("upload, render and export STL through the export menu", async ({ page }) =
   const exportButton = page.getByRole("button", { name: "Download model file" });
   await expect(exportButton).toBeEnabled();
   await exportButton.click();
+  await page.getByRole("menuitem", { name: /Other formats/ }).click();
 
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("menuitem", { name: /\.STL/ }).click();

@@ -112,17 +112,15 @@ try {
       buffer:Buffer.from("/* [Dimensions] */\nwidth = 10; // [5:1:30]\nheight = 10; // [5:1:30]\nextra_01 = 1; // [0:1:100]\nextra_02 = 2; // [0:1:100]\nextra_03 = 3; // [0:1:100]\nextra_04 = 4; // [0:1:100]\nextra_05 = 5; // [0:1:100]\nextra_06 = 6; // [0:1:100]\nextra_07 = 7; // [0:1:100]\nextra_08 = 8; // [0:1:100]\nextra_09 = 9; // [0:1:100]\nextra_10 = 10; // [0:1:100]\nextra_11 = 11; // [0:1:100]\nextra_12 = 12; // [0:1:100]\nextra_13 = 13; // [0:1:100]\nextra_14 = 14; // [0:1:100]\nextra_15 = 15; // [0:1:100]\nextra_16 = 16; // [0:1:100]\nextra_17 = 17; // [0:1:100]\nextra_18 = 18; // [0:1:100]\ncube([width,width,height], center=true);\n"),
     });
     await page.getByRole('tab', { name: 'Customize' }).waitFor({timeout:40000});
-    if (device.name==='mobile') {
-      // The GitHub link lives in the editor More menu on mobile, next to
-      // the danger zone; it is not a packed header icon any more.
+    {
+      // The GitHub link lives in the editor More menu, next to the
+      // danger zone; it is not a packed header icon any more.
       await page.getByRole('button',{name:'More editor actions'}).click();
       const menuLink=page.getByRole('menuitem',{name:/GitHub repository/});
       await menuLink.waitFor({state:'visible'});
       if ((await menuLink.getAttribute('href'))!=='https://github.com/weaf/brepia_viewer') violations.push(device.name+' editor GitHub menu link URL mismatch');
       await page.keyboard.press('Escape');
       await page.getByRole('menu').waitFor({state:'hidden',timeout:5000});
-    } else {
-      await assertRepositoryLink('model editor');
     }
     // Standard Gradient tab must be discoverable without enabling experiments.
     // Opening a model must not mount the gradient worker or activate a gradient.
