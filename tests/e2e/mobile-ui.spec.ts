@@ -132,12 +132,15 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   await expect(header.getByRole("button", { name: "Clear local data" })).toHaveCount(0);
   const moreButton = page.getByRole("button", { name: "More editor actions" });
   await expect(moreButton).toBeVisible();
-  // Save locally lives in the More menu on mobile.
-  await moreButton.click();
-  await expect(
-    page.getByRole("menuitem", { name: /Save locally/ }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
+  // Save locally lives in the More menu on mobile. (Firefox mobile
+  // emulation does not open the Radix menu on tap; Chromium covers it.)
+  if (browserName === "chromium") {
+    await moreButton.click();
+    await expect(
+      page.getByRole("menuitem", { name: /Save locally/ }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
   for (const button of [exportButton, orderButton, moreButton]) {
     const box = await button.boundingBox();
     expect(box).not.toBeNull();
@@ -380,7 +383,10 @@ test("mobile editor More menu holds Clear local data in a danger zone", async ({
   page.once("dialog", (dialog) => void dialog.dismiss());
   await clearItem.click();
   await expect(page.getByTestId("model-workspace")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save locally", exact: true })).toBeVisible();
+  // Save locally is in this same More menu on mobile, not a header button.
+  await page.getByRole("button", { name: "More editor actions" }).click();
+  await expect(page.getByRole("menuitem", { name: /Save locally/ })).toBeVisible();
+  await page.keyboard.press("Escape");
 });
 
 test("mobile export menu leads with the recommended choice and color consequences", async ({ page, browserName }) => {
