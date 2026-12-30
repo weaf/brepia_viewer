@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-30T14:37:44.932Z",
+ "generatedAt": "2026-12-30T17:09:28.899Z",
  "catalogTreeSha": "002b27082172844bfecd342f1d41cbb85504f89b",
  "profile": {
   "printer": "Snapmaker U1 (0.4 nozzle)",
@@ -9,13 +9,13 @@
  "profileHash": "65e7faf528cc58efa892f46402f4f16333ee73de7b9c2ae84ca22b360561a8a7",
  "models": {
   "parametric-designs:Ball_Buddies/ball_buddies.scad": {
-   "sourceSha": "7ba141b8332749ca3a7d5aeb6cac8b21160a90ae",
-   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Ball_Buddies/3mf/Print_Plate/Animals/51 Cat - 0,20 mm Ring Fit.3mf:06f7931c4ef839a2e2f92fdd56e62f59f7aaffb1|Ball_Buddies/3mf/Print_Plate/Animals/52 Dog - 0,20 mm Ring Fit.3mf:04e97b771b7aa6b2feaf00e9159724b28ebe1c7a|Ball_Buddies/3mf/Print_Plate/Animals/53 Panda - 0,20 mm Ring Fit.3mf:2ccbb070624ee942639911072b989c85dff7bc74|Ball_Buddies/3mf/Print_Plate/Animals/54 Frog - 0,20 mm Ring Fit.3mf:742a9c4d37f03be560afdaf2cd6c89c15cefd8e2|Ball_Buddies/3mf/Print_Plate/Animals/55 Bunny - 0,20 mm Ring Fit.3mf:9aabee17e200d1926f44c44560d4b4a4e33f033d|Ball_Buddies/3mf/Print_Plate/Arcade/31 Mario - 0,20 mm Ring Fit.3mf:016c0db19ad8fa25ebe98e0d026c8e80f1488a60|Ball_Buddies/3mf/Print_Plate/Arcade/32 Luigi - 0,20 mm Ring Fit.3mf:afec42948ca5b3c0670ad9771ca64231593db370|Ball_Buddies/3mf/Print_Plate/Arcade/33 Kirby - 0,20 mm Ring Fit.3mf:62b48be2804195a586056aba00d31fc61745a10d|Ball_Buddies/3mf/Print_Plate/Arcade/34 Blinky - 0,20 mm Ring Fit.3mf:ef7f3ff5d94888776494f046689829384d5344bf|Ball_Buddies/3mf/Print_Plate/Arcade/35 Boo - 0,20 mm Ring Fit.3mf:243eff761db3d847e3dd92353c9c7bf1642e05cc|Ball_Buddies/3mf/Print_Plate/Index.csv:dc34b4f723efd5d7ba17b4bb6ec8f5670dbcc90d|Ball_Buddies/3mf/Print_Plate/Legends/61 Cyclops - 0,20 mm Ring Fit.3mf:130627c1fcfb508bc35925762fe22adef1c8e5c8|Ball_Buddies/3mf/Print_Plate/Legends/62 Vampire - 0,20 mm Ring Fit.3mf:280ddce198c32205eea73abfbd1b7acbaebecb70|Ball_Buddies/3mf/Print_Plate/Legends/63 Dragon - 0,20 mm Ring Fit.3mf:f6b55ad52e0b480c5601a6afb27e53bd046bdd3b|Ball_Buddies/3mf/Print_Plate/Legends/64 Zombie - 0,20 mm Ring Fit.3mf:3df17daf0b0ed6f35028d5a225b9a4147793d16b|Ball_Buddies/3mf/Print_Plate/Legends/65 Unicorn - 0,20 mm Ring Fit.3mf:6db6ba55296751e359d97431cc48eb4f15de1316|Ball_Buddies/3mf/Print_Plate/Legends/66 Viking - 0,20 mm Ring Fit.3mf:38f5b0fa8c3c520eda412047214f374e1f21c69a|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_both_cylinder_glove.3mf:651456a3e61f27a3bbc2ba14952a315904a2c618|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_left_cylinder_glove.3mf:b961abc9a4770226b852b356633bc6bdef78aec2|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_left_fixed_glove.3mf:cf69c4687344c14b97a8f54f3c3723d143603af8|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_left_pivot_spike.3mf:bd1d48757ae52566b70da428679c8cbb4f3e90fb|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_right_cylinder_claw.3mf:fcd6140dffec82a18d45242e9e085cb93a6c1b4d|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_right_cylinder_glove.3mf:cf050076265ca30dc76cade85d20d416b8f3b407|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_right_fixed_glove.3mf:ab09a05131fa9952f59118fd9de9d6831bcfa06b|Ball_Buddies/3mf/Print_Plate/Message_Signs/buddy_rows_print_plate.3mf:af13991332a100518549aee9fe04b21d52f59198|Ball_Buddies/3mf/Print_Plate/Message_Signs/buddy_rows_refills.3mf:6e294e750401d6f9d7bd9c169e8dff69defb8d66|Ball_Buddies/3mf/Print_Plate/Message_Signs/buddy_whole_print_plate.3mf:13e31462da6273f603c7ee15c06f76cbc78d292d|Ball_Buddies/3mf/Print_Plate/Message_Signs/buddy_whole_refills.3mf:54372b80b86a9fff2061f7009f86556c8f71a1b1|Ball_Buddies/3mf/Print_Plate/Original/01 Pac-Man - 0,20 mm Ring Fit.3mf:a3c727e4086a6f911f71ea19db58dd8e44335aa5|Ball_Buddies/3mf/Print_Plate/Original/04 WALL-E - 0,20 mm Ring Fit.3mf:31be5949fb2a2851b558294041550c544dac8a65|Ball_Buddies/3mf/Print_Plate/Original/05 Among Us - 0,20 mm Ring Fit.3mf:91dba1119ee75d07b1a530599802eb308fda5929|Ball_Buddies/3mf/Print_Plate/Original/06 Astrodroid - 0,20 mm Ring Fit.3mf:336564d03294304d9135d7ca6b4e2de7bd72b7ab|Ball_Buddies/3mf/Print_Plate/Original/07 Mus - 0,20 mm Ring Fit.3mf:fe1d9c2e941b1e4fecd29ea149fa1070c51b0c94|Ball_Buddies/3mf/Print_Plate/README.md:95ab05d3c6eba9ad9de9cf32aa76051ce93ff9c8|Ball_Buddies/3mf/Print_Plate/Sonic/11 Sonic - 0,20 mm Ring Fit.3mf:b615adabe9b175003a8b6676d6d09c53899202e3|Ball_Buddies/3mf/Print_Plate/Sonic/12 Tails - 0,20 mm Ring Fit.3mf:63c3be0d2cdaaa19899be1b0324d8b6a97142a8c|Ball_Buddies/3mf/Print_Plate/Sonic/13 Knuckles - 0,20 mm Ring Fit.3mf:8ea079e7480577cffd3bbfbf6f88b36d441dd484|Ball_Buddies/3mf/Print_Plate/Sonic/14 Amy Rose - 0,20 mm Ring Fit.3mf:6c59f5afc9e2ab94ceee91ace1c395f672ad1405|Ball_Buddies/3mf/Print_Plate/Sonic/15 Shadow - 0,20 mm Ring Fit.3mf:4b04c75b40c0c5c763efc2893a99a1e12ae89e0f|Ball_Buddies/3mf/Print_Plate/Sonic/16 Metal Sonic - 0,20 mm Ring Fit.3mf:5a61504258f01ab3d47e10c8d3af8d8913db81e5|Ball_Buddies/3mf/Print_Plate/Space/41 Darth Vader - 0,20 mm Ring Fit.3mf:069094ffa8db5f3e6ebe658e56d554d446aacf1f|Ball_Buddies/3mf/Print_Plate/Space/42 Stormtrooper - 0,20 mm Ring Fit.3mf:43f5f4518bcdf9595eeee19563cca4056c16e98b|Ball_Buddies/3mf/Print_Plate/Space/43 Grogu - 0,20 mm Ring Fit.3mf:1c0dc7739709f276dba8b4e4ead55cd5f428b8a5|Ball_Buddies/3mf/Print_Plate/Space/44 BB-8 - 0,20 mm Ring Fit.3mf:ea284fd3b3915b045932116dd77ad07e9fe4fb34|Ball_Buddies/3mf/Print_Plate/Space/45 EVE - 0,20 mm Ring Fit.3mf:3f08d9cdaa44fd2161e938f41a7c6ce7fcb20431|Ball_Buddies/3mf/Print_Plate/Space/46 Bender - 0,20 mm Ring Fit.3mf:2e5aca8ed4187804eeaa594a70f452e1c5faeafb|Ball_Buddies/Galleri.webp:63d146b1fbe55a2c53e8a34b1e31c859e6509444|Ball_Buddies/Gallerier/Oversikt.webp:2d7a291bc54c90bc3e90397a579d50be8e5f900b|Ball_Buddies/Gallerier/animals.webp:4e98503e5e0de14b582c634ce12fac191a953b55|Ball_Buddies/Gallerier/arcade.webp:d52508e1292d4f7fd067ac29bb568fa1b2c6df30|Ball_Buddies/Gallerier/legends.webp:8c708488e386d9bf8ecf534dad00889d6a322c6c|Ball_Buddies/Gallerier/pose.webp:d3d5d4c21e6ced6bccad3addbefaecbf6453921e|Ball_Buddies/Gallerier/sonic.webp:9af999f669b3fe8b09f555d9ea097734af4e6d0d|Ball_Buddies/Gallerier/sonicopen.webp:0a9a10226da9e8aaf8a00b346860d08e663323da|Ball_Buddies/Gallerier/space.webp:96dbe7ee4b654ce2fcfffcf31f4b64fff29dea86|Ball_Buddies/LAS_MIG.md:c6f6d4501e82d88f5a51f6b59a3261ff72a0f408|Ball_Buddies/Message_Signs.md:df5fa233dfd415d64c22778e00b5a869c98e8e3f|Ball_Buddies/Pacman.webp:d56ac85fe935ee6f1e78ca8ae985c7787c22395d|Ball_Buddies/ball_buddies.json:8015786384a064674bb68f4e28a992eccf5e1af3|Ball_Buddies/ball_buddies.scad:7ba141b8332749ca3a7d5aeb6cac8b21160a90ae|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
-   "projectHash": "04a381a6350b3829bd3b544f0c86012b6ef2debf610b543b71f0745373c207b2",
+   "sourceSha": "7b005aa84f5d82da875c1cef78d8c9c3179b1c61",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Ball_Buddies/3mf/Print_Plate/Animals/51 Cat - 0,20 mm Ring Fit.3mf:06f7931c4ef839a2e2f92fdd56e62f59f7aaffb1|Ball_Buddies/3mf/Print_Plate/Animals/52 Dog - 0,20 mm Ring Fit.3mf:04e97b771b7aa6b2feaf00e9159724b28ebe1c7a|Ball_Buddies/3mf/Print_Plate/Animals/53 Panda - 0,20 mm Ring Fit.3mf:2ccbb070624ee942639911072b989c85dff7bc74|Ball_Buddies/3mf/Print_Plate/Animals/54 Frog - 0,20 mm Ring Fit.3mf:742a9c4d37f03be560afdaf2cd6c89c15cefd8e2|Ball_Buddies/3mf/Print_Plate/Animals/55 Bunny - 0,20 mm Ring Fit.3mf:9aabee17e200d1926f44c44560d4b4a4e33f033d|Ball_Buddies/3mf/Print_Plate/Arcade/31 Mario - 0,20 mm Ring Fit.3mf:016c0db19ad8fa25ebe98e0d026c8e80f1488a60|Ball_Buddies/3mf/Print_Plate/Arcade/32 Luigi - 0,20 mm Ring Fit.3mf:afec42948ca5b3c0670ad9771ca64231593db370|Ball_Buddies/3mf/Print_Plate/Arcade/33 Kirby - 0,20 mm Ring Fit.3mf:62b48be2804195a586056aba00d31fc61745a10d|Ball_Buddies/3mf/Print_Plate/Arcade/34 Blinky - 0,20 mm Ring Fit.3mf:ef7f3ff5d94888776494f046689829384d5344bf|Ball_Buddies/3mf/Print_Plate/Arcade/35 Boo - 0,20 mm Ring Fit.3mf:243eff761db3d847e3dd92353c9c7bf1642e05cc|Ball_Buddies/3mf/Print_Plate/Index.csv:dc34b4f723efd5d7ba17b4bb6ec8f5670dbcc90d|Ball_Buddies/3mf/Print_Plate/Legends/61 Cyclops - 0,20 mm Ring Fit.3mf:130627c1fcfb508bc35925762fe22adef1c8e5c8|Ball_Buddies/3mf/Print_Plate/Legends/62 Vampire - 0,20 mm Ring Fit.3mf:280ddce198c32205eea73abfbd1b7acbaebecb70|Ball_Buddies/3mf/Print_Plate/Legends/63 Dragon - 0,20 mm Ring Fit.3mf:f6b55ad52e0b480c5601a6afb27e53bd046bdd3b|Ball_Buddies/3mf/Print_Plate/Legends/64 Zombie - 0,20 mm Ring Fit.3mf:3df17daf0b0ed6f35028d5a225b9a4147793d16b|Ball_Buddies/3mf/Print_Plate/Legends/65 Unicorn - 0,20 mm Ring Fit.3mf:6db6ba55296751e359d97431cc48eb4f15de1316|Ball_Buddies/3mf/Print_Plate/Legends/66 Viking - 0,20 mm Ring Fit.3mf:38f5b0fa8c3c520eda412047214f374e1f21c69a|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_both_cylinder_glove.3mf:651456a3e61f27a3bbc2ba14952a315904a2c618|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_left_cylinder_glove.3mf:b961abc9a4770226b852b356633bc6bdef78aec2|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_left_fixed_glove.3mf:cf69c4687344c14b97a8f54f3c3723d143603af8|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_left_pivot_spike.3mf:bd1d48757ae52566b70da428679c8cbb4f3e90fb|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_right_cylinder_claw.3mf:fcd6140dffec82a18d45242e9e085cb93a6c1b4d|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_right_cylinder_glove.3mf:cf050076265ca30dc76cade85d20d416b8f3b407|Ball_Buddies/3mf/Print_Plate/Message_Signs/Grips/buddy_right_fixed_glove.3mf:ab09a05131fa9952f59118fd9de9d6831bcfa06b|Ball_Buddies/3mf/Print_Plate/Message_Signs/buddy_rows_print_plate.3mf:af13991332a100518549aee9fe04b21d52f59198|Ball_Buddies/3mf/Print_Plate/Message_Signs/buddy_rows_refills.3mf:6e294e750401d6f9d7bd9c169e8dff69defb8d66|Ball_Buddies/3mf/Print_Plate/Message_Signs/buddy_whole_print_plate.3mf:13e31462da6273f603c7ee15c06f76cbc78d292d|Ball_Buddies/3mf/Print_Plate/Message_Signs/buddy_whole_refills.3mf:54372b80b86a9fff2061f7009f86556c8f71a1b1|Ball_Buddies/3mf/Print_Plate/Original/01 Pac-Man - 0,20 mm Ring Fit.3mf:a3c727e4086a6f911f71ea19db58dd8e44335aa5|Ball_Buddies/3mf/Print_Plate/Original/04 WALL-E - 0,20 mm Ring Fit.3mf:31be5949fb2a2851b558294041550c544dac8a65|Ball_Buddies/3mf/Print_Plate/Original/05 Among Us - 0,20 mm Ring Fit.3mf:91dba1119ee75d07b1a530599802eb308fda5929|Ball_Buddies/3mf/Print_Plate/Original/06 Astrodroid - 0,20 mm Ring Fit.3mf:336564d03294304d9135d7ca6b4e2de7bd72b7ab|Ball_Buddies/3mf/Print_Plate/Original/07 Mus - 0,20 mm Ring Fit.3mf:fe1d9c2e941b1e4fecd29ea149fa1070c51b0c94|Ball_Buddies/3mf/Print_Plate/README.md:95ab05d3c6eba9ad9de9cf32aa76051ce93ff9c8|Ball_Buddies/3mf/Print_Plate/Sonic/11 Sonic - 0,20 mm Ring Fit.3mf:b615adabe9b175003a8b6676d6d09c53899202e3|Ball_Buddies/3mf/Print_Plate/Sonic/12 Tails - 0,20 mm Ring Fit.3mf:63c3be0d2cdaaa19899be1b0324d8b6a97142a8c|Ball_Buddies/3mf/Print_Plate/Sonic/13 Knuckles - 0,20 mm Ring Fit.3mf:8ea079e7480577cffd3bbfbf6f88b36d441dd484|Ball_Buddies/3mf/Print_Plate/Sonic/14 Amy Rose - 0,20 mm Ring Fit.3mf:6c59f5afc9e2ab94ceee91ace1c395f672ad1405|Ball_Buddies/3mf/Print_Plate/Sonic/15 Shadow - 0,20 mm Ring Fit.3mf:4b04c75b40c0c5c763efc2893a99a1e12ae89e0f|Ball_Buddies/3mf/Print_Plate/Sonic/16 Metal Sonic - 0,20 mm Ring Fit.3mf:5a61504258f01ab3d47e10c8d3af8d8913db81e5|Ball_Buddies/3mf/Print_Plate/Space/41 Darth Vader - 0,20 mm Ring Fit.3mf:069094ffa8db5f3e6ebe658e56d554d446aacf1f|Ball_Buddies/3mf/Print_Plate/Space/42 Stormtrooper - 0,20 mm Ring Fit.3mf:43f5f4518bcdf9595eeee19563cca4056c16e98b|Ball_Buddies/3mf/Print_Plate/Space/43 Grogu - 0,20 mm Ring Fit.3mf:1c0dc7739709f276dba8b4e4ead55cd5f428b8a5|Ball_Buddies/3mf/Print_Plate/Space/44 BB-8 - 0,20 mm Ring Fit.3mf:ea284fd3b3915b045932116dd77ad07e9fe4fb34|Ball_Buddies/3mf/Print_Plate/Space/45 EVE - 0,20 mm Ring Fit.3mf:3f08d9cdaa44fd2161e938f41a7c6ce7fcb20431|Ball_Buddies/3mf/Print_Plate/Space/46 Bender - 0,20 mm Ring Fit.3mf:2e5aca8ed4187804eeaa594a70f452e1c5faeafb|Ball_Buddies/Galleri.webp:63d146b1fbe55a2c53e8a34b1e31c859e6509444|Ball_Buddies/Gallerier/Oversikt.webp:2d7a291bc54c90bc3e90397a579d50be8e5f900b|Ball_Buddies/Gallerier/animals.webp:4e98503e5e0de14b582c634ce12fac191a953b55|Ball_Buddies/Gallerier/arcade.webp:d52508e1292d4f7fd067ac29bb568fa1b2c6df30|Ball_Buddies/Gallerier/legends.webp:8c708488e386d9bf8ecf534dad00889d6a322c6c|Ball_Buddies/Gallerier/pose.webp:d3d5d4c21e6ced6bccad3addbefaecbf6453921e|Ball_Buddies/Gallerier/sonic.webp:9af999f669b3fe8b09f555d9ea097734af4e6d0d|Ball_Buddies/Gallerier/sonicopen.webp:0a9a10226da9e8aaf8a00b346860d08e663323da|Ball_Buddies/Gallerier/space.webp:96dbe7ee4b654ce2fcfffcf31f4b64fff29dea86|Ball_Buddies/LAS_MIG.md:c6f6d4501e82d88f5a51f6b59a3261ff72a0f408|Ball_Buddies/Message_Signs.md:df5fa233dfd415d64c22778e00b5a869c98e8e3f|Ball_Buddies/Pacman.webp:d56ac85fe935ee6f1e78ca8ae985c7787c22395d|Ball_Buddies/ball_buddies.json:8015786384a064674bb68f4e28a992eccf5e1af3|Ball_Buddies/ball_buddies.scad:7b005aa84f5d82da875c1cef78d8c9c3179b1c61|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "1f2b22012ec40218422b31bf326ffbefc56ce38b5803998fb21fc7adc1209267",
    "complete": true,
    "estimates": [
     {
-     "parameterHash": "ff665a1054b8e4fe9412df51b2eaae5da5502cd28c867738778e5c7e4f9488eb",
+     "parameterHash": "818a747de1f0526bb41f179e4b016c8a95783210eba5af0302802d5b69b6d38e",
      "dimensionsMm": {
       "x": 148.33,
       "y": 102.48,
@@ -68,13 +68,13 @@
     },
     {
      "presetName": "00 Galleri",
-     "parameterHash": "4febda72ce9b0ada960e292227160580c222501875047b5010452a31acdfacb0",
+     "parameterHash": "004fd0c85cc970453f5c90d7f41e6d7f695692f190d8cae2bf42bee80a148710",
      "dimensionsMm": {
       "x": 156.56,
       "y": 32.84,
       "z": 123.78
      },
-     "printTimeSeconds": 30226,
+     "printTimeSeconds": 30228,
      "filaments": [
       {
        "colorHex": "#FFCC05",
@@ -280,13 +280,13 @@
     },
     {
      "presetName": "02 Pac-Man stängd",
-     "parameterHash": "1f2ed3074b39e030e01fb52749dbea068cb828687aeb575593f05851b1beb859",
+     "parameterHash": "b20c4528c7ec9bfc2a975c151401ab3d8464163925c9ac8e2d5efc51310a11fd",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 125
      },
-     "printTimeSeconds": 64848,
+     "printTimeSeconds": 64847,
      "filaments": [
       {
        "colorHex": "#151521",
@@ -333,54 +333,54 @@
     },
     {
      "presetName": "03 Pac-Man klassisk",
-     "parameterHash": "31f8845bcb389dfc75a8337938687b98d23148aad95f83861220881e24826db2",
+     "parameterHash": "d67cb754043d17680443bf6dca792f150bf5aed5b462f59e9d4180cae7ed521e",
      "dimensionsMm": {
       "x": 103.03,
       "y": 104.72,
       "z": 120.9
      },
-     "printTimeSeconds": 52602,
+     "printTimeSeconds": 52461,
      "filaments": [
       {
        "colorHex": "#151521",
-       "grams": 55.99
+       "grams": 55.993
       },
       {
        "colorHex": "#FFCC05",
-       "grams": 98.169
+       "grams": 98.168
       },
       {
        "colorHex": "#EE9120",
-       "grams": 9.542
+       "grams": 9.535
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.07
+       "grams": 3.054
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.56
+       "grams": 2.552
       },
       {
        "colorHex": "#669ABC",
-       "grams": 4.089
+       "grams": 4.073
       },
       {
        "colorHex": "#E8B130",
-       "grams": 12.908
+       "grams": 12.863
       }
      ],
      "primeTowerGrams": 14.579
     },
     {
      "presetName": "04 WALL-E",
-     "parameterHash": "0805550c725cbed846925be5810263422edeb6f772b09794feb5e8973f08758b",
+     "parameterHash": "1cd8d5f71a47e63c633d6ac0d28a048fd114a13762ce8237de6637e612f679da",
      "dimensionsMm": {
       "x": 134,
       "y": 100.48,
       "z": 132.46
      },
-     "printTimeSeconds": 75284,
+     "printTimeSeconds": 75283,
      "filaments": [
       {
        "colorHex": "#353942",
@@ -462,29 +462,29 @@
     },
     {
      "presetName": "05 Among Us",
-     "parameterHash": "f1281e00b2de69ede8a6f991f54a9b2c6eff1eeb255a9d7911f951b32ef033a5",
+     "parameterHash": "9b7f7beffe68f3d4bd9e3c1d281c892b40aff8313dd720a2448c73756d797fdf",
      "dimensionsMm": {
       "x": 103.03,
       "y": 100.27,
       "z": 129.98
      },
-     "printTimeSeconds": 63876,
+     "printTimeSeconds": 63454,
      "filaments": [
       {
        "colorHex": "#510D25",
-       "grams": 41.85
+       "grams": 41.796
       },
       {
        "colorHex": "#E0273D",
-       "grams": 77.332
+       "grams": 79.055
       },
       {
        "colorHex": "#151521",
-       "grams": 2.845
+       "grams": 2.839
       },
       {
        "colorHex": "#306883",
-       "grams": 1.928
+       "grams": 1.924
       },
       {
        "colorHex": "#81DFF2",
@@ -496,44 +496,40 @@
       },
       {
        "colorHex": "#AA1C33",
-       "grams": 7.544
-      },
-      {
-       "colorHex": "#A51931",
-       "grams": 5.609
+       "grams": 7.524
       },
       {
        "colorHex": "#DF2940",
-       "grams": 26.587
+       "grams": 28.701
       },
       {
        "colorHex": "#19A695",
-       "grams": 2.282
+       "grams": 2.273
       },
       {
        "colorHex": "#9397A2",
-       "grams": 1.977
+       "grams": 1.967
       },
       {
        "colorHex": "#669ABC",
-       "grams": 2.869
+       "grams": 2.846
       },
       {
        "colorHex": "#E8B130",
-       "grams": 8.944
+       "grams": 8.892
       }
      ],
-     "primeTowerGrams": 22.256
+     "primeTowerGrams": 21.478
     },
     {
      "presetName": "06 Astrodroid",
-     "parameterHash": "85dcec4d2e26b6bc42c2a0837404386f62056742151c9b54a54b755cd6fcb321",
+     "parameterHash": "0d7027ac39516c033fc5a301158cdf4c8273be3fcb6a5e51a7c376b405b7a182",
      "dimensionsMm": {
       "x": 134,
       "y": 100.35,
       "z": 131.64
      },
-     "printTimeSeconds": 80580,
+     "printTimeSeconds": 80582,
      "filaments": [
       {
        "colorHex": "#25365A",
@@ -541,11 +537,11 @@
       },
       {
        "colorHex": "#E5EAF1",
-       "grams": 72.377
+       "grams": 72.376
       },
       {
        "colorHex": "#21509E",
-       "grams": 30.227
+       "grams": 30.228
       },
       {
        "colorHex": "#172434",
@@ -596,13 +592,13 @@
     },
     {
      "presetName": "07 Mus",
-     "parameterHash": "4ae3019f8eeecbcb160be72c86165a48f82da04a30d76a3dafe24bacf75c2a8e",
+     "parameterHash": "909cef924d2bc7945fe75471e336556259b58296c6238b8d3c2a013f9e492b52",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.48,
       "z": 149.67
      },
-     "printTimeSeconds": 80776,
+     "printTimeSeconds": 80779,
      "filaments": [
       {
        "colorHex": "#293344",
@@ -630,7 +626,7 @@
       },
       {
        "colorHex": "#EAB2A2",
-       "grams": 11.9
+       "grams": 11.902
       },
       {
        "colorHex": "#F59D9B",
@@ -642,7 +638,7 @@
       },
       {
        "colorHex": "#4A607D",
-       "grams": 20.354
+       "grams": 20.355
       },
       {
        "colorHex": "#19A695",
@@ -669,57 +665,57 @@
     },
     {
      "presetName": "08 Mus med spetsiga öron",
-     "parameterHash": "b446e9149138dd4c9f954caaed2312ce8bd13a65f3437b8235a266d64fea733a",
+     "parameterHash": "8ebb7e449ef490dbe1515efdbbcd6e2365a158e1e843e282206d4601f5771e64",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.61,
       "z": 156
      },
-     "printTimeSeconds": 78354,
+     "printTimeSeconds": 78297,
      "filaments": [
       {
        "colorHex": "#293344",
-       "grams": 41.87
+       "grams": 41.656
       },
       {
        "colorHex": "#8FA6C7",
-       "grams": 81.853
+       "grams": 81.711
       },
       {
        "colorHex": "#151521",
-       "grams": 0.836
+       "grams": 0.826
       },
       {
        "colorHex": "#FFF8E6",
-       "grams": 0.206
+       "grams": 0.203
       },
       {
        "colorHex": "#F6A2AD",
-       "grams": 0.576
+       "grams": 0.562
       },
       {
        "colorHex": "#3D3446",
-       "grams": 0.612
+       "grams": 0.591
       },
       {
        "colorHex": "#EAB2A2",
-       "grams": 9.63
+       "grams": 9.602
       },
       {
        "colorHex": "#F59D9B",
-       "grams": 7.871
+       "grams": 7.82
       },
       {
        "colorHex": "#768EAB",
-       "grams": 16.768
+       "grams": 16.702
       },
       {
        "colorHex": "#4A607D",
-       "grams": 18.146
+       "grams": 18.074
       },
       {
        "colorHex": "#19A695",
-       "grams": 2.96
+       "grams": 2.933
       },
       {
        "colorHex": "#6D84A4",
@@ -727,73 +723,73 @@
       },
       {
        "colorHex": "#9397A2",
-       "grams": 1.96
+       "grams": 1.939
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.048
+       "grams": 3.019
       },
       {
        "colorHex": "#E8B130",
-       "grams": 9.258
+       "grams": 9.167
       }
      ],
      "primeTowerGrams": 26.835
     },
     {
      "presetName": "09 Prov utan fjäder",
-     "parameterHash": "d92cbac6e5f7cdec862c38b9c6180524965adf3d702bb08940dd35291dc071bf",
+     "parameterHash": "1ac4c8e0fe631b89c73acdda9a5984dc162a51788ac298b603be1d9b2cfc3721",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 125
      },
-     "printTimeSeconds": 61997,
+     "printTimeSeconds": 62349,
      "filaments": [
       {
        "colorHex": "#151521",
-       "grams": 40.396
+       "grams": 40.384
       },
       {
        "colorHex": "#FFCC05",
-       "grams": 83.146
+       "grams": 83.129
       },
       {
        "colorHex": "#EE9120",
-       "grams": 9.421
+       "grams": 9.398
       },
       {
        "colorHex": "#FF8A1C",
-       "grams": 10.34
+       "grams": 10.329
       },
       {
        "colorHex": "#8D241C",
-       "grams": 16.91
+       "grams": 16.899
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.989
+       "grams": 3.971
       },
       {
        "colorHex": "#EB3527",
-       "grams": 15.721
+       "grams": 15.72
       },
       {
        "colorHex": "#9397A2",
-       "grams": 1.431
+       "grams": 1.43
       }
      ],
      "primeTowerGrams": 16.199
     },
     {
      "presetName": "10 Galleri Sonic",
-     "parameterHash": "dbd391836d34c8b501eadf163e149a98b4187da7f6a600eafb72e8efc34d8ffa",
+     "parameterHash": "def1de2af0fbaf8f37b9ddeeff5ea70ace29472ec714d5d6e71cf37a84df551b",
      "dimensionsMm": {
       "x": 157.87,
       "y": 41.88,
       "z": 129.08
      },
-     "printTimeSeconds": 39155,
+     "printTimeSeconds": 39132,
      "filaments": [
       {
        "colorHex": "#F2B371",
@@ -837,7 +833,7 @@
       },
       {
        "colorHex": "#DB2237",
-       "grams": 12.258
+       "grams": 12.257
       },
       {
        "colorHex": "#CF2934",
@@ -849,7 +845,7 @@
       },
       {
        "colorHex": "#F86DAB",
-       "grams": 9.502
+       "grams": 9.501
       },
       {
        "colorHex": "#D8294D",
@@ -873,7 +869,7 @@
       },
       {
        "colorHex": "#2050B8",
-       "grams": 10.204
+       "grams": 10.203
       },
       {
        "colorHex": "#BF1B33",
@@ -887,37 +883,37 @@
     },
     {
      "presetName": "11 Sonic",
-     "parameterHash": "7738dd380a472a93edd763dd2601ccd222e9ac2b552e24931aa7152fa9ad4063",
+     "parameterHash": "f689f2977df7af2efd01e10f9da5d94d849f405a6df56dcd1419cccdc6edad3f",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.36,
       "z": 144.64
      },
-     "printTimeSeconds": 89092,
+     "printTimeSeconds": 89150,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 36.762
+       "grams": 36.759
       },
       {
        "colorHex": "#1466DC",
-       "grams": 91.51
+       "grams": 91.223
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 30.393
+       "grams": 30.244
       },
       {
        "colorHex": "#F2B371",
-       "grams": 29.062
+       "grams": 28.893
       },
       {
        "colorHex": "#E82C33",
-       "grams": 25.185
+       "grams": 25.132
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.112
+       "grams": 3.085
       },
       {
        "colorHex": "#FFC631",
@@ -925,28 +921,28 @@
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.102
+       "grams": 2.083
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.041
+       "grams": 3.014
       },
       {
        "colorHex": "#E8B130",
-       "grams": 9.582
+       "grams": 9.488
       }
      ],
      "primeTowerGrams": 27.068
     },
     {
      "presetName": "12 Tails",
-     "parameterHash": "abbd976df4fb76cbb34c57756c2d36c5239857b304be895ce06601c413c32bef",
+     "parameterHash": "4533a61b80c0c5303b56b28521d9a6e753818d24c21eebdc9cd1009833397904",
      "dimensionsMm": {
       "x": 148.33,
       "y": 117.99,
       "z": 154.58
      },
-     "printTimeSeconds": 92397,
+     "printTimeSeconds": 92386,
      "filaments": [
       {
        "colorHex": "#191D31",
@@ -958,7 +954,7 @@
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 50.899
+       "grams": 50.9
       },
       {
        "colorHex": "#DE3032",
@@ -989,13 +985,13 @@
     },
     {
      "presetName": "13 Knuckles",
-     "parameterHash": "26e272d69a2399b134574d417b90316f7d5c6c396b999659469319fd4d231ab5",
+     "parameterHash": "e29030b3be06c426cbb73d1a8a2f048174ae7046674232b2d00e37179d32f8a0",
      "dimensionsMm": {
       "x": 153.52,
       "y": 100.27,
       "z": 134.53
      },
-     "printTimeSeconds": 89742,
+     "printTimeSeconds": 89740,
      "filaments": [
       {
        "colorHex": "#191D31",
@@ -1042,98 +1038,98 @@
     },
     {
      "presetName": "14 Amy Rose",
-     "parameterHash": "31e213f1e1f0d999c565a17c3258d49c8c678e61dc3a7f335f66b60cdb981547",
+     "parameterHash": "91ff002b3bb9aff378dd5d326dd4ac6a44517ee59fc3269072f67e6b7c81ab10",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.36,
       "z": 144.64
      },
-     "printTimeSeconds": 89834,
+     "printTimeSeconds": 90021,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 36.928
+       "grams": 36.924
       },
       {
        "colorHex": "#F86DAB",
-       "grams": 88.385
+       "grams": 88.366
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 28.837
+       "grams": 28.823
       },
       {
        "colorHex": "#F2B371",
-       "grams": 4.44
+       "grams": 4.423
       },
       {
        "colorHex": "#DE273C",
-       "grams": 12.594
+       "grams": 12.56
       },
       {
        "colorHex": "#D8294D",
-       "grams": 25.469
+       "grams": 25.433
       },
       {
        "colorHex": "#F1B880",
-       "grams": 19.375
+       "grams": 19.335
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.237
+       "grams": 3.231
       },
       {
        "colorHex": "#FFC631",
-       "grams": 3.602
+       "grams": 3.597
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.19
+       "grams": 2.183
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.178
+       "grams": 3.157
       },
       {
        "colorHex": "#E8B130",
-       "grams": 10.021
+       "grams": 9.982
       }
      ],
      "primeTowerGrams": 29.186
     },
     {
      "presetName": "15 Shadow",
-     "parameterHash": "405971f8802b31bd2704dd78814f5f5d714eb17848f00d0b9e7fabc6b45643a1",
+     "parameterHash": "d56fedd4ba29a05da90ebc29b4c6aee87a368a2c97ec11f18b07d48660802c97",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 144.64
      },
-     "printTimeSeconds": 87475,
+     "printTimeSeconds": 87365,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 38.626
+       "grams": 38.625
       },
       {
        "colorHex": "#222433",
-       "grams": 103.766
+       "grams": 103.871
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 33.576
+       "grams": 33.534
       },
       {
        "colorHex": "#F2B371",
-       "grams": 4.153
+       "grams": 4.119
       },
       {
        "colorHex": "#DE273C",
-       "grams": 3.02
+       "grams": 3.007
       },
       {
        "colorHex": "#BB1630",
-       "grams": 23.921
+       "grams": 23.92
       },
       {
        "colorHex": "#19A695",
@@ -1160,21 +1156,21 @@
     },
     {
      "presetName": "16 Metal Sonic",
-     "parameterHash": "9ff740cf3f2f274d09a6681a84f2258daead05f5bead64facbaeb795bf89d1f2",
+     "parameterHash": "dfe1d808483fbec49a965b8c44058decbf6107068c6f6b7ba63c02208bd6bbfd",
      "dimensionsMm": {
       "x": 134,
       "y": 100.29,
       "z": 144.64
      },
-     "printTimeSeconds": 90055,
+     "printTimeSeconds": 90038,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 36.471
+       "grams": 36.427
       },
       {
        "colorHex": "#2050B8",
-       "grams": 87.283
+       "grams": 87.261
       },
       {
        "colorHex": "#DE273C",
@@ -1186,7 +1182,7 @@
       },
       {
        "colorHex": "#B6C5D6",
-       "grams": 42.545
+       "grams": 42.526
       },
       {
        "colorHex": "#BF1B33",
@@ -1221,66 +1217,66 @@
     },
     {
      "presetName": "17 Sonic - pivot",
-     "parameterHash": "36e2ccb5b89d1bfb6a0164df0c1f5c19d11ea0fdb542db56879b7ef8497e3fbd",
+     "parameterHash": "c965df9b799f4ba34a9f812c36f6bd12cdba77f72ba8af433e0899709ee6eea4",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.36,
       "z": 144.64
      },
-     "printTimeSeconds": 90252,
+     "printTimeSeconds": 89935,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 37.07
+       "grams": 37
       },
       {
        "colorHex": "#1466DC",
-       "grams": 92.125
+       "grams": 92.221
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 31.251
+       "grams": 31.297
       },
       {
        "colorHex": "#F2B371",
-       "grams": 32.999
+       "grams": 33.006
       },
       {
        "colorHex": "#E82C33",
-       "grams": 25.618
+       "grams": 25.583
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.179
+       "grams": 3.198
       },
       {
        "colorHex": "#FFC631",
-       "grams": 3.736
+       "grams": 3.693
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.083
+       "grams": 2.105
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.014
+       "grams": 3.045
       },
       {
        "colorHex": "#E8B130",
-       "grams": 9.488
+       "grams": 9.596
       }
      ],
      "primeTowerGrams": 27.13
     },
     {
      "presetName": "18 Sonic - pivot plate",
-     "parameterHash": "82f804c10fdc12edc889d6626b3a37d43cf64faa357e84bb0e07fd25db519771",
+     "parameterHash": "79f00c7d6468042337f73e82354d0b35887adced2e359f64106bf5988c6a7a1b",
      "dimensionsMm": {
       "x": 256.29,
       "y": 258.36,
       "z": 46.71
      },
-     "printTimeSeconds": 92604,
+     "printTimeSeconds": 92620,
      "filaments": [
       {
        "colorHex": "#1466DC",
@@ -1288,15 +1284,15 @@
       },
       {
        "colorHex": "#F2B371",
-       "grams": 20.484
+       "grams": 20.485
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 24.146
+       "grams": 24.148
       },
       {
        "colorHex": "#191D31",
-       "grams": 29.942
+       "grams": 29.944
       },
       {
        "colorHex": "#E82C33",
@@ -1312,7 +1308,7 @@
       },
       {
        "colorHex": "#8C96A6",
-       "grams": 30.794
+       "grams": 30.798
       },
       {
        "colorHex": "#E8B130",
@@ -1327,29 +1323,29 @@
     },
     {
      "presetName": "19 Sonic - centre section",
-     "parameterHash": "5aa212cce30047f2522f6eae1adebc790ac6ccbe26af48ebe83537a5c7304a23",
+     "parameterHash": "af4dc6462b6ac9fe1476ef481bac368a038cf14f67cd653e3a207a5b5cc62621",
      "dimensionsMm": {
       "x": 133.98,
       "y": 50.38,
       "z": 144.64
      },
-     "printTimeSeconds": 62725,
+     "printTimeSeconds": 62556,
      "filaments": [
       {
        "colorHex": "#A0A0A0",
-       "grams": 35.568
+       "grams": 35.721
       },
       {
        "colorHex": "#191D31",
-       "grams": 13.682
+       "grams": 13.683
       },
       {
        "colorHex": "#1466DC",
-       "grams": 78.086
+       "grams": 78.411
       },
       {
        "colorHex": "#F2B371",
-       "grams": 20.069
+       "grams": 20.083
       },
       {
        "colorHex": "#E82C33",
@@ -1380,17 +1376,17 @@
     },
     {
      "presetName": "20 Pac-Man - cylinder",
-     "parameterHash": "b03512fcf92eccd913c4ace7673fc175091e52c5cd1bea4fd79bff9f82809477",
+     "parameterHash": "0a2ba5d3fd7fcf91ebf081470de18b7da7b606ad00d116fe353da5e1a3eb79af",
      "dimensionsMm": {
       "x": 148.33,
       "y": 102.48,
       "z": 140.53
      },
-     "printTimeSeconds": 84573,
+     "printTimeSeconds": 84575,
      "filaments": [
       {
        "colorHex": "#A0A0A0",
-       "grams": 33.942
+       "grams": 33.941
       },
       {
        "colorHex": "#151521",
@@ -1398,7 +1394,7 @@
       },
       {
        "colorHex": "#FFCC05",
-       "grams": 112.611
+       "grams": 112.617
       },
       {
        "colorHex": "#EE9120",
@@ -1410,11 +1406,11 @@
       },
       {
        "colorHex": "#8D241C",
-       "grams": 25.524
+       "grams": 25.526
       },
       {
        "colorHex": "#19A695",
-       "grams": 6.292
+       "grams": 6.293
       },
       {
        "colorHex": "#EB3527",
@@ -1437,13 +1433,13 @@
     },
     {
      "presetName": "21 Pac-Man - cylinder plate",
-     "parameterHash": "bebc23db067e801a006f49976b9e1a3d7729822e8082fe4f6166835ca21d263d",
+     "parameterHash": "dc1e719aba50f877b54e4cc2e98c72b5287f5a8741385bae1c23063079f8bf7d",
      "dimensionsMm": {
       "x": 256.29,
       "y": 258.27,
       "z": 46.71
      },
-     "printTimeSeconds": 77374,
+     "printTimeSeconds": 77356,
      "filaments": [
       {
        "colorHex": "#A0A0A0",
@@ -1475,36 +1471,36 @@
       },
       {
        "colorHex": "#E8B130",
-       "grams": 3.564
+       "grams": 3.567
       },
       {
        "colorHex": "#8D241C",
-       "grams": 12.912
+       "grams": 12.922
       },
       {
        "colorHex": "#EB3527",
-       "grams": 14.236
+       "grams": 14.252
       },
       {
        "colorHex": "#FF8A1C",
-       "grams": 5.95
+       "grams": 5.953
       }
      ],
      "primeTowerGrams": 15.038
     },
     {
      "presetName": "22 Pac-Man - plate with arm wedges",
-     "parameterHash": "263de09e6ef75d5ab42ff54c363fc870e2ce95583ace11aaf7c660e08e9d09b2",
+     "parameterHash": "ea04f8dd64d69d10f1c4e13be6fbac80bfdb9630e0c75dfab2243e66eedf3e09",
      "dimensionsMm": {
       "x": 256.29,
       "y": 258.27,
       "z": 46.71
      },
-     "printTimeSeconds": 82847,
+     "printTimeSeconds": 82892,
      "filaments": [
       {
        "colorHex": "#FFCC05",
-       "grams": 78.168
+       "grams": 78.169
       },
       {
        "colorHex": "#151521",
@@ -1528,32 +1524,32 @@
       },
       {
        "colorHex": "#E8B130",
-       "grams": 12.679
+       "grams": 12.698
       },
       {
        "colorHex": "#8D241C",
-       "grams": 36.123
+       "grams": 36.143
       },
       {
        "colorHex": "#EB3527",
-       "grams": 33.765
+       "grams": 33.782
       },
       {
        "colorHex": "#FF8A1C",
-       "grams": 19.485
+       "grams": 19.489
       }
      ],
      "primeTowerGrams": 11.407
     },
     {
      "presetName": "24 Pac-Man - sign",
-     "parameterHash": "4ec31eac97138c519ebfa73e255ee504e520b1a2459804028d30aa2ce030d0a1",
+     "parameterHash": "b9cb1d98c4315d9142cb042cad434d15bfae84f8ed21ae7f2588d0589f3edf8d",
      "dimensionsMm": {
       "x": 119.4,
       "y": 117.54,
       "z": 140.53
      },
-     "printTimeSeconds": 77687,
+     "printTimeSeconds": 77681,
      "filaments": [
       {
        "colorHex": "#151521",
@@ -1612,13 +1608,13 @@
     },
     {
      "presetName": "25 Sign plate",
-     "parameterHash": "93a825fd11d6e21af4fa61dca0e11c1e69b361b4759519975e4fe4485b0df9e4",
+     "parameterHash": "27f59e5c11942c2b613d051e94377b2bd29a65d37f3cf488ae684aa79184a53d",
      "dimensionsMm": {
       "x": 258.5,
       "y": 261.56,
       "z": 46.71
      },
-     "printTimeSeconds": 82375,
+     "printTimeSeconds": 82382,
      "filaments": [
       {
        "colorHex": "#FFCC05",
@@ -1677,21 +1673,21 @@
     },
     {
      "presetName": "26 Sign plate rows",
-     "parameterHash": "c08fe9c09c7d70f5829f1e6337b6607d73627a09aaf7ac090d5b61df2d2a98a9",
+     "parameterHash": "0c585738847cb5c8bb3ff17c12270ea4f46d39e3ed1f20eb5c23afd56084ca88",
      "dimensionsMm": {
       "x": 258.5,
       "y": 261.56,
       "z": 46.71
      },
-     "printTimeSeconds": 82392,
+     "printTimeSeconds": 82410,
      "filaments": [
       {
        "colorHex": "#FFCC05",
-       "grams": 93.025
+       "grams": 93.045
       },
       {
        "colorHex": "#151521",
-       "grams": 29.787
+       "grams": 29.789
       },
       {
        "colorHex": "#18365A",
@@ -1707,7 +1703,7 @@
       },
       {
        "colorHex": "#8C96A6",
-       "grams": 10.609
+       "grams": 10.612
       },
       {
        "colorHex": "#FFF3D6",
@@ -1723,44 +1719,44 @@
       },
       {
        "colorHex": "#EB3527",
-       "grams": 20.692
+       "grams": 20.693
       },
       {
        "colorHex": "#FF8A1C",
-       "grams": 7.191
+       "grams": 7.215
       },
       {
        "colorHex": "#FF9854",
-       "grams": 15.09
+       "grams": 15.126
       },
       {
        "colorHex": "#EE9120",
-       "grams": 19.463
+       "grams": 19.528
       }
      ],
      "primeTowerGrams": 11.545
     },
     {
      "presetName": "27 Sign storage",
-     "parameterHash": "ee5e6f2c1625a749c97e121ddd0954a03a985a8dd5b2b6080d0d180cbab9fddd",
+     "parameterHash": "521265217d42c8e1e54a93803e436fcf7674e308cef8772deb794ae35bde4090",
      "dimensionsMm": {
       "x": 119.4,
       "y": 154.36,
       "z": 171.97
      },
-     "printTimeSeconds": 88188,
+     "printTimeSeconds": 88144,
      "filaments": [
       {
        "colorHex": "#151521",
-       "grams": 57.318
+       "grams": 57.352
       },
       {
        "colorHex": "#FFCC05",
-       "grams": 102.459
+       "grams": 102.516
       },
       {
        "colorHex": "#EE9120",
-       "grams": 5.92
+       "grams": 5.945
       },
       {
        "colorHex": "#FF8A1C",
@@ -1768,27 +1764,27 @@
       },
       {
        "colorHex": "#FF9854",
-       "grams": 3.262
+       "grams": 3.261
       },
       {
        "colorHex": "#18365A",
-       "grams": 22.978
+       "grams": 22.986
       },
       {
        "colorHex": "#FFF3D6",
-       "grams": 22.063
+       "grams": 22.073
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.663
+       "grams": 3.67
       },
       {
        "colorHex": "#8D241C",
-       "grams": 12.146
+       "grams": 12.14
       },
       {
        "colorHex": "#EB3527",
-       "grams": 18.434
+       "grams": 18.424
       },
       {
        "colorHex": "#9397A2",
@@ -1796,24 +1792,24 @@
       },
       {
        "colorHex": "#669ABC",
-       "grams": 2.755
+       "grams": 2.761
       },
       {
        "colorHex": "#E8B130",
-       "grams": 7.135
+       "grams": 7.151
       }
      ],
      "primeTowerGrams": 25.776
     },
     {
      "presetName": "28 Sign - centre section",
-     "parameterHash": "d1422020755b36eb0c5823b5ec6a2b71614532ea86a9e2e3ef12867f439f1dce",
+     "parameterHash": "b5cfa6fb98b6d6350cff3ae6fcd7ad3672d6bf2e7e3aa531cfc9fce895c44515",
      "dimensionsMm": {
       "x": 106.18,
       "y": 52.59,
       "z": 140.53
      },
-     "printTimeSeconds": 51653,
+     "printTimeSeconds": 51651,
      "filaments": [
       {
        "colorHex": "#A0A0A0",
@@ -1825,7 +1821,7 @@
       },
       {
        "colorHex": "#FFCC05",
-       "grams": 71.004
+       "grams": 71
       },
       {
        "colorHex": "#EE9120",
@@ -1860,82 +1856,82 @@
     },
     {
      "presetName": "29 Sonic - sign",
-     "parameterHash": "d30a88374d4c422a656e28ffeba69591b4c20c73222db3eb15d6c894c64aa914",
+     "parameterHash": "5036e161024ba813e0441160e4725e6fc578c0fd6081e25450d2dea626865da0",
      "dimensionsMm": {
       "x": 133.98,
       "y": 115.33,
       "z": 144.64
      },
-     "printTimeSeconds": 96635,
+     "printTimeSeconds": 96375,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 38.591
+       "grams": 38.604
       },
       {
        "colorHex": "#1466DC",
-       "grams": 92.434
+       "grams": 92.467
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 23.495
+       "grams": 23.513
       },
       {
        "colorHex": "#F2B371",
-       "grams": 26.838
+       "grams": 26.863
       },
       {
        "colorHex": "#E82C33",
-       "grams": 27.011
+       "grams": 27.049
       },
       {
        "colorHex": "#FF9854",
-       "grams": 3.9
+       "grams": 3.903
       },
       {
        "colorHex": "#18365A",
-       "grams": 17.934
+       "grams": 17.958
       },
       {
        "colorHex": "#FFF3D6",
-       "grams": 11.798
+       "grams": 11.825
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.613
+       "grams": 3.621
       },
       {
        "colorHex": "#FFC631",
-       "grams": 4.724
+       "grams": 4.734
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.127
+       "grams": 2.134
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.077
+       "grams": 3.099
       },
       {
        "colorHex": "#E8B130",
-       "grams": 9.707
+       "grams": 9.747
       }
      ],
      "primeTowerGrams": 31.631
     },
     {
      "presetName": "30 Galleri Arcade",
-     "parameterHash": "e79f8cf668abbfcc855baa02fec6e5100059a625a22d882ee27c2e902308156a",
+     "parameterHash": "42d2f5731ea458e6cf6326a128e3657c3508433708e2e1597c6459dbc6dc17d7",
      "dimensionsMm": {
       "x": 157.17,
       "y": 37.15,
       "z": 124.96
      },
-     "printTimeSeconds": 32306,
+     "printTimeSeconds": 32215,
      "filaments": [
       {
        "colorHex": "#2657B6",
-       "grams": 0.947
+       "grams": 0.945
       },
       {
        "colorHex": "#FFC631",
@@ -1943,59 +1939,59 @@
       },
       {
        "colorHex": "#F7B678",
-       "grams": 8.977
+       "grams": 8.962
       },
       {
        "colorHex": "#191D31",
-       "grams": 33.646
+       "grams": 33.59
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 20.94
+       "grams": 20.906
       },
       {
        "colorHex": "#4A2921",
-       "grams": 0.406
+       "grams": 0.405
       },
       {
        "colorHex": "#E32635",
-       "grams": 4.01
+       "grams": 4.004
       },
       {
        "colorHex": "#844429",
-       "grams": 2.104
+       "grams": 2.1
       },
       {
        "colorHex": "#E32424",
-       "grams": 0.929
+       "grams": 0.928
       },
       {
        "colorHex": "#223349",
-       "grams": 13.195
+       "grams": 13.173
       },
       {
        "colorHex": "#FCF9EF",
-       "grams": 0.69
+       "grams": 0.689
       },
       {
        "colorHex": "#F5BD81",
-       "grams": 8.977
+       "grams": 8.962
       },
       {
        "colorHex": "#159348",
-       "grams": 3.978
+       "grams": 3.971
       },
       {
        "colorHex": "#724836",
-       "grams": 2.104
+       "grams": 2.1
       },
       {
        "colorHex": "#20A744",
-       "grams": 0.929
+       "grams": 0.928
       },
       {
        "colorHex": "#FF9ABC",
-       "grams": 12.588
+       "grams": 12.568
       },
       {
        "colorHex": "#485FC8",
@@ -2007,11 +2003,11 @@
       },
       {
        "colorHex": "#E3264C",
-       "grams": 3.906
+       "grams": 3.9
       },
       {
        "colorHex": "#EE283E",
-       "grams": 10.568
+       "grams": 10.551
       },
       {
        "colorHex": "#2849BD",
@@ -2019,7 +2015,7 @@
       },
       {
        "colorHex": "#3034A9",
-       "grams": 3.906
+       "grams": 3.9
       },
       {
        "colorHex": "#851936",
@@ -2035,23 +2031,23 @@
       },
       {
        "colorHex": "#DB2552",
-       "grams": 3.906
+       "grams": 3.9
       }
      ]
     },
     {
      "presetName": "31 Mario",
-     "parameterHash": "5dda980e9a51ae2e827962e674dfc6432844103d07075ad81b571bcc7aa90776",
+     "parameterHash": "2628f5772771a803f1336c0ef249919e9852406d8b7787b6ce314e0c99da2e77",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.95,
       "z": 143.9
      },
-     "printTimeSeconds": 87840,
+     "printTimeSeconds": 87858,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 39.666
+       "grams": 39.644
       },
       {
        "colorHex": "#F7B678",
@@ -2059,7 +2055,7 @@
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 26.417
+       "grams": 26.367
       },
       {
        "colorHex": "#4A2921",
@@ -2079,7 +2075,7 @@
       },
       {
        "colorHex": "#844429",
-       "grams": 24.74
+       "grams": 24.736
       },
       {
        "colorHex": "#E32424",
@@ -2106,86 +2102,86 @@
     },
     {
      "presetName": "32 Luigi",
-     "parameterHash": "458ef61f7e61ae52d8af2bc006d59bab48ebec9039e14f5c7e23efa11a5f053c",
+     "parameterHash": "29a20456a41a31bb19c2a3bf870f47086f4dc936841f4ce271f9fed537340c9c",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.95,
       "z": 143.9
      },
-     "printTimeSeconds": 87879,
+     "printTimeSeconds": 88213,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 39.736
+       "grams": 39.725
       },
       {
        "colorHex": "#F5BD81",
-       "grams": 87.576
+       "grams": 87.556
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 26.81
+       "grams": 26.796
       },
       {
        "colorHex": "#4A2921",
-       "grams": 3.144
+       "grams": 3.139
       },
       {
        "colorHex": "#159348",
-       "grams": 22.464
+       "grams": 22.461
       },
       {
        "colorHex": "#2657B6",
-       "grams": 9.98
+       "grams": 9.965
       },
       {
        "colorHex": "#FFC631",
-       "grams": 2.484
+       "grams": 2.478
       },
       {
        "colorHex": "#724836",
-       "grams": 25.039
+       "grams": 25.016
       },
       {
        "colorHex": "#20A744",
-       "grams": 18.934
+       "grams": 18.903
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.105
+       "grams": 3.096
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.09
+       "grams": 2.083
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.024
+       "grams": 3.006
       },
       {
        "colorHex": "#E8B130",
-       "grams": 9.583
+       "grams": 9.55
       }
      ],
      "primeTowerGrams": 28.314
     },
     {
      "presetName": "33 Kirby",
-     "parameterHash": "cc1cee3c633d8bccbf3acf91d9f2d284d842bde359a3bfeeb50329302964a99d",
+     "parameterHash": "0df45f4d27cca0db0865ef54745cc0d20a1eaf96daa512cb007639cc2e264d15",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 129.98
      },
-     "printTimeSeconds": 64582,
+     "printTimeSeconds": 64578,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 42.864
+       "grams": 42.782
       },
       {
        "colorHex": "#FF9ABC",
-       "grams": 89.36
+       "grams": 87.018
       },
       {
        "colorHex": "#485FC8",
@@ -2201,7 +2197,7 @@
       },
       {
        "colorHex": "#E3264C",
-       "grams": 33.654
+       "grams": 37.331
       },
       {
        "colorHex": "#19A695",
@@ -2220,29 +2216,29 @@
        "grams": 8.928
       }
      ],
-     "primeTowerGrams": 17.697
+     "primeTowerGrams": 17.989
     },
     {
      "presetName": "34 Blinky",
-     "parameterHash": "838a7a7a3fb3cc57c7859301e209a8fa2718aa4b6f8f4cd28d72ed8eb2578ec2",
+     "parameterHash": "ebeb53c0bd5f89ea5200c47a9a73e8d06a1048e19491e92caf3f65e642e22184",
      "dimensionsMm": {
       "x": 103.03,
       "y": 100.27,
       "z": 129.98
      },
-     "printTimeSeconds": 62727,
+     "printTimeSeconds": 62612,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 45.42
+       "grams": 44.505
       },
       {
        "colorHex": "#EE283E",
-       "grams": 82.413
+       "grams": 80.553
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 3.58
+       "grams": 2.823
       },
       {
        "colorHex": "#2849BD",
@@ -2250,7 +2246,7 @@
       },
       {
        "colorHex": "#3034A9",
-       "grams": 35.485
+       "grams": 38.606
       },
       {
        "colorHex": "#19A695",
@@ -2269,25 +2265,25 @@
        "grams": 8.925
       }
      ],
-     "primeTowerGrams": 18.803
+     "primeTowerGrams": 19.095
     },
     {
      "presetName": "35 Boo",
-     "parameterHash": "137e5a0cf6e13105e6f8189ad4a0e1262682b8616bec81581fab69365a3bc599",
+     "parameterHash": "8ee2c35d31a4512747ea4d443c4d88970048e9b616d1b3e277311902d9cb3a82",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 129.98
      },
-     "printTimeSeconds": 66934,
+     "printTimeSeconds": 66929,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 38.63
+       "grams": 38.382
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 86.421
+       "grams": 84.058
       },
       {
        "colorHex": "#FFA2AD",
@@ -2303,7 +2299,7 @@
       },
       {
        "colorHex": "#DB2552",
-       "grams": 34.888
+       "grams": 38.748
       },
       {
        "colorHex": "#19A695",
@@ -2322,25 +2318,25 @@
        "grams": 9.176
       }
      ],
-     "primeTowerGrams": 19.534
+     "primeTowerGrams": 19.827
     },
     {
      "presetName": "40 Galleri Space",
-     "parameterHash": "1a65fdfa26ed6efc9c22dbcbdfbd5adf0bc47ac9a5571427d679a84d91967daa",
+     "parameterHash": "14cbdc0f7174fbd43c2b10c8e319ada45f52967b30f9d61789d168887e0a1179",
      "dimensionsMm": {
       "x": 160.34,
       "y": 32.91,
       "z": 122.41
      },
-     "printTimeSeconds": 33945,
+     "printTimeSeconds": 33892,
      "filaments": [
       {
        "colorHex": "#101624",
-       "grams": 1.798
+       "grams": 1.796
       },
       {
        "colorHex": "#8F9DAF",
-       "grams": 0.798
+       "grams": 0.797
       },
       {
        "colorHex": "#DE273C",
@@ -2348,47 +2344,47 @@
       },
       {
        "colorHex": "#262731",
-       "grams": 8.622
+       "grams": 8.613
       },
       {
        "colorHex": "#191D31",
-       "grams": 32.411
+       "grams": 32.377
       },
       {
        "colorHex": "#232631",
-       "grams": 1.718
+       "grams": 1.716
       },
       {
        "colorHex": "#353742",
-       "grams": 0.758
+       "grams": 0.757
       },
       {
        "colorHex": "#808693",
-       "grams": 2.803
+       "grams": 2.8
       },
       {
        "colorHex": "#223349",
-       "grams": 12.82
+       "grams": 12.806
       },
       {
        "colorHex": "#FCF9EF",
-       "grams": 0.888
+       "grams": 0.887
       },
       {
        "colorHex": "#F4F4EF",
-       "grams": 8.638
+       "grams": 8.629
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 11.408
+       "grams": 11.396
       },
       {
        "colorHex": "#E8ECF4",
-       "grams": 0.989
+       "grams": 0.988
       },
       {
        "colorHex": "#2F3747",
-       "grams": 3.008
+       "grams": 3.005
       },
       {
        "colorHex": "#937050",
@@ -2400,19 +2396,19 @@
       },
       {
        "colorHex": "#8BBE82",
-       "grams": 10.373
+       "grams": 10.362
       },
       {
        "colorHex": "#627C52",
-       "grams": 0.112
+       "grams": 0.111
       },
       {
        "colorHex": "#E3A490",
-       "grams": 0.298
+       "grams": 0.297
       },
       {
        "colorHex": "#896840",
-       "grams": 3.187
+       "grams": 3.184
       },
       {
        "colorHex": "#B39575",
@@ -2420,11 +2416,11 @@
       },
       {
        "colorHex": "#F0821C",
-       "grams": 4.074
+       "grams": 4.07
       },
       {
        "colorHex": "#E9EDF1",
-       "grams": 7.932
+       "grams": 7.924
       },
       {
        "colorHex": "#65E2FF",
@@ -2432,7 +2428,7 @@
       },
       {
        "colorHex": "#68D9E7",
-       "grams": 3.187
+       "grams": 3.184
       },
       {
        "colorHex": "#CCD1DD",
@@ -2444,31 +2440,31 @@
       },
       {
        "colorHex": "#9DAABB",
-       "grams": 8.181
+       "grams": 8.173
       },
       {
        "colorHex": "#697582",
-       "grams": 2.034
+       "grams": 2.031
       },
       {
        "colorHex": "#657284",
-       "grams": 1.718
+       "grams": 1.716
       },
       {
        "colorHex": "#BDC9D3",
-       "grams": 3.008
+       "grams": 3.005
       }
      ]
     },
     {
      "presetName": "41 Darth Vader",
-     "parameterHash": "b6bf75cdfe504c987cef00bc0cd66f75d42f5b03bcb54a63b3d4163e89d91420",
+     "parameterHash": "bf1e01afd2f2a6b5c82d4d7a013f581350c79b879b6738e7565b7c95d6d00535",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 129.98
      },
-     "printTimeSeconds": 76303,
+     "printTimeSeconds": 76302,
      "filaments": [
       {
        "colorHex": "#191D31",
@@ -2523,13 +2519,13 @@
     },
     {
      "presetName": "42 Stormtrooper",
-     "parameterHash": "e2abde77a11d3f4c8d431405f1151c768a519b50142c4d84838a427e4c3ea1fa",
+     "parameterHash": "effb6b022fa6b175e29e05fd51f71aaa101ca9614ac0409dbbf05909953c9903",
      "dimensionsMm": {
       "x": 134,
       "y": 100.27,
       "z": 129.98
      },
-     "printTimeSeconds": 75626,
+     "printTimeSeconds": 75631,
      "filaments": [
       {
        "colorHex": "#191D31",
@@ -2580,29 +2576,29 @@
     },
     {
      "presetName": "43 Grogu",
-     "parameterHash": "9b310ab9da7b779af044a244cd4ff357d6a51593a3c6a568900489693ae61d4a",
+     "parameterHash": "f3b23708e47998ae894afcbb234c792ab827792069d08bd0412c5f552900b59a",
      "dimensionsMm": {
       "x": 163.98,
       "y": 100.27,
       "z": 133.64
      },
-     "printTimeSeconds": 83048,
+     "printTimeSeconds": 82585,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 41.646
+       "grams": 41.794
       },
       {
        "colorHex": "#8BBE82",
-       "grams": 88.511
+       "grams": 91.163
       },
       {
        "colorHex": "#627C52",
-       "grams": 2.592
+       "grams": 2.593
       },
       {
        "colorHex": "#101624",
-       "grams": 2.263
+       "grams": 2.261
       },
       {
        "colorHex": "#F6F4E9",
@@ -2610,64 +2606,64 @@
       },
       {
        "colorHex": "#E3A490",
-       "grams": 4.449
+       "grams": 4.429
       },
       {
        "colorHex": "#937050",
-       "grams": 6.702
+       "grams": 6.838
       },
       {
        "colorHex": "#F0D8B1",
-       "grams": 12.389
+       "grams": 12.366
       },
       {
        "colorHex": "#896840",
-       "grams": 39.977
+       "grams": 43.505
       },
       {
        "colorHex": "#B39575",
-       "grams": 16.958
+       "grams": 8.86
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.348
+       "grams": 3.337
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.253
+       "grams": 2.246
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.258
+       "grams": 3.237
       },
       {
        "colorHex": "#E8B130",
-       "grams": 10.322
+       "grams": 10.279
       }
      ],
-     "primeTowerGrams": 27.025
+     "primeTowerGrams": 26.196
     },
     {
      "presetName": "44 BB-8",
-     "parameterHash": "7ad47e0adb2cbe1c3e918e32826dd1c1ada643b2bca003d579a2ba2fb2d3b20d",
+     "parameterHash": "1a66b4cfd33ce53f29cb59c2fd4b80eb12f1ce743673fc7d6f7b5155bb90a4ec",
      "dimensionsMm": {
       "x": 103.11,
       "y": 100.58,
       "z": 129.98
      },
-     "printTimeSeconds": 73052,
+     "printTimeSeconds": 72074,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 40.956
+       "grams": 41.108
       },
       {
        "colorHex": "#E9EDF1",
-       "grams": 73.52
+       "grams": 78.725
       },
       {
        "colorHex": "#F0821C",
-       "grams": 56.371
+       "grams": 58.386
       },
       {
        "colorHex": "#8F9DAF",
@@ -2680,14 +2676,6 @@
       {
        "colorHex": "#F6F4E9",
        "grams": 0.648
-      },
-      {
-       "colorHex": "#F59123",
-       "grams": 8.442
-      },
-      {
-       "colorHex": "#A1A7B2",
-       "grams": 0.958
       },
       {
        "colorHex": "#19A695",
@@ -2706,25 +2694,25 @@
        "grams": 10.011
       }
      ],
-     "primeTowerGrams": 24.782
+     "primeTowerGrams": 23.611
     },
     {
      "presetName": "45 EVE",
-     "parameterHash": "44f37da7868380f1cc629d151899960023e0e4e2de0925334c4bfbe1ea228e92",
+     "parameterHash": "4fdd149c85a7fb9d7cec20653d6c12aeba8ee6d01b9f2e8b6cc1c4a72b52e759",
      "dimensionsMm": {
       "x": 134,
       "y": 100.27,
       "z": 129.98
      },
-     "printTimeSeconds": 71035,
+     "printTimeSeconds": 70253,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 39.818
+       "grams": 39.83
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 89.574
+       "grams": 91.101
       },
       {
        "colorHex": "#101624",
@@ -2736,11 +2724,11 @@
       },
       {
        "colorHex": "#68D9E7",
-       "grams": 36.782
+       "grams": 40.063
       },
       {
        "colorHex": "#CCD1DD",
-       "grams": 18.542
+       "grams": 11.849
       },
       {
        "colorHex": "#19A695",
@@ -2759,17 +2747,17 @@
        "grams": 11.764
       }
      ],
-     "primeTowerGrams": 22.151
+     "primeTowerGrams": 21.338
     },
     {
      "presetName": "46 Bender",
-     "parameterHash": "1d519c6433cb300ebf8204049191a219552a5023016cf5c4d4887961a411f8a2",
+     "parameterHash": "3f732f8da3508ef12bfc143e5b74acd5a6d3eaffbdb16fae46894908456ca20b",
      "dimensionsMm": {
       "x": 134,
       "y": 100.27,
       "z": 160.57
      },
-     "printTimeSeconds": 84426,
+     "printTimeSeconds": 84427,
      "filaments": [
       {
        "colorHex": "#191D31",
@@ -2820,13 +2808,13 @@
     },
     {
      "presetName": "50 Galleri Animals",
-     "parameterHash": "e7634a266882be117e1f9b6ef0b5c822ad29469619d407bbd2d036a8c270bb92",
+     "parameterHash": "c25b6d136d353e5f67b0350c44aff3b92a60372aa7cf7f7204e923444ccaa371",
      "dimensionsMm": {
       "x": 157.17,
       "y": 32.79,
       "z": 128.77
      },
-     "printTimeSeconds": 30630,
+     "printTimeSeconds": 30637,
      "filaments": [
       {
        "colorHex": "#F6F4E9",
@@ -2842,11 +2830,11 @@
       },
       {
        "colorHex": "#E89547",
-       "grams": 10.94
+       "grams": 10.942
       },
       {
        "colorHex": "#191D31",
-       "grams": 32.747
+       "grams": 32.754
       },
       {
        "colorHex": "#FC91A5",
@@ -2858,7 +2846,7 @@
       },
       {
        "colorHex": "#FFEAD2",
-       "grams": 1.331
+       "grams": 1.332
       },
       {
        "colorHex": "#F6E6CE",
@@ -2866,7 +2854,7 @@
       },
       {
        "colorHex": "#223349",
-       "grams": 12.608
+       "grams": 12.611
       },
       {
        "colorHex": "#FCF9EF",
@@ -2874,7 +2862,7 @@
       },
       {
        "colorHex": "#BD7649",
-       "grams": 9.253
+       "grams": 9.255
       },
       {
        "colorHex": "#784733",
@@ -2882,7 +2870,7 @@
       },
       {
        "colorHex": "#633B2F",
-       "grams": 3.299
+       "grams": 3.3
       },
       {
        "colorHex": "#FFD09A",
@@ -2894,7 +2882,7 @@
       },
       {
        "colorHex": "#F5EFE1",
-       "grams": 10.514
+       "grams": 10.517
       },
       {
        "colorHex": "#E8DBD0",
@@ -2918,7 +2906,7 @@
       },
       {
        "colorHex": "#74BE51",
-       "grams": 10.857
+       "grams": 10.86
       },
       {
        "colorHex": "#77BC54",
@@ -2930,11 +2918,11 @@
       },
       {
        "colorHex": "#FDF3EE",
-       "grams": 11.397
+       "grams": 11.399
       },
       {
        "colorHex": "#F5A0AD",
-       "grams": 1.638
+       "grams": 1.639
       },
       {
        "colorHex": "#F3C3CF",
@@ -2948,25 +2936,25 @@
     },
     {
      "presetName": "51 Cat",
-     "parameterHash": "b6b89e15fc712db8da8dcff047ea49e7d408b81c91458d6797725a727d02efb7",
+     "parameterHash": "fc5086b065c935b9c4e73d563c3abaf648c02c92827bb01dd18dc8e6aaaad78d",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 153.48
      },
-     "printTimeSeconds": 79303,
+     "printTimeSeconds": 79494,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 42.417
+       "grams": 42.53
       },
       {
        "colorHex": "#E89547",
-       "grams": 85.844
+       "grams": 82.333
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 9.488
+       "grams": 9.48
       },
       {
        "colorHex": "#FC91A5",
@@ -2978,56 +2966,56 @@
       },
       {
        "colorHex": "#FFEAD2",
-       "grams": 16.228
+       "grams": 15.453
       },
       {
        "colorHex": "#DE273C",
-       "grams": 3.189
+       "grams": 3.18
       },
       {
        "colorHex": "#FFC631",
-       "grams": 4.954
+       "grams": 4.947
       },
       {
        "colorHex": "#F6E6CE",
-       "grams": 38.549
+       "grams": 42.178
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.388
+       "grams": 3.381
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.279
+       "grams": 2.272
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.314
+       "grams": 3.295
       },
       {
        "colorHex": "#E8B130",
-       "grams": 10.466
+       "grams": 10.429
       }
      ],
-     "primeTowerGrams": 26.153
+     "primeTowerGrams": 26.445
     },
     {
      "presetName": "52 Dog",
-     "parameterHash": "060342b09d08fe20c12b046e2e4d03a5657ce7fd7837699943a6daa83dc29c50",
+     "parameterHash": "276724bdce6634cb669a48a61cec1c522c4f8830891b35a4287bd6590fc11cf8",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 135.73
      },
-     "printTimeSeconds": 87538,
+     "printTimeSeconds": 86774,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 42.39
+       "grams": 42.532
       },
       {
        "colorHex": "#BD7649",
-       "grams": 74.594
+       "grams": 78.226
       },
       {
        "colorHex": "#784733",
@@ -3035,11 +3023,11 @@
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 6.235
+       "grams": 6.237
       },
       {
        "colorHex": "#633B2F",
-       "grams": 26.979
+       "grams": 26.194
       },
       {
        "colorHex": "#DE273C",
@@ -3051,11 +3039,11 @@
       },
       {
        "colorHex": "#FFD09A",
-       "grams": 40.615
+       "grams": 44.298
       },
       {
        "colorHex": "#9D5639",
-       "grams": 16.993
+       "grams": 8.635
       },
       {
        "colorHex": "#19A695",
@@ -3074,25 +3062,25 @@
        "grams": 10.304
       }
      ],
-     "primeTowerGrams": 28.722
+     "primeTowerGrams": 27.893
     },
     {
      "presetName": "53 Panda",
-     "parameterHash": "79068e3499473986fcfb9780edcf4861a561c08831e36ff9c53d70a210a1a718",
+     "parameterHash": "faccb0ab7f0e522b139d5f71052599895220f83fbc46d46cc011639146cc0df9",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 147.63
      },
-     "printTimeSeconds": 80721,
+     "printTimeSeconds": 79865,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 46.507
+       "grams": 46.525
       },
       {
        "colorHex": "#F5EFE1",
-       "grams": 79.13
+       "grams": 82.585
       },
       {
        "colorHex": "#F6F4E9",
@@ -3104,15 +3092,15 @@
       },
       {
        "colorHex": "#292938",
-       "grams": 16.696
+       "grams": 15.914
       },
       {
        "colorHex": "#303040",
-       "grams": 39.433
+       "grams": 42.789
       },
       {
        "colorHex": "#252538",
-       "grams": 16.263
+       "grams": 8.188
       },
       {
        "colorHex": "#19A695",
@@ -3131,25 +3119,25 @@
        "grams": 8.783
       }
      ],
-     "primeTowerGrams": 24.767
+     "primeTowerGrams": 23.938
     },
     {
      "presetName": "54 Frog",
-     "parameterHash": "ffe310a47c1df0ddf22113369c215861ada70497cb80697088047dd20fde0e0c",
+     "parameterHash": "25174461ffee8bb60eff5d093f1127f3dd2bb432c81a6f25ab026d6510db8c8f",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 139.82
      },
-     "printTimeSeconds": 74281,
+     "printTimeSeconds": 74217,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 40.472
+       "grams": 40.595
       },
       {
        "colorHex": "#74BE51",
-       "grams": 86.504
+       "grams": 83.381
       },
       {
        "colorHex": "#DAE984",
@@ -3165,11 +3153,11 @@
       },
       {
        "colorHex": "#77BC54",
-       "grams": 37.018
+       "grams": 40.456
       },
       {
        "colorHex": "#D7E488",
-       "grams": 12.869
+       "grams": 12.015
       },
       {
        "colorHex": "#19A695",
@@ -3188,68 +3176,68 @@
        "grams": 8.954
       }
      ],
-     "primeTowerGrams": 23.194
+     "primeTowerGrams": 23.487
     },
     {
      "presetName": "55 Bunny",
-     "parameterHash": "964976be0036dd0fc421104cf9607af7a8914489cb7d56228efe7a771b706051",
+     "parameterHash": "02e5083ab7f4135b489df1f203d178adceeecac0dad399c9b8c65db6104a547e",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 168.34
      },
-     "printTimeSeconds": 84501,
+     "printTimeSeconds": 84098,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 43.641
+       "grams": 43.758
       },
       {
        "colorHex": "#FDF3EE",
-       "grams": 84.798
+       "grams": 88.063
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 8.298
+       "grams": 8.305
       },
       {
        "colorHex": "#FC91A5",
-       "grams": 0.768
+       "grams": 0.772
       },
       {
        "colorHex": "#F5A0AD",
-       "grams": 18.298
+       "grams": 17.519
       },
       {
        "colorHex": "#F3C3CF",
-       "grams": 38.915
+       "grams": 42.437
       },
       {
        "colorHex": "#EADDE0",
-       "grams": 15.951
+       "grams": 8.096
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.008
+       "grams": 3.004
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.031
+       "grams": 2.027
       },
       {
        "colorHex": "#669ABC",
-       "grams": 2.954
+       "grams": 2.94
       },
       {
        "colorHex": "#E8B130",
-       "grams": 9.249
+       "grams": 9.227
       }
      ],
-     "primeTowerGrams": 29.501
+     "primeTowerGrams": 28.672
     },
     {
      "presetName": "60 Galleri Legends",
-     "parameterHash": "db7dbaf275c12828405ad1b18e7927e69d4a68faa38ea70e3dcb23ce2f7be14c",
+     "parameterHash": "2dd7274c02306f858ed2b96819e9cb942bfa54e4f0c1c46911fdd21a4f23db74",
      "dimensionsMm": {
       "x": 157.17,
       "y": 36.28,
@@ -3263,11 +3251,11 @@
       },
       {
        "colorHex": "#94C244",
-       "grams": 8.913
+       "grams": 8.912
       },
       {
        "colorHex": "#191D31",
-       "grams": 32.106
+       "grams": 32.103
       },
       {
        "colorHex": "#446FA1",
@@ -3275,7 +3263,7 @@
       },
       {
        "colorHex": "#F9EEE6",
-       "grams": 3.543
+       "grams": 3.542
       },
       {
        "colorHex": "#69518E",
@@ -3283,7 +3271,7 @@
       },
       {
        "colorHex": "#223349",
-       "grams": 12.345
+       "grams": 12.343
       },
       {
        "colorHex": "#FCF9EF",
@@ -3295,11 +3283,11 @@
       },
       {
        "colorHex": "#CEBBDF",
-       "grams": 8.926
+       "grams": 8.925
       },
       {
        "colorHex": "#F5E5D2",
-       "grams": 2.826
+       "grams": 2.825
       },
       {
        "colorHex": "#353244",
@@ -3315,7 +3303,7 @@
       },
       {
        "colorHex": "#47AE95",
-       "grams": 8.211
+       "grams": 8.21
       },
       {
        "colorHex": "#FFC631",
@@ -3339,7 +3327,7 @@
       },
       {
        "colorHex": "#86B390",
-       "grams": 11.338
+       "grams": 11.337
       },
       {
        "colorHex": "#476458",
@@ -3383,7 +3371,7 @@
       },
       {
        "colorHex": "#F0AF72",
-       "grams": 7.112
+       "grams": 7.111
       },
       {
        "colorHex": "#7A3F2B",
@@ -3409,66 +3397,66 @@
     },
     {
      "presetName": "61 Cyclops",
-     "parameterHash": "863ba5204002e7c7e8ba1ba7a55a50991b12ccb66da7cd6a92f64621c6b0c722",
+     "parameterHash": "d9a87fae13d28567c0d1125f9ece0aae7a801ff5e42605ab51396bdde24d7703",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 152.4
      },
-     "printTimeSeconds": 76395,
+     "printTimeSeconds": 76656,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 41.221
+       "grams": 41.25
       },
       {
        "colorHex": "#94C244",
-       "grams": 85.138
+       "grams": 85.441
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 10.647
+       "grams": 11.11
       },
       {
        "colorHex": "#446FA1",
-       "grams": 1.418
+       "grams": 1.613
       },
       {
        "colorHex": "#F9EEE6",
-       "grams": 28.524
+       "grams": 28.748
       },
       {
        "colorHex": "#69518E",
-       "grams": 23.618
+       "grams": 23.759
       },
       {
        "colorHex": "#19A695",
-       "grams": 2.927
+       "grams": 3
       },
       {
        "colorHex": "#9397A2",
-       "grams": 1.977
+       "grams": 2.027
       },
       {
        "colorHex": "#669ABC",
-       "grams": 2.855
+       "grams": 2.928
       },
       {
        "colorHex": "#E8B130",
-       "grams": 8.942
+       "grams": 9.193
       }
      ],
      "primeTowerGrams": 25.122
     },
     {
      "presetName": "62 Vampire",
-     "parameterHash": "03186dc14290259888eb8cd2e4ad34ea13828a56bc43f56597a297141056264e",
+     "parameterHash": "649c606a00213d605990ca1dcafcd3382262a80c89fbf685df90869277982e96",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 153.48
      },
-     "printTimeSeconds": 79967,
+     "printTimeSeconds": 79961,
      "filaments": [
       {
        "colorHex": "#191D31",
@@ -3519,13 +3507,13 @@
     },
     {
      "presetName": "63 Dragon",
-     "parameterHash": "1bb83a4037946bed3862367e25bd991b25bef6daf7302aec9a3cfefa8f8f9a7b",
+     "parameterHash": "e54a0a1440bf1d77fc1cdf1d1bfd9abed08553b90cf5dc067d7213836f7b0f74",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 152.4
      },
-     "printTimeSeconds": 80028,
+     "printTimeSeconds": 80026,
      "filaments": [
       {
        "colorHex": "#191D31",
@@ -3580,25 +3568,25 @@
     },
     {
      "presetName": "64 Zombie",
-     "parameterHash": "ea64ec8f0e64bcc6c8379ea03be1725a71efec84db23ff0712f41b4a18b747cd",
+     "parameterHash": "9917cf076d6da45eacb5e4dea4a1410be0849c0e987a2fbc469a9e28b12c138e",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 129.98
      },
-     "printTimeSeconds": 71971,
+     "printTimeSeconds": 72267,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 40.896
+       "grams": 40.881
       },
       {
        "colorHex": "#86B390",
-       "grams": 97.424
+       "grams": 97.376
       },
       {
        "colorHex": "#476458",
-       "grams": 2.042
+       "grams": 2.041
       },
       {
        "colorHex": "#F6F4E9",
@@ -3606,40 +3594,40 @@
       },
       {
        "colorHex": "#715448",
-       "grams": 23.802
+       "grams": 23.778
       },
       {
        "colorHex": "#60577E",
-       "grams": 17.534
+       "grams": 17.497
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.071
+       "grams": 3.061
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.034
+       "grams": 2.027
       },
       {
        "colorHex": "#669ABC",
-       "grams": 2.945
+       "grams": 2.927
       },
       {
        "colorHex": "#E8B130",
-       "grams": 9.208
+       "grams": 9.17
       }
      ],
      "primeTowerGrams": 21.073
     },
     {
      "presetName": "65 Unicorn",
-     "parameterHash": "063ebd9c84b770341e977d199b57cd2bce6331128c38feae94123f22e6de54d4",
+     "parameterHash": "08919d334a785227814cbfc2eae78688c41ed462f91067a4f653b7c1c235f89a",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.27,
       "z": 161.02
      },
-     "printTimeSeconds": 82504,
+     "printTimeSeconds": 82505,
      "filaments": [
       {
        "colorHex": "#191D31",
@@ -3698,21 +3686,21 @@
     },
     {
      "presetName": "66 Viking",
-     "parameterHash": "b17eb6cc89d4ddee197f6edb976d1ef8f9282496438a97c6198605ca6d9f2d72",
+     "parameterHash": "2ca393c27f8cf46af822d2fd02ecd95d5672922ef1e0c97f81d8c69f4121bde0",
      "dimensionsMm": {
       "x": 148.33,
       "y": 100.89,
       "z": 149.31
      },
-     "printTimeSeconds": 89477,
+     "printTimeSeconds": 89524,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 40.63
+       "grams": 40.592
       },
       {
        "colorHex": "#F0AF72",
-       "grams": 89.228
+       "grams": 89.227
       },
       {
        "colorHex": "#F6F4E9",
@@ -3720,7 +3708,7 @@
       },
       {
        "colorHex": "#7A3F2B",
-       "grams": 1.437
+       "grams": 1.438
       },
       {
        "colorHex": "#A34421",
@@ -3736,7 +3724,7 @@
       },
       {
        "colorHex": "#774E2F",
-       "grams": 25.745
+       "grams": 25.742
       },
       {
        "colorHex": "#7C4930",
@@ -3744,7 +3732,7 @@
       },
       {
        "colorHex": "#F8E8B4",
-       "grams": 27.236
+       "grams": 27.18
       },
       {
        "colorHex": "#19A695",
@@ -3767,25 +3755,25 @@
     },
     {
      "presetName": "70 Cylinder - high",
-     "parameterHash": "f15934643cbaf48b5a9c5d94258c5b5a2bb48eb65b97cc345082b4dbfc694193",
+     "parameterHash": "c3d6a6dafdb775300551f511728f1e5ef8a7d7280ef817c4d19c5be826be329b",
      "dimensionsMm": {
       "x": 124.95,
       "y": 121.92,
       "z": 140.53
      },
-     "printTimeSeconds": 80633,
+     "printTimeSeconds": 80628,
      "filaments": [
       {
        "colorHex": "#151521",
-       "grams": 53.247
+       "grams": 53.214
       },
       {
        "colorHex": "#FFCC05",
-       "grams": 96.306
+       "grams": 96.281
       },
       {
        "colorHex": "#EE9120",
-       "grams": 6.274
+       "grams": 6.271
       },
       {
        "colorHex": "#FF8A1C",
@@ -3801,44 +3789,44 @@
       },
       {
        "colorHex": "#FFF3D6",
-       "grams": 9.15
+       "grams": 9.153
       },
       {
        "colorHex": "#19A695",
-       "grams": 6.442
+       "grams": 6.449
       },
       {
        "colorHex": "#8D241C",
-       "grams": 11.507
+       "grams": 11.499
       },
       {
        "colorHex": "#EB3527",
-       "grams": 17.392
+       "grams": 17.38
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.143
+       "grams": 2.147
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.439
+       "grams": 3.446
       },
       {
        "colorHex": "#E8B130",
-       "grams": 10.933
+       "grams": 10.947
       }
      ],
      "primeTowerGrams": 23.689
     },
     {
      "presetName": "71 Cylinder - middle",
-     "parameterHash": "fe3e1b73714748f6097920b0a537e9f91b263ac3697c7abed6c5ee9f804e516b",
+     "parameterHash": "0fa1b91931e8144149a63f7b5a54b2db073642c8d8239215080a20a7741e1367",
      "dimensionsMm": {
       "x": 119.4,
       "y": 122.29,
       "z": 140.53
      },
-     "printTimeSeconds": 79162,
+     "printTimeSeconds": 79163,
      "filaments": [
       {
        "colorHex": "#151521",
@@ -3897,13 +3885,13 @@
     },
     {
      "presetName": "72 Cylinder - low",
-     "parameterHash": "3846a553eae0ae13b6ff0ab3fe905cbc1f538c1762e1e141fbf57f669362979c",
+     "parameterHash": "be779202bb38c8472471ae3c78db4020894dac6f0d0ed2f82016886fc9079ebe",
      "dimensionsMm": {
       "x": 116.63,
       "y": 122.81,
       "z": 140.53
      },
-     "printTimeSeconds": 77109,
+     "printTimeSeconds": 77107,
      "filaments": [
       {
        "colorHex": "#151521",
@@ -3962,21 +3950,21 @@
     },
     {
      "presetName": "73 Cylinder - sign plate",
-     "parameterHash": "1f460043578de3c2fb6f9d552c13317c9e8416e4dd2f901a97069bd5014dd5fc",
+     "parameterHash": "78f7e13f611445e06be898f18c52599dc5848c5399ab1918ed87d20b977fceb1",
      "dimensionsMm": {
       "x": 258.5,
       "y": 261.56,
       "z": 46.71
      },
-     "printTimeSeconds": 83981,
+     "printTimeSeconds": 83976,
      "filaments": [
       {
        "colorHex": "#FFCC05",
-       "grams": 94.342
+       "grams": 94.323
       },
       {
        "colorHex": "#151521",
-       "grams": 29.803
+       "grams": 29.809
       },
       {
        "colorHex": "#18365A",
@@ -4016,24 +4004,24 @@
       },
       {
        "colorHex": "#FF9854",
-       "grams": 17.722
+       "grams": 17.706
       },
       {
        "colorHex": "#EE9120",
-       "grams": 19.286
+       "grams": 19.275
       }
      ],
      "primeTowerGrams": 11.887
     },
     {
      "presetName": "74 Right glove - cylinder",
-     "parameterHash": "f9728d0139be5750466e8a873c968ac850e5f2b84217638bf2a24ae7f34034f9",
+     "parameterHash": "3872d37a6d5a206c03b6094e22bd76c4d0bf8db80ff8c81f41bc573a9314e92c",
      "dimensionsMm": {
       "x": 192.97,
       "y": 102.48,
       "z": 140.53
      },
-     "printTimeSeconds": 93127,
+     "printTimeSeconds": 93128,
      "filaments": [
       {
        "colorHex": "#A0A0A0",
@@ -4053,7 +4041,7 @@
       },
       {
        "colorHex": "#FF8A1C",
-       "grams": 11.918
+       "grams": 11.92
       },
       {
        "colorHex": "#8D241C",
@@ -4096,13 +4084,13 @@
     },
     {
      "presetName": "75 Right glove - cylinder plate",
-     "parameterHash": "03099b4fd1f29f5cab92bce48f5452ff48f98cc260d9c754385789afb8ded7b2",
+     "parameterHash": "dd144d2304f90155bbcfbe1efd5181be3561ff873dcf4fba9f85b4b81db70a9e",
      "dimensionsMm": {
       "x": 256.49,
       "y": 258.37,
       "z": 46.71
      },
-     "printTimeSeconds": 82843,
+     "printTimeSeconds": 82867,
      "filaments": [
       {
        "colorHex": "#A0A0A0",
@@ -4142,15 +4130,15 @@
       },
       {
        "colorHex": "#8D241C",
-       "grams": 11.505
+       "grams": 11.524
       },
       {
        "colorHex": "#EB3527",
-       "grams": 14.399
+       "grams": 14.405
       },
       {
        "colorHex": "#FF8A1C",
-       "grams": 6.432
+       "grams": 6.44
       },
       {
        "colorHex": "#FF9854",
@@ -4158,44 +4146,44 @@
       },
       {
        "colorHex": "#EE9120",
-       "grams": 7.117
+       "grams": 7.135
       }
      ],
      "primeTowerGrams": 16.26
     },
     {
      "presetName": "76 Left glove - fixed",
-     "parameterHash": "d1ca58e8e90269832c69ad3e4563b51564d862b860cff850d1afc6af593cc0d3",
+     "parameterHash": "86367aa56dcbf88b51b83c4dbdb5eaa2fa65a943edffd76cf22ad63d21353133",
      "dimensionsMm": {
       "x": 192.97,
       "y": 102.48,
       "z": 140.53
      },
-     "printTimeSeconds": 79111,
+     "printTimeSeconds": 78972,
      "filaments": [
       {
        "colorHex": "#151521",
-       "grams": 42.857
+       "grams": 42.859
       },
       {
        "colorHex": "#FFCC05",
-       "grams": 85.663
+       "grams": 85.659
       },
       {
        "colorHex": "#EE9120",
-       "grams": 5.106
+       "grams": 5.105
       },
       {
        "colorHex": "#FF8A1C",
-       "grams": 9.011
+       "grams": 9.015
       },
       {
        "colorHex": "#8D241C",
-       "grams": 17.965
+       "grams": 17.97
       },
       {
        "colorHex": "#18365A",
-       "grams": 19.746
+       "grams": 19.73
       },
       {
        "colorHex": "#FF9854",
@@ -4203,44 +4191,44 @@
       },
       {
        "colorHex": "#FFF3D6",
-       "grams": 7.222
+       "grams": 7.214
       },
       {
        "colorHex": "#19A695",
-       "grams": 3.671
+       "grams": 3.66
       },
       {
        "colorHex": "#EB3527",
-       "grams": 16.629
+       "grams": 16.64
       },
       {
        "colorHex": "#9397A2",
-       "grams": 1.938
+       "grams": 1.931
       },
       {
        "colorHex": "#669ABC",
-       "grams": 2.972
+       "grams": 2.96
       },
       {
        "colorHex": "#E8B130",
-       "grams": 9.59
+       "grams": 9.559
       }
      ],
      "primeTowerGrams": 26.227
     },
     {
      "presetName": "77 Left glove - fixed plate",
-     "parameterHash": "4c1135ffb819348a049a411537ffd89102f6e229746399b5971df19f282aa230",
+     "parameterHash": "6a77ebd1015879d8aab5ac2762b4cbb3076ef456c97ca53d5147d86542ab933b",
      "dimensionsMm": {
       "x": 256.49,
       "y": 258.37,
       "z": 46.71
      },
-     "printTimeSeconds": 88567,
+     "printTimeSeconds": 88570,
      "filaments": [
       {
        "colorHex": "#FFCC05",
-       "grams": 78.237
+       "grams": 78.254
       },
       {
        "colorHex": "#151521",
@@ -4260,7 +4248,7 @@
       },
       {
        "colorHex": "#8C96A6",
-       "grams": 7.257
+       "grams": 7.254
       },
       {
        "colorHex": "#FFF3D6",
@@ -4268,34 +4256,34 @@
       },
       {
        "colorHex": "#E8B130",
-       "grams": 1.966
+       "grams": 1.965
       },
       {
        "colorHex": "#8D241C",
-       "grams": 30.4
+       "grams": 30.425
       },
       {
        "colorHex": "#EB3527",
-       "grams": 33.457
+       "grams": 33.465
       },
       {
        "colorHex": "#FF8A1C",
-       "grams": 19.916
+       "grams": 19.936
       },
       {
        "colorHex": "#FF9854",
-       "grams": 0.67
+       "grams": 0.671
       },
       {
        "colorHex": "#EE9120",
-       "grams": 20.365
+       "grams": 20.396
       }
      ],
      "primeTowerGrams": 12.628
     },
     {
      "presetName": "78 Robot claw - cylinder",
-     "parameterHash": "671ca5d0b8a4cd411bc8faebe4bf3c73f62d2ab44d1311a44d219660ca12db9c",
+     "parameterHash": "b9f4e2c7ee46e245ab0cbf7ab14f3e1c5e9ddcea4710a6c21579cf716a6c34ac",
      "dimensionsMm": {
       "x": 180.6,
       "y": 102.48,
@@ -4399,37 +4387,37 @@
     },
     {
      "presetName": "79 Spiked glove - pivot",
-     "parameterHash": "20a7493c792bb93f0a44da9748ea020857ed0ae8227eb3098244138180570ec0",
+     "parameterHash": "b1d5ba14d00b0cccd3c1429cfdaf39d73bcc3cc9e19f276e482a11519196caf8",
      "dimensionsMm": {
       "x": 195.56,
       "y": 102.48,
       "z": 142.46
      },
-     "printTimeSeconds": 105845,
+     "printTimeSeconds": 105384,
      "filaments": [
       {
        "colorHex": "#191D31",
-       "grams": 43.828
+       "grams": 43.705
       },
       {
        "colorHex": "#DB2237",
-       "grams": 116.831
+       "grams": 115.673
       },
       {
        "colorHex": "#F6F4E9",
-       "grams": 37.755
+       "grams": 37.574
       },
       {
        "colorHex": "#F2B371",
-       "grams": 2.026
+       "grams": 2.078
       },
       {
        "colorHex": "#CF2934",
-       "grams": 23.637
+       "grams": 23.515
       },
       {
        "colorHex": "#18365A",
-       "grams": 21.764
+       "grams": 21.647
       },
       {
        "colorHex": "#FF9854",
@@ -4437,34 +4425,34 @@
       },
       {
        "colorHex": "#FFF3D6",
-       "grams": 7.901
+       "grams": 7.862
       },
       {
        "colorHex": "#19A695",
-       "grams": 4.179
+       "grams": 4.136
       },
       {
        "colorHex": "#FFC631",
-       "grams": 4.012
+       "grams": 3.962
       },
       {
        "colorHex": "#9397A2",
-       "grams": 2.177
+       "grams": 2.158
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.303
+       "grams": 3.272
       },
       {
        "colorHex": "#E8B130",
-       "grams": 10.895
+       "grams": 10.794
       }
      ],
      "primeTowerGrams": 29.295
     },
     {
      "presetName": "82 Sign rows - centre section",
-     "parameterHash": "5b83475fe23accc65843ef5a6975a7254af786326d100984c40bc83fc28594c0",
+     "parameterHash": "257d63c98b45ff840f823eabdc8bdd3a6791917bac3250571f8743c744c9ce58",
      "dimensionsMm": {
       "x": 106.18,
       "y": 52.59,
@@ -4517,21 +4505,21 @@
     },
     {
      "presetName": "83 My message - plate",
-     "parameterHash": "64a5fbf87bc937049482d700d6679a308ea66264fe67a8ba2a5c14a9c51ed319",
+     "parameterHash": "14e609ab6bdee4dc3716ab3f7d00082d226845db4d8722900ee545cfa7fe357c",
      "dimensionsMm": {
       "x": 258.5,
       "y": 261.56,
       "z": 46.71
      },
-     "printTimeSeconds": 82341,
+     "printTimeSeconds": 82345,
      "filaments": [
       {
        "colorHex": "#FFCC05",
-       "grams": 93.023
+       "grams": 93.043
       },
       {
        "colorHex": "#151521",
-       "grams": 29.787
+       "grams": 29.789
       },
       {
        "colorHex": "#18365A",
@@ -4547,7 +4535,7 @@
       },
       {
        "colorHex": "#8C96A6",
-       "grams": 10.609
+       "grams": 10.612
       },
       {
        "colorHex": "#FFF3D6",
@@ -4563,19 +4551,19 @@
       },
       {
        "colorHex": "#EB3527",
-       "grams": 20.692
+       "grams": 20.693
       },
       {
        "colorHex": "#FF8A1C",
-       "grams": 7.191
+       "grams": 7.215
       },
       {
        "colorHex": "#FF9854",
-       "grams": 15.088
+       "grams": 15.125
       },
       {
        "colorHex": "#EE9120",
-       "grams": 19.461
+       "grams": 19.526
       }
      ],
      "primeTowerGrams": 11.545
@@ -4583,63 +4571,64 @@
    ]
   },
   "parametric-designs:Big Hero Megabot/Bighero_megabot.scad": {
-   "sourceSha": "9f25253e1fa55205598378ee2de934f02281009d",
-   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Big Hero Megabot/3mf/Bighero_megabot_U1.3mf:28d46738890b7cd1d64ad61bbfdc61b9d1cde8fb|Big Hero Megabot/Bighero_megabot.json:c77f5ecd097c1912b6f622a769e08c7a47b63f6f|Big Hero Megabot/Bighero_megabot.scad:9f25253e1fa55205598378ee2de934f02281009d|Big Hero Megabot/photos/20261121_155655-COLLAGE.jpg:141a680e699a73f5d907d21528e4a604dc6bc55b|Big Hero Megabot/stl/Bighero_megabot.stl:fc586e98e210b4915d25597c9f05e9321b039282|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
-   "projectHash": "54ac2b3680dbb282ef3df8f5ca001e56216c87dadbb971d7d1ed7cc9eda11b5a",
+   "sourceSha": "62fb0f5eefd7348f6e47eb8bc0f6e4fe346ccadc",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Big Hero Megabot/3mf/Bighero_megabot_U1.3mf:28d46738890b7cd1d64ad61bbfdc61b9d1cde8fb|Big Hero Megabot/Bighero_megabot.json:c77f5ecd097c1912b6f622a769e08c7a47b63f6f|Big Hero Megabot/Bighero_megabot.scad:62fb0f5eefd7348f6e47eb8bc0f6e4fe346ccadc|Big Hero Megabot/photos/20261121_155655-COLLAGE.jpg:141a680e699a73f5d907d21528e4a604dc6bc55b|Big Hero Megabot/stl/Bighero_megabot.stl:fc586e98e210b4915d25597c9f05e9321b039282|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "adf3d39293ae5935b6ca1598c939f05765e092dd0cc33a9d1a11a234436afb38",
+   "complete": true,
    "estimates": [
     {
-     "parameterHash": "21d35617d18d47ff147331999186b6fb163ebfd66729069d1e9261fc923b5f19",
+     "parameterHash": "d1d6bb5bfdc6589f8ccdf55ac791ac87f01660ad20c74a2856eb342919676fcb",
      "dimensionsMm": {
       "x": 223.86,
       "y": 189.98,
       "z": 84.53
      },
-     "printTimeSeconds": 74353,
+     "printTimeSeconds": 74347,
      "filaments": [
       {
        "colorHex": "#A0A0A0",
-       "grams": 4.906
+       "grams": 4.915
       },
       {
        "colorHex": "#1E66AE",
-       "grams": 142.814
+       "grams": 142.825
       },
       {
        "colorHex": "#F2C94C",
-       "grams": 2.329
+       "grams": 2.338
       },
       {
        "colorHex": "#111111",
-       "grams": 0.504
+       "grams": 0.506
       },
       {
        "colorHex": "#FFFFFF",
-       "grams": 0.209
+       "grams": 0.212
       }
      ],
      "primeTowerGrams": 7.497
     },
     {
      "presetName": "Ny uppsättning 1",
-     "parameterHash": "da17d7469ddb01c25295347ac60efb05008b5e3733ae58e41b53f32ac7aba881",
+     "parameterHash": "15de1f7ea156b53152f43856582acbe4b8e9b63b190e2dabbaac631fe97f172c",
      "dimensionsMm": {
       "x": 137.13,
       "y": 113.99,
       "z": 52.52
      },
-     "printTimeSeconds": 21447,
+     "printTimeSeconds": 21441,
      "filaments": [
       {
        "colorHex": "#A0A0A0",
-       "grams": 3.86
+       "grams": 3.849
       },
       {
        "colorHex": "#1E66AE",
-       "grams": 38.316
+       "grams": 38.302
       },
       {
        "colorHex": "#F2C94C",
-       "grams": 2.167
+       "grams": 2.165
       },
       {
        "colorHex": "#111111",
@@ -4652,26 +4641,26 @@
      ],
      "primeTowerGrams": 5.41
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:Box/Låda_V4.scad": {
-   "sourceSha": "aad092b56af72c801db28453e3ec70acb09a4e79",
-   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Box/3mf/Box_150x150x100_mounting.3mf:74dfceb1ee3ab668241d30b97fb6a65e4de071d2|Box/3mf/Låda_150x150_montering.3mf:16975ccf965ebf4384ff0e1b45a5f6785be587f6|Box/Låda_V4._bakscad:f16dd1d4689785d5a71eeca0213eadbb5a8ec067|Box/Låda_V4.json:4c04e1c7c0a698e5f9efca691ff694a5cfb45599|Box/Låda_V4.scad:aad092b56af72c801db28453e3ec70acb09a4e79|Box/Photos/20260605_191302.jpg:22038209ae99e946cd9c824f8947d16fd84e6a9a|Box/Photos/20260605_191349.jpg:c55e2ef550b749c171ec6a2c5d9b93670ccc886e|Box/Photos/20260605_191425.jpg:8845da348ba0c7577785688cb5215edfe2a347be|Box/Photos/20260605_191450.jpg:2a9c1ea42ec7a341d6cb850a0e9cc7f7a4bd517f|Box/Photos/20260605_191605.jpg:2b8764070c61f1b1a93438e0309436228ad67941|Box/Photos/20260605_191723.jpg:19f0309ec1f1ef398f1fbd0e9edbd5faa732f20b|Box/Photos/20260605_191848.jpg:cf29b27ec7c136c641cb78f42c89925ceb23aab9|Box/Photos/20260605_192037.jpg:73ac702e3a551ad43e11b072a8d26d3cfe7da7d0|Box/Photos/20260605_192200.jpg:8b9de9d4c9cc0643ee06875f416b33f5d8b3fdf4|Box/Photos/20260605_192250.jpg:840560e78481ee6097da80f7fda4e3bdbdf6e0b9|Box/Photos/20260605_192316.jpg:9c4d11063edfccd07444e22c8931d822a49f7928|Box/Photos/20260605_192353.jpg:dd568b7d6bf9d9d86d8e85c1274dfa4eaee0cd75|Box/Photos/20260605_192411.jpg:2223b1e91fd1b95df3afdc4e47646106360afbe2|Box/Photos/20260605_192422.jpg:8b09c7c18e09f880ea6f857673dbf7db5633abb5|Box/Photos/20260605_192554.jpg:581da4591ede3ad3341308e71f3050220a8bfec6|Box/Photos/20260605_192607.jpg:ae265027bdd466f7799c8fd0446f3352a777660a|Box/Photos/20261121_154448-COLLAGE.jpg:62f396f394d9c8a9f03299a5c0bd8b6820923a36|Box/Photos/20261121_154638-COLLAGE.jpg:6cba5231fc3aa004210a062103b0afeada7cdbe5|Box/stl/Låda_150x150_100_montering.stl:e2d9697ad897ebd2b78fb4f0ba171994c4242240|Box/stl/Låda_150x150_montering.stl:a5d0600f41530f3499624b47753c0f4ef8d5420b|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
-   "projectHash": "8e37b3d56162bcba56020de4eb7743dec5897b08bd63850f741784f49b2b9995",
+   "sourceSha": "5cefae5282cf664ed4d3a892ffee1a0c0d63c322",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Box/3mf/Box_150x150x100_mounting.3mf:74dfceb1ee3ab668241d30b97fb6a65e4de071d2|Box/3mf/Låda_150x150_montering.3mf:16975ccf965ebf4384ff0e1b45a5f6785be587f6|Box/Låda_V4._bakscad:f16dd1d4689785d5a71eeca0213eadbb5a8ec067|Box/Låda_V4.json:4c04e1c7c0a698e5f9efca691ff694a5cfb45599|Box/Låda_V4.scad:5cefae5282cf664ed4d3a892ffee1a0c0d63c322|Box/Photos/20260605_191302.jpg:22038209ae99e946cd9c824f8947d16fd84e6a9a|Box/Photos/20260605_191349.jpg:c55e2ef550b749c171ec6a2c5d9b93670ccc886e|Box/Photos/20260605_191425.jpg:8845da348ba0c7577785688cb5215edfe2a347be|Box/Photos/20260605_191450.jpg:2a9c1ea42ec7a341d6cb850a0e9cc7f7a4bd517f|Box/Photos/20260605_191605.jpg:2b8764070c61f1b1a93438e0309436228ad67941|Box/Photos/20260605_191723.jpg:19f0309ec1f1ef398f1fbd0e9edbd5faa732f20b|Box/Photos/20260605_191848.jpg:cf29b27ec7c136c641cb78f42c89925ceb23aab9|Box/Photos/20260605_192037.jpg:73ac702e3a551ad43e11b072a8d26d3cfe7da7d0|Box/Photos/20260605_192200.jpg:8b9de9d4c9cc0643ee06875f416b33f5d8b3fdf4|Box/Photos/20260605_192250.jpg:840560e78481ee6097da80f7fda4e3bdbdf6e0b9|Box/Photos/20260605_192316.jpg:9c4d11063edfccd07444e22c8931d822a49f7928|Box/Photos/20260605_192353.jpg:dd568b7d6bf9d9d86d8e85c1274dfa4eaee0cd75|Box/Photos/20260605_192411.jpg:2223b1e91fd1b95df3afdc4e47646106360afbe2|Box/Photos/20260605_192422.jpg:8b09c7c18e09f880ea6f857673dbf7db5633abb5|Box/Photos/20260605_192554.jpg:581da4591ede3ad3341308e71f3050220a8bfec6|Box/Photos/20260605_192607.jpg:ae265027bdd466f7799c8fd0446f3352a777660a|Box/Photos/20261121_154448-COLLAGE.jpg:62f396f394d9c8a9f03299a5c0bd8b6820923a36|Box/Photos/20261121_154638-COLLAGE.jpg:6cba5231fc3aa004210a062103b0afeada7cdbe5|Box/stl/Låda_150x150_100_montering.stl:e2d9697ad897ebd2b78fb4f0ba171994c4242240|Box/stl/Låda_150x150_montering.stl:a5d0600f41530f3499624b47753c0f4ef8d5420b|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "6eba563eb78fc4ea2a34500db5cf2fc2e0d5c5065bb33f8f9b8db142414e1892",
+   "complete": true,
    "estimates": [
     {
-     "parameterHash": "fa6fee7a6aae552390a044db7c77a429f4f7c6b1c99b788ccd7eeff1e528b05a",
+     "parameterHash": "a9c965477ddcbc1118352dd56c585c7368ce2e9750f8689b8736a863ee285583",
      "dimensionsMm": {
       "x": 225.95,
       "y": 171.47,
       "z": 74.2
      },
-     "printTimeSeconds": 87063,
+     "printTimeSeconds": 87094,
      "filaments": [
       {
        "colorHex": "#02C1D1",
-       "grams": 333.938
+       "grams": 333.936
       },
       {
        "colorHex": "#D6C9BF",
@@ -4682,7 +4671,7 @@
     },
     {
      "presetName": "New set 1",
-     "parameterHash": "b05972dcb0d1fbd427d41a78cc4d43629e0021736af24568ef4360a9970cdff7",
+     "parameterHash": "2b6cb1e03159aa0aef594169ee0b18d12ad0a66999cf1226014133a035622192",
      "dimensionsMm": {
       "x": 96.2,
       "y": 148.7,
@@ -4698,7 +4687,7 @@
     },
     {
      "presetName": "New set 2",
-     "parameterHash": "840e6e33a11a23481898a6f8d45495aa0f6ec470ded770c5abcf84133f0a2735",
+     "parameterHash": "44989926a3933713bf2b2651d824d7a725f5979d92d7f3d3f99a2cfd5993262d",
      "dimensionsMm": {
       "x": 218.6,
       "y": 171.47,
@@ -4712,13 +4701,13 @@
       }
      ]
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:Chain_ring/key_ring.scad": {
-   "sourceSha": "6cea67c9c0ade94e13131c7b72df79459be0f07f",
-   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Chain_ring/3mf/key_ring.3mf:0a6fff6e16ae77cc4696a07113eae7c7a3488bc5|Chain_ring/key_ring.json:6d4140a76de50fa323aa6d3540448b0e3b5db38d|Chain_ring/key_ring.scad:6cea67c9c0ade94e13131c7b72df79459be0f07f|Chain_ring/stl/key_ring.stl:a40805d671756ec9194f700859c204d15a1cf47c|Chain_ring/stl/key_ring04mm_CL350.stl:378cf6981ce238e0d95db85f0a76adec0faf2099|Chain_ring/stl/key_ring_Cl72.stl:39d4baae8bc45a0a72bf73dd68a9e604df3effdb|Chain_ring/stl/key_ring_Cl74.stl:43feb43f25f2c5ad7c78c0cbd2fa3c2e33944288|Chain_ring/stl/key_ring_Cl76.stl:210c5d067d3721f807deb1e354cdfbb1582a92c6|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
-   "projectHash": "5d8ed6da5ed018b1011e25b02fc192b13afd7c9434bb317749b1dd12e764e735",
+   "sourceSha": "9afb27f243f4d7c3d38d08ca113736cd42d7a43e",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Chain_ring/3mf/key_ring.3mf:0a6fff6e16ae77cc4696a07113eae7c7a3488bc5|Chain_ring/key_ring.json:6d4140a76de50fa323aa6d3540448b0e3b5db38d|Chain_ring/key_ring.scad:9afb27f243f4d7c3d38d08ca113736cd42d7a43e|Chain_ring/stl/key_ring.stl:a40805d671756ec9194f700859c204d15a1cf47c|Chain_ring/stl/key_ring04mm_CL350.stl:378cf6981ce238e0d95db85f0a76adec0faf2099|Chain_ring/stl/key_ring_Cl72.stl:39d4baae8bc45a0a72bf73dd68a9e604df3effdb|Chain_ring/stl/key_ring_Cl74.stl:43feb43f25f2c5ad7c78c0cbd2fa3c2e33944288|Chain_ring/stl/key_ring_Cl76.stl:210c5d067d3721f807deb1e354cdfbb1582a92c6|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "8fe33957e6630769817b8de0cd047c53d93d676f3495c2e4e933d94f592bbdb0",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "4eeb4612c739fbc86843596e5f565a2124d246ac1e5e6acc37089b4897724bab",
@@ -4815,22 +4804,22 @@
      ],
      "primeTowerGrams": 0.115
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:Flexible figure/kropp4.scad": {
-   "sourceSha": "ed256c8daba265066175cf6270a1062c3af59ecf",
-   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Flexible figure/3mf/kropp2.3mf:59a2752236ef3f47fec39e40eba63e02ad619542|Flexible figure/kropp4.json:c6eac4cbd0fbad02821a1db216c0b8f20aa3845a|Flexible figure/kropp4.scad:ed256c8daba265066175cf6270a1062c3af59ecf|Flexible figure/stl/kropp4.5.stl:5693bdc6054b0021b251e13bc5daee9c2f944aba|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
-   "projectHash": "c7e10991856a6bfe6a9919aa40fb1223725b5b84eb0d514cc2182efdcf9756fa",
+   "sourceSha": "2022790a196a54a2a8b8962d3e5252bb564e0d44",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Flexible figure/3mf/kropp2.3mf:59a2752236ef3f47fec39e40eba63e02ad619542|Flexible figure/kropp4.json:c6eac4cbd0fbad02821a1db216c0b8f20aa3845a|Flexible figure/kropp4.scad:2022790a196a54a2a8b8962d3e5252bb564e0d44|Flexible figure/stl/kropp4.5.stl:5693bdc6054b0021b251e13bc5daee9c2f944aba|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "ef90f19a51ecce5b4298aed39df870cbb29740f66b6fda46eaab800213d513a3",
+   "complete": true,
    "estimates": [
     {
-     "parameterHash": "cf39fa322eea313bf6e80c0b51e1e1c0efe98dbda4b6eb8d90c547bc62f7395c",
+     "parameterHash": "b6d1d6788499948dd418830022bbfac77f3b2998fddc6cf5e26c1364ff0603df",
      "dimensionsMm": {
       "x": 169,
       "y": 94,
       "z": 36.78
      },
-     "printTimeSeconds": 19210,
+     "printTimeSeconds": 19217,
      "filaments": [
       {
        "colorHex": "#4682B4",
@@ -4838,11 +4827,11 @@
       },
       {
        "colorHex": "#228B22",
-       "grams": 17.802
+       "grams": 17.807
       },
       {
        "colorHex": "#C0C0C0",
-       "grams": 18.666
+       "grams": 18.672
       },
       {
        "colorHex": "#000000",
@@ -4851,26 +4840,26 @@
      ],
      "primeTowerGrams": 12.677
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:Flower_pot/flower_pot.scad": {
-   "sourceSha": "b92f02171d3339fd3510820b95de79cbb2302cc0",
-   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Flower_pot/README.md:c1803061d537a5f1f93de87e4a944dc47ee1de06|Flower_pot/beta/Flower_pot_Beta.json:beccf8a315e0958780b9a154ebdacacecc2b01ec|Flower_pot/beta/Flower_pot_Beta.scad:07a694a5588470104c1cf7534ea03b42f1cf27f3|Flower_pot/beta/Flower_pot_Beta_PressClip.json:0a7e0453d30add241dcd2b55985a96582a501c46|Flower_pot/beta/Flower_pot_Beta_PressClip.scad:e9134648a89ec69201d6d4ac21d23a830b2cb2bb|Flower_pot/flower_pot.json:abdeee9d37233a844008088694f1c3f340da784e|Flower_pot/flower_pot.scad:b92f02171d3339fd3510820b95de79cbb2302cc0|Flower_pot/stl/flower_pot.stl:a870e6a31efae6a2a66c27a96cc4ba8919c31c51|Flower_pot/stl/parametric-model.stl:7c51050d79637e18ed76732d19df04b489bc4b1e|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
-   "projectHash": "0a95dbe61a93f93997ec7e5e2c2fcced73a07a345578fd70eaeaf28479494dbd",
+   "sourceSha": "0671256f6df0e60bbe4ffec8c0fb6e3de6715ebf",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Flower_pot/README.md:c1803061d537a5f1f93de87e4a944dc47ee1de06|Flower_pot/beta/Flower_pot_Beta.json:beccf8a315e0958780b9a154ebdacacecc2b01ec|Flower_pot/beta/Flower_pot_Beta.scad:3cca58d7b971f61f9c71fd859276420327ba1fe8|Flower_pot/beta/Flower_pot_Beta_PressClip.json:0a7e0453d30add241dcd2b55985a96582a501c46|Flower_pot/beta/Flower_pot_Beta_PressClip.scad:398f349f0e3a9e2baefd4874c9e68911d739d062|Flower_pot/flower_pot.json:abdeee9d37233a844008088694f1c3f340da784e|Flower_pot/flower_pot.scad:0671256f6df0e60bbe4ffec8c0fb6e3de6715ebf|Flower_pot/stl/flower_pot.stl:a870e6a31efae6a2a66c27a96cc4ba8919c31c51|Flower_pot/stl/parametric-model.stl:7c51050d79637e18ed76732d19df04b489bc4b1e|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "57942a8f935914b7df2131fdd45213d00264b74994ccd9d6f03534538c700005",
+   "complete": true,
    "estimates": [
     {
-     "parameterHash": "d85a079ec92567963bb19c029beb8e30bf40a1ba6a9bcb5c489f9f33d3782e87",
+     "parameterHash": "414e2deb7c23c0863dc4eeb13afc1b6362681b4cc96a9d640ae20fee5d3bed13",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
       "z": 166
      },
-     "printTimeSeconds": 165471,
+     "printTimeSeconds": 165378,
      "filaments": [
       {
        "colorHex": "#477B77",
-       "grams": 382.96
+       "grams": 382.982
       },
       {
        "colorHex": "#D79269",
@@ -4878,28 +4867,28 @@
       },
       {
        "colorHex": "#739B8C",
-       "grams": 122.333
+       "grams": 122.503
       },
       {
        "colorHex": "#E8BF88",
-       "grams": 109.648
+       "grams": 109.808
       }
      ],
      "primeTowerGrams": 82.938
     },
     {
      "presetName": "02 Light - continuous base",
-     "parameterHash": "579ddfcf4c91df74177ac9813f85977f39fd695ed3ff99b00b0856aee93d2e0f",
+     "parameterHash": "28536df722fce69ae86787b98b004ead6d389de9953887ed3e2aa456535313c7",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
       "z": 166
      },
-     "printTimeSeconds": 161311,
+     "printTimeSeconds": 161357,
      "filaments": [
       {
        "colorHex": "#477B77",
-       "grams": 345.898
+       "grams": 345.832
       },
       {
        "colorHex": "#D79269",
@@ -4907,28 +4896,28 @@
       },
       {
        "colorHex": "#739B8C",
-       "grams": 114.003
+       "grams": 113.796
       },
       {
        "colorHex": "#E8BF88",
-       "grams": 101.601
+       "grams": 101.417
       }
      ],
      "primeTowerGrams": 82.938
     },
     {
      "presetName": "03 Strong - continuous base",
-     "parameterHash": "7d86774d8926e0a20a6967d7a066e91e9a5df067d137a640e70fc15fb744a088",
+     "parameterHash": "cc81fc80d5d44c7579f6614e3c9317973771ce7d11f8c58e0b4433b27a060776",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
       "z": 166
      },
-     "printTimeSeconds": 193227,
+     "printTimeSeconds": 192974,
      "filaments": [
       {
        "colorHex": "#477B77",
-       "grams": 468.783
+       "grams": 468.853
       },
       {
        "colorHex": "#D79269",
@@ -4936,18 +4925,18 @@
       },
       {
        "colorHex": "#739B8C",
-       "grams": 125.037
+       "grams": 125.113
       },
       {
        "colorHex": "#E8BF88",
-       "grams": 111.451
+       "grams": 111.534
       }
      ],
      "primeTowerGrams": 82.938
     },
     {
      "presetName": "04 Balanced - split base",
-     "parameterHash": "2c38ebdb5edeb438e71f07eff3be24c154eb24eca2870295ae5a382ec1fc8210",
+     "parameterHash": "7a7ebed454b060f74cac196a6e978e0e6acf5cf2905e25b26ca7023d84c8ed82",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
@@ -4976,7 +4965,7 @@
     },
     {
      "presetName": "05 Stacked rings",
-     "parameterHash": "163a6cf483e32f92f15cd760279b49e757cca5dca83325c7b8e554b4502b01a3",
+     "parameterHash": "17cce88b4250990d4c2ebbd345f6d1f0be976c86d2c6126aab8ccb8cd3c91add",
      "dimensionsMm": {
       "x": 216,
       "y": 216,
@@ -5001,23 +4990,23 @@
     },
     {
      "presetName": "06 Single pot",
-     "parameterHash": "27d86270185839e10e97ec038389b3ad20508699cd06e98e7c5a51fa2d243dab",
+     "parameterHash": "e4cfe12ac8c1c082eee03b874d0b3eaefbf4347b67961fab5cae1b783adc8613",
      "dimensionsMm": {
       "x": 216,
       "y": 216,
       "z": 150
      },
-     "printTimeSeconds": 179352,
+     "printTimeSeconds": 179344,
      "filaments": [
       {
        "colorHex": "#477B77",
-       "grams": 1108.114
+       "grams": 1108.213
       }
      ]
     },
     {
      "presetName": "07 Clips only",
-     "parameterHash": "e7a67146f1a9ef095880a816a4fae85c917797785fb34cfbda876aeb8469e727",
+     "parameterHash": "e5fd9712d8f8f9d67695336395f8e9355f1b511f0b1b7595683111859bef365e",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
@@ -5046,13 +5035,13 @@
     },
     {
      "presetName": "08 Dowels only",
-     "parameterHash": "9d3e879b1bee0a070c7dcdf36713a4cb0b4cb84f0197627d856a4f45e2bdb570",
+     "parameterHash": "834fc4a5163a509bf9f4016c6bc95d58bbde9c55851eb647903f92220617162a",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
       "z": 166
      },
-     "printTimeSeconds": 168642,
+     "printTimeSeconds": 168324,
      "filaments": [
       {
        "colorHex": "#477B77",
@@ -5064,18 +5053,18 @@
       },
       {
        "colorHex": "#739B8C",
-       "grams": 244.999
+       "grams": 245.293
       },
       {
        "colorHex": "#E8BF88",
-       "grams": 213.445
+       "grams": 213.774
       }
      ],
      "primeTowerGrams": 117.973
     },
     {
      "presetName": "09 Classic - integral pegs",
-     "parameterHash": "5fce8412d9e86dd5dd757994cb6a4ba58419948b919ff3a83aa67a558f2340f9",
+     "parameterHash": "05dd2150149f3588d6e7c1fb8f01ff701c77072caf2c1e37cbe4fe7cd87fe1b8",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
@@ -5104,7 +5093,7 @@
     },
     {
      "presetName": "10 Beta - hidden sockets 3 mm",
-     "parameterHash": "64cf3d1add7033438afb02c450bb93b046332cc46ce24f5e9d0692edda30ee05",
+     "parameterHash": "f02f265c02c4d2dcd3f81909d37d234eb20f0877a48dc2b07b95d4231a83ca39",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
@@ -5133,13 +5122,13 @@
     },
     {
      "presetName": "11 Beta - saved 4 mm wall",
-     "parameterHash": "1fdcfdf212b8f468ddc907889bb837bd761013c63dd770b78a96a0107efc58b3",
+     "parameterHash": "13db07b4e627f8fdf37fb61c08bdde9b864b114ba7807d4c53b07b5f47cbe1af",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
       "z": 166
      },
-     "printTimeSeconds": 175289,
+     "printTimeSeconds": 175212,
      "filaments": [
       {
        "colorHex": "#477B77",
@@ -5151,18 +5140,18 @@
       },
       {
        "colorHex": "#739B8C",
-       "grams": 241.908
+       "grams": 242.213
       },
       {
        "colorHex": "#E8BF88",
-       "grams": 206.941
+       "grams": 207.275
       }
      ],
      "primeTowerGrams": 117.973
     },
     {
      "presetName": "12 PressClip - 10 mm wall",
-     "parameterHash": "72a539419331737ea893c8ab0065a9c7f747923c8e6be58dd5bafd9bdd0bcd89",
+     "parameterHash": "42540afcf11ebfdec55bd4d6afa978ae008753359c61915f3f101b10e92e3406",
      "dimensionsMm": {
       "x": 227.31,
       "y": 227.31,
@@ -5189,13 +5178,13 @@
      ],
      "primeTowerGrams": 117.973
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:Isolator/isolator.scad": {
-   "sourceSha": "556a870ed6e8e9b43ee4b9cfffecce42f7311979",
-   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Isolator/isolator.json:b76a65e01ac422c94b731ea5e38e11da4692b212|Isolator/isolator.scad:556a870ed6e8e9b43ee4b9cfffecce42f7311979|Isolator/photos/20261121_150644-COLLAGE.jpg:811c83ec10d850cba1a9a6ee7ec9cf679b369994|Isolator/stl/isolator.stl:ef399361ff73d2d9e4edbc6ea1fb6498c3f20445|Isolator/stl/isolator_3plates.stl:06608f67279263a3bc1226915e31b2dcde1797bf|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
-   "projectHash": "88fa9d5ec456c761998a322c4a78e83e1ba5d35a31d633ea62cb3c5d5fb41725",
+   "sourceSha": "fccd32c12caae3cfdbb6a5280480ff2826ab7244",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|Isolator/isolator.json:b76a65e01ac422c94b731ea5e38e11da4692b212|Isolator/isolator.scad:fccd32c12caae3cfdbb6a5280480ff2826ab7244|Isolator/photos/20261121_150644-COLLAGE.jpg:811c83ec10d850cba1a9a6ee7ec9cf679b369994|Isolator/stl/isolator.stl:ef399361ff73d2d9e4edbc6ea1fb6498c3f20445|Isolator/stl/isolator_3plates.stl:06608f67279263a3bc1226915e31b2dcde1797bf|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "be9604ea5cc5b35cc475a938661e4d8a7fc2c188bc15fb625c08596adaae0d2b",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "8dc2eaf3f54487c831b19c587f2228379f7941867d619cd7f5d8d8aa69c009c7",
@@ -5250,16 +5239,16 @@
      ],
      "primeTowerGrams": 4.42
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:Message_Signs/message_signs.scad": {
-   "sourceSha": "f1ad359708566a91fd39126ca214a9c486714d5b",
-   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|Message_Signs/3mf/Print_Plate/desk_rows_print_plate.3mf:ada93f49dac7993f38508ebc9f39e61eaf56c141|Message_Signs/3mf/Print_Plate/desk_rows_refills.3mf:bc7e3bbf2d8c6dc6c8c8b71aabe8a9e138770fea|Message_Signs/3mf/Print_Plate/desk_whole_print_plate.3mf:66c50dd37262a92d7d132791d1eab580874ce691|Message_Signs/3mf/Print_Plate/desk_whole_refills.3mf:0d9ac294c27d2b390836e131631f4db48fcee935|Message_Signs/README.md:541a7f4485e26741ed8ffe62f7d36b7ebc80a5f3|Message_Signs/message_signs.json:9a3926f6c515b071d3595506d222771d0c157b12|Message_Signs/message_signs.scad:f1ad359708566a91fd39126ca214a9c486714d5b|README.md:b12b18398f17322dd871490a551673c723d3b960",
-   "projectHash": "ffd7d3deaeb2ae36f405ba496bccf4c7bdb4995f0a78b89bd5d3407a2f354271",
+   "sourceSha": "e0a3f2cfc2b07b1528f701beb82d0b1ecfe77e8d",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|Message_Signs/3mf/Print_Plate/desk_rows_print_plate.3mf:ada93f49dac7993f38508ebc9f39e61eaf56c141|Message_Signs/3mf/Print_Plate/desk_rows_refills.3mf:bc7e3bbf2d8c6dc6c8c8b71aabe8a9e138770fea|Message_Signs/3mf/Print_Plate/desk_whole_print_plate.3mf:66c50dd37262a92d7d132791d1eab580874ce691|Message_Signs/3mf/Print_Plate/desk_whole_refills.3mf:0d9ac294c27d2b390836e131631f4db48fcee935|Message_Signs/README.md:541a7f4485e26741ed8ffe62f7d36b7ebc80a5f3|Message_Signs/message_signs.json:9a3926f6c515b071d3595506d222771d0c157b12|Message_Signs/message_signs.scad:e0a3f2cfc2b07b1528f701beb82d0b1ecfe77e8d|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "43b4acc98c417c242c5a67bb6856a22bf538f41fa37545e223be473649449caa",
+   "complete": true,
    "estimates": [
     {
-     "parameterHash": "0118d59021b8aec19bef96bfb230e7bedbbbfac26dff1c85b282f730a9477d2b",
+     "parameterHash": "4e094d203a14c97ba4c5cb7251b044771eca549a6be3b2121fdeb55160b3743d",
      "dimensionsMm": {
       "x": 130,
       "y": 64.6,
@@ -5284,82 +5273,82 @@
     },
     {
      "presetName": "02 Desk - Plate",
-     "parameterHash": "8af0913a5ee871a6633e716edb2ac524441f6938bcaf3fc79771fa41cbd1f6c6",
+     "parameterHash": "0bffad606acad1f2bcb7278f1de00b6f3f619e970e572b3f6d1857147f9618a0",
      "dimensionsMm": {
       "x": 257.05,
       "y": 144.3,
       "z": 20.2
      },
-     "printTimeSeconds": 33370,
+     "printTimeSeconds": 33403,
      "filaments": [
       {
        "colorHex": "#18365A",
-       "grams": 66.455
+       "grams": 66.489
       },
       {
        "colorHex": "#FF9854",
-       "grams": 25.3
+       "grams": 25.311
       },
       {
        "colorHex": "#FFF3D6",
-       "grams": 11.311
+       "grams": 11.313
       }
      ],
      "primeTowerGrams": 2.945
     },
     {
      "presetName": "03 Desk - Rows",
-     "parameterHash": "3ce1acf0c32e273200fd9625252060c16e72dee88500621a70a21424cc8531da",
+     "parameterHash": "ce9d3f67268757313e88ef374b352857ef167f5845dab5cbeb184d4adca56f21",
      "dimensionsMm": {
       "x": 130,
       "y": 64.6,
       "z": 88.6
      },
-     "printTimeSeconds": 40445,
+     "printTimeSeconds": 40506,
      "filaments": [
       {
        "colorHex": "#18365A",
-       "grams": 97.652
+       "grams": 98.709
       },
       {
        "colorHex": "#FF9854",
-       "grams": 21.805
+       "grams": 21.871
       },
       {
        "colorHex": "#FFF3D6",
-       "grams": 21.541
+       "grams": 22.429
       }
      ],
      "primeTowerGrams": 19.402
     },
     {
      "presetName": "04 Desk - Plate rows",
-     "parameterHash": "05492e94bd8ea2ef808859b49f1c6799ff0fed77422429adcb0c7b3955fc42e9",
+     "parameterHash": "05eb2530b7823caef8bced751c9b4f213d6c058a92314215b47dac0fc660816c",
      "dimensionsMm": {
       "x": 257.05,
       "y": 144.3,
       "z": 20.2
      },
-     "printTimeSeconds": 33601,
+     "printTimeSeconds": 33634,
      "filaments": [
       {
        "colorHex": "#18365A",
-       "grams": 66.457
+       "grams": 66.491
       },
       {
        "colorHex": "#FF9854",
-       "grams": 25.302
+       "grams": 25.313
       },
       {
        "colorHex": "#FFF3D6",
-       "grams": 11.323
+       "grams": 11.325
       }
      ],
      "primeTowerGrams": 2.945
     },
     {
      "presetName": "05 Desk - Six cards",
-     "parameterHash": "220e4fd7a07ab8c10b9f31295bf9711162538ca7b872c897b4083f6e4c30761b",
+     "parameterHash": "92a8e5881be4f1773ca5adc578dae30ddb4ad175ab31cf60c8b2c91266f693be",
      "dimensionsMm": {
       "x": 238,
       "y": 190,
@@ -5380,7 +5369,7 @@
     },
     {
      "presetName": "06 Desk - Six pairs",
-     "parameterHash": "76ee111201083921fcc07f0363954a417724bc8ad1c32114a3da54bd6ecf20c5",
+     "parameterHash": "b19f372d4cad14be537bb0595fab8422cbc7f39f26638abbb06f25587a140be5",
      "dimensionsMm": {
       "x": 238,
       "y": 194,
@@ -5401,7 +5390,7 @@
     },
     {
      "presetName": "07 Desk - My message",
-     "parameterHash": "2a66418bd2a7d9683bee70f86c935b4ecd407ca0ccfba1579d184bc87110f897",
+     "parameterHash": "e89f9f0e0c053e012ac8a85cc07e775cf75e4205a857c68cb1d267c5ec2b5b40",
      "dimensionsMm": {
       "x": 116,
       "y": 54,
@@ -5422,7 +5411,7 @@
     },
     {
      "presetName": "08 Desk - Storage",
-     "parameterHash": "1131059104bdf8685e8a4e97ee0eab6fa01f3aae440e4a425742bc9eaee7d446",
+     "parameterHash": "cb6ad27af45fc0d8e5e4083cbeeea6805180bff1b0e83ecc2eafb9da0a08b73c",
      "dimensionsMm": {
       "x": 130,
       "y": 64.6,
@@ -5445,16 +5434,16 @@
      ],
      "primeTowerGrams": 24.798
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:Pokemon_Ball/pokemon_ball.scad": {
-   "sourceSha": "b99c53ce81b35e9ed0cc25f961286fed7eae7c1e",
-   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|Pokemon_Ball/3mf/Print_Plate/Index.csv:1265da146b6cff8a05e8d627dca72810eedb4334|Pokemon_Ball/3mf/Print_Plate/README.md:eb159e1c2613844095532e4766878c469f408e89|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/01_Hisui - Relief - 0,20 mm Ring Fit.3mf:bb3adcc2d044c400108128101b8101969c9e6859|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/02_Feather - Relief - 0,20 mm Ring Fit.3mf:f47053bdeef62ec2aebc2f767b75b593aa2c195c|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/03_Wing - Relief - 0,20 mm Ring Fit.3mf:f8bd1c6ad7da30c538b04747517b623bb3abdab9|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/04_Jet - Relief - 0,20 mm Ring Fit.3mf:297247883dbe265505d8af41084187822fab421c|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/05_Leaden - Relief - 0,20 mm Ring Fit.3mf:595afdb58657dc64a1b6a48a7376fb9aa646a92c|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/06_Gigaton - Relief - 0,20 mm Ring Fit.3mf:a79881579feaebed96c63bc089e48107be293a80|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/07_Origin - Relief - 0,20 mm Ring Fit.3mf:a841f1f30b76d452522ce7d60c91160b15365748|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/08_Strange - Relief - 0,20 mm Ring Fit.3mf:d86b100ea64f82bae314c0864586b20930b99fb4|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/09_Beast - Relief - 0,20 mm Ring Fit.3mf:23ff6f63819da14e65c2bed493b2f5006b56b5d7|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/10_GS - Relief - 0,20 mm Ring Fit.3mf:11f4d718a96818f3a811902edcdb3872b49a8d7b|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/01_Flame - Relief - 0,20 mm Ring Fit.3mf:75748e03b3caf10d72a2851db4cd99d19b6eef8d|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/02_Aqua - Relief - 0,20 mm Ring Fit.3mf:7e0dc9d85aa33aa0e7e4b9379fade399e8d832d5|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/03_Leaf - Relief - 0,20 mm Ring Fit.3mf:2414b957f633917646d020505f70f833615716d6|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/04_Volt - Relief - 0,20 mm Ring Fit.3mf:7730a6ace62d49967025c25af4ced95873f6a3bf|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/05_Frost - Relief - 0,20 mm Ring Fit.3mf:a8c9d2c17a07e6bcd1e3bd6fa368f0b6882077fd|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/06_Mind - Relief - 0,20 mm Ring Fit.3mf:7f15270bbb6811ff50349593f0f3f4ae72bb41bb|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/07_Ghost - Relief - 0,20 mm Ring Fit.3mf:0ec0d12211b6b78557056336fffa375d45f10fa4|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/08_Boulder - Relief - 0,20 mm Ring Fit.3mf:de925c4e89eaf165c265dca323d6363324bb1da7|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/09_Alloy - Relief - 0,20 mm Ring Fit.3mf:a0f4ce72c599f249a5c69a1c1d80bbce676d9805|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/10_Poison - Relief - 0,20 mm Ring Fit.3mf:166577f8010fc241f95fd56319c75a919c11b430|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/01_Football - Relief - 0,20 mm Ring Fit.3mf:df7891e4b398ec69a40bef689a24d61550d8618a|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/02_Tennis - Relief - 0,20 mm Ring Fit.3mf:37a72f54c562657721849f5b41093c74fe47ec94|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/03_Bandy - Relief - 0,20 mm Ring Fit.3mf:923b6782e8f018ed400145a1be597a305c8327ff|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/04_Golf - Relief - 0,20 mm Ring Fit.3mf:4b25f466927f249998bc73f90a345b0a3ed0ef10|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/05_Basketball - Relief - 0,20 mm Ring Fit.3mf:4aa8bcf8a4eab79fd82c6330f6be6f091f8bc3bb|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/06_Baseball - Relief - 0,20 mm Ring Fit.3mf:681365ab9765d0fdae72bb46553ce7a2c5a1f0d3|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/07_Beach - Relief - 0,20 mm Ring Fit.3mf:0fe75a1b05caaf663a74917db4e71fe84f940cab|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/08_Bowling - Relief - 0,20 mm Ring Fit.3mf:105a607e16d8fd75690cff846ff2b7a201b77a1a|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/09_Volleyball - Relief - 0,20 mm Ring Fit.3mf:5a1f3d6c50f7417ac56d50fa1dba9b38ce602ec6|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/10_Eight - Relief - 0,20 mm Ring Fit.3mf:b5bd1fa4ea83fec957941fd6e7c71ef36cdf0bef|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/01_Minecraft - Relief - 0,20 mm Ring Fit.3mf:18e63de793d55f4842af7d5c859af6e95c9d5a78|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/02_Creeper - Relief - 0,20 mm Ring Fit.3mf:b01b781eb2ab38688fd83c261eb4b906241e82ea|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/03_TNT - Relief - 0,20 mm Ring Fit.3mf:846396e1543a495e58aca337063be8027742f227|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/04_Sonic - Relief - 0,20 mm Ring Fit.3mf:7e49a7ef1b697f82746e7f8b19f4d3229522574f|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/05_Mario - Relief - 0,20 mm Ring Fit.3mf:e017fc6af6f11374af60603ad3ba611ea5352060|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/06_Luigi - Relief - 0,20 mm Ring Fit.3mf:726d6281c64c95427244884563b5e7d6ba4f7225|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/07_Mushroom - Relief - 0,20 mm Ring Fit.3mf:4e25845fd1afeeeb636e8d6ee40bfeb95052a772|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/08_Power_Star - Relief - 0,20 mm Ring Fit.3mf:fcbd4f4d231e7c0ac052a23e5d158ab14fb311a8|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/09_Pixel_Heart - Relief - 0,20 mm Ring Fit.3mf:3022c24b2818e0f5bae50ba0ff7314350f824902|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/10_Arcade_Ghost - Relief - 0,20 mm Ring Fit.3mf:45bf4c946cb601a8f226ef3ed7dac8f864470580|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/01_Saturn - Relief - 0,20 mm Ring Fit.3mf:e345fde8edf8ac244b2e3a7e98b72e5203798d18|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/02_Sunrise - Relief - 0,20 mm Ring Fit.3mf:c50608d4b27f54b0e26cb46df472418437fee0fe|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/03_Eclipse - Relief - 0,20 mm Ring Fit.3mf:ab033fa3fbff02437478f55ec880eefa41bc22db|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/04_Rocket - Relief - 0,20 mm Ring Fit.3mf:ab42d03fcf37688b060f5c9ebade518e41583330|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/05_Comet - Relief - 0,20 mm Ring Fit.3mf:937794035bdc6124b537b0d606c2f72c69e368ac|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/06_Alpine - Relief - 0,20 mm Ring Fit.3mf:ac9afef035a4430083944715417892e00b8d8a80|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/07_Forest - Relief - 0,20 mm Ring Fit.3mf:c3bfa8cd950d4cdeb9fd3495b20fd17d170419b5|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/08_Wave - Relief - 0,20 mm Ring Fit.3mf:375ea79960178dc9a8713444769ae4178fc8c83f|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/09_Rain - Relief - 0,20 mm Ring Fit.3mf:732582debf910ae64195ea3ebb4b4428d7af22ab|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/10_Blossom - Relief - 0,20 mm Ring Fit.3mf:043290f46461c2b4318604e6b94b0d1260672c45|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/01_Watermelon - Relief - 0,20 mm Ring Fit.3mf:4ff42bedc7234e6f8e13b4dc55dc90bc9f3d6b8a|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/02_Kiwi - Relief - 0,20 mm Ring Fit.3mf:6732050d2cee40201448c33f33c2670ccadbdf9a|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/03_Strawberry - Relief - 0,20 mm Ring Fit.3mf:829a291ffcb7c77f2107cca5006c950b717ad335|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/04_Orange - Relief - 0,20 mm Ring Fit.3mf:cacb72ea46772b63d8f393a582454f6252f3776e|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/05_Pineapple - Relief - 0,20 mm Ring Fit.3mf:76a2c98002a823a94dbfd7455dcd6858132c0129|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/06_Doughnut - Relief - 0,20 mm Ring Fit.3mf:7c9dea303a6e1280d9c610d23e08d629ee8fe010|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/07_Honey - Relief - 0,20 mm Ring Fit.3mf:e1a6add2f07e643d439b9885d5c2e12e6434f338|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/08_Chocolate - Relief - 0,20 mm Ring Fit.3mf:91e476d10ed4a4816cabb37d70c5c3f5a0a40161|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/09_Peppermint - Relief - 0,20 mm Ring Fit.3mf:23d919b36a98d2a283432753e92ca0709e0261c9|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/10_Cookie - Relief - 0,20 mm Ring Fit.3mf:51d6b87613d41049bf1a6d6d8257f71cdcb677be|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Cherish-Ball-U1-PETG-0.4.3mf:aebcb496da77b348329b1ea35e182af28d8266b9|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Classic-U1-PETG-0.4.3mf:fa5745990ede580975992ddcd1d92e58c6bee0e9|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Dive-Ball-U1-PETG-0.4.3mf:4b827979ca022f3592398231f1c71fdd6a299244|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Dream-Ball-U1-PETG-0.4.3mf:15e439964eaeb5c638f5ed882a16d8870eda5abd|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Dusk-Ball-U1-PETG-0.4.3mf:faec3e6f8927dd332e1cd55a056bc4fea49e76b4|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Fast-Ball-U1-PETG-0.4.3mf:0a2944cf0d16483c324123b347430c68d3ac7499|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Friend-Ball-U1-PETG-0.4.3mf:569e1bf490c3a56176c3981e9ce4bf4d193fc2cb|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Great-Ball-U1-PETG-0.4.3mf:fae576bcadadb387760acb48e91e86989e609380|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Heal-Ball-U1-PETG-0.4.3mf:2bdbb04448b3663a10ea85fe6936b4b1b777f633|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Heavy-Ball-U1-PETG-0.4.3mf:30b7fcd15a071d2fe2fe05f704240771281881c6|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Level-Ball-U1-PETG-0.4.3mf:c03450500636bec2cf821ae9ed065cd4e2abf2f2|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Love-Ball-U1-PETG-0.4.3mf:16d909228591275a84d658e121208f1b9173677a|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Lure-Ball-U1-PETG-0.4.3mf:132b8178e427f4bb936af30b91e8a0f9b4400b15|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Luxury-Ball-U1-PETG-0.4.3mf:dd9eed03381672c76b0f29f05a79d729aa58148c|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Master-Ball-U1-PETG-0.4.3mf:de4f3775efa87fedf1f7d8b7e9a8bb132a9d7ffd|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Moon-Ball-U1-PETG-0.4.3mf:af1403d934062850808d16abd156273cdd9aa3c9|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Nest-Ball-U1-PETG-0.4.3mf:3e002463f3d4524a07abe2b60691d9438165a689|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Net-Ball-U1-PETG-0.4.3mf:db78ea73d079bd6e2a7d00262c2cbbfb0ec806c2|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Park-Ball-U1-PETG-0.4.3mf:205ee70d5648420d37006d35f22b5739f5146c44|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Premier-Ball-U1-PETG-0.4.3mf:ca27d75eb55662ebc5efa208fd4e84148fa42a8c|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Quick-Ball-U1-PETG-0.4.3mf:773a416fcebe7e7a464c1382312d2660e15bdacf|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Repeat-Ball-U1-PETG-0.4.3mf:9720a8051e981ad6409141f0fe827c6ecc2c153b|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Safari-Ball-U1-PETG-0.4.3mf:d4540bcbbbec1d15aacc956c763c5c7f0299ddca|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Sport-Ball-U1-PETG-0.4.3mf:9f18650894388f666e7ae2d5f3c55902c016c5f2|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Timer-Ball-U1-PETG-0.4.3mf:6f9e710386759baca1f5d24d4e71f3c3c74ae5e0|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Ultra-Ball-U1-PETG-0.4.3mf:33d1b481e95010d3608f69a9aaa8d091fae44bed|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Nameplate.3mf:5937fbef951a374dedc401fb8fe64c39b1a8646b|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Orbit_tile.3mf:bb67a89cb694f56e1e23f7784cb1d6e9887ba490|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Tile_keys.3mf:6161111359606101aa6ba4d2cdd02dfb2a89f3e1|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Vinge_mall.3mf:2b360f3245a1242a193e09b666f6f27089e52d8b|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Krona.3mf:bb82dc9996816d7b2b30345a8cbf94bcbb66d916|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Orbit.3mf:2507a3afd5329e811d9152548b62bca9e50addc1|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Vinge.3mf:1c66f9782c005c65f84edc92b92c241341b0218a|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Vinge_kompakt.3mf:1ec06cce294376070a3f1028d9ae75f4219c94af|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Virvel.3mf:12e6273d0cd06e1b83e08b270a783817fb3693dc|Pokemon_Ball/3mf/U1_PETG_100/LAS_MIG.md:e2b3542d8de23d232cb940f82ddeb8c8fa997f12|Pokemon_Ball/3mf/U1_PETG_100/Slicerresultat.csv:586184be7c1882d87e260cc07b34d6883bb53808|Pokemon_Ball/3mf/U1_PETG_100_Serier/01_Pokemon_Special/Galleri.webp:4346c3921237570d9137dbf2435dce649249eb6a|Pokemon_Ball/3mf/U1_PETG_100_Serier/02_Trainer_Elements/Galleri.webp:9b7d4ada770b50a4fdbe131002ac9aa9b0e6be31|Pokemon_Ball/3mf/U1_PETG_100_Serier/03_Sports/Galleri.webp:eb44e543dbdd78e52d902eb5c12ad02f4f4a822f|Pokemon_Ball/3mf/U1_PETG_100_Serier/04_Arcade/Galleri.webp:35d413ec41ae06be5c0d3636c0dd8b7f51a19c8f|Pokemon_Ball/3mf/U1_PETG_100_Serier/05_Sky_and_Nature/Galleri.webp:921f8f452b6df22d798f7414e8ff96978141762a|Pokemon_Ball/3mf/U1_PETG_100_Serier/06_Sweet_Shop/Galleri.webp:b49ea9c3709494ef1a33098f1e56565083499636|Pokemon_Ball/3mf/U1_PETG_100_Serier/Galleri.html:574c656ea30c060dc5888ebf6012c9cfd6c261d2|Pokemon_Ball/3mf/U1_PETG_100_Serier/LAS_MIG.md:6d1fb37161fd9027f497aaecc070bdfdb1e0e685|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/01_Pokemon_Special/Galleri.webp:7748c3f51a18cd0866a49b9d6425a28a779756bb|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/02_Trainer_Elements/Galleri.webp:b1e0e00f24fade608527313f27766556de61cdd5|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/03_Sports/Galleri.webp:4c4877029dfc9a2ac0fc42b9c42f078af111980f|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/04_Arcade/Galleri.webp:cc40fa9e01a053d37ee9f78d0911113b15ebc9ea|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/05_Sky_and_Nature/Galleri.webp:f2480ab876a8b2071b1ba1b71cdb02af017ab3cf|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/06_Sweet_Shop/Galleri.webp:7b60cbb6e629410fe95e8b1295a8b9c534cc58e9|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/Utskrifter.csv:69f6a1c350e761f3e5b353c1f39f0a1abf2be81d|Pokemon_Ball/3mf/U1_PETG_100_Serier/Utskrifter.csv:bf7672596d70128d9cfe70900b68f9cd5ce0272c|Pokemon_Ball/pokemon_ball.json:aca29d9ccdf5c42ab3e0af98a4b79419aeea812f|Pokemon_Ball/pokemon_ball.scad:b99c53ce81b35e9ed0cc25f961286fed7eae7c1e|Pokemon_Ball/pokemon_ball_stands.json:072d8f3db1335dba3c8913505ff7b4a781d92c63|Pokemon_Ball/pokemon_ball_stands.scad:92b53b798268d88c8d60119d38628a1425a98551|Pokemon_Ball/sync_stands.py:6b09b984cf7adf5bf061f246b9858a3d593e6dc9|README.md:b12b18398f17322dd871490a551673c723d3b960",
-   "projectHash": "4e6ad7eb01b74da9c350b080fc1a87d8da52cdf8488c84ccbe9036ecd9fb8725",
+   "sourceSha": "fc437a131f8d6ad9bba246b50e90824e54a682fb",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|Pokemon_Ball/3mf/Print_Plate/Index.csv:1265da146b6cff8a05e8d627dca72810eedb4334|Pokemon_Ball/3mf/Print_Plate/README.md:eb159e1c2613844095532e4766878c469f408e89|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/01_Hisui - Relief - 0,20 mm Ring Fit.3mf:bb3adcc2d044c400108128101b8101969c9e6859|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/02_Feather - Relief - 0,20 mm Ring Fit.3mf:f47053bdeef62ec2aebc2f767b75b593aa2c195c|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/03_Wing - Relief - 0,20 mm Ring Fit.3mf:f8bd1c6ad7da30c538b04747517b623bb3abdab9|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/04_Jet - Relief - 0,20 mm Ring Fit.3mf:297247883dbe265505d8af41084187822fab421c|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/05_Leaden - Relief - 0,20 mm Ring Fit.3mf:595afdb58657dc64a1b6a48a7376fb9aa646a92c|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/06_Gigaton - Relief - 0,20 mm Ring Fit.3mf:a79881579feaebed96c63bc089e48107be293a80|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/07_Origin - Relief - 0,20 mm Ring Fit.3mf:a841f1f30b76d452522ce7d60c91160b15365748|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/08_Strange - Relief - 0,20 mm Ring Fit.3mf:d86b100ea64f82bae314c0864586b20930b99fb4|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/09_Beast - Relief - 0,20 mm Ring Fit.3mf:23ff6f63819da14e65c2bed493b2f5006b56b5d7|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/10_GS - Relief - 0,20 mm Ring Fit.3mf:11f4d718a96818f3a811902edcdb3872b49a8d7b|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/01_Flame - Relief - 0,20 mm Ring Fit.3mf:75748e03b3caf10d72a2851db4cd99d19b6eef8d|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/02_Aqua - Relief - 0,20 mm Ring Fit.3mf:7e0dc9d85aa33aa0e7e4b9379fade399e8d832d5|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/03_Leaf - Relief - 0,20 mm Ring Fit.3mf:2414b957f633917646d020505f70f833615716d6|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/04_Volt - Relief - 0,20 mm Ring Fit.3mf:7730a6ace62d49967025c25af4ced95873f6a3bf|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/05_Frost - Relief - 0,20 mm Ring Fit.3mf:a8c9d2c17a07e6bcd1e3bd6fa368f0b6882077fd|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/06_Mind - Relief - 0,20 mm Ring Fit.3mf:7f15270bbb6811ff50349593f0f3f4ae72bb41bb|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/07_Ghost - Relief - 0,20 mm Ring Fit.3mf:0ec0d12211b6b78557056336fffa375d45f10fa4|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/08_Boulder - Relief - 0,20 mm Ring Fit.3mf:de925c4e89eaf165c265dca323d6363324bb1da7|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/09_Alloy - Relief - 0,20 mm Ring Fit.3mf:a0f4ce72c599f249a5c69a1c1d80bbce676d9805|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/10_Poison - Relief - 0,20 mm Ring Fit.3mf:166577f8010fc241f95fd56319c75a919c11b430|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/01_Football - Relief - 0,20 mm Ring Fit.3mf:df7891e4b398ec69a40bef689a24d61550d8618a|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/02_Tennis - Relief - 0,20 mm Ring Fit.3mf:37a72f54c562657721849f5b41093c74fe47ec94|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/03_Bandy - Relief - 0,20 mm Ring Fit.3mf:923b6782e8f018ed400145a1be597a305c8327ff|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/04_Golf - Relief - 0,20 mm Ring Fit.3mf:4b25f466927f249998bc73f90a345b0a3ed0ef10|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/05_Basketball - Relief - 0,20 mm Ring Fit.3mf:4aa8bcf8a4eab79fd82c6330f6be6f091f8bc3bb|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/06_Baseball - Relief - 0,20 mm Ring Fit.3mf:681365ab9765d0fdae72bb46553ce7a2c5a1f0d3|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/07_Beach - Relief - 0,20 mm Ring Fit.3mf:0fe75a1b05caaf663a74917db4e71fe84f940cab|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/08_Bowling - Relief - 0,20 mm Ring Fit.3mf:105a607e16d8fd75690cff846ff2b7a201b77a1a|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/09_Volleyball - Relief - 0,20 mm Ring Fit.3mf:5a1f3d6c50f7417ac56d50fa1dba9b38ce602ec6|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/10_Eight - Relief - 0,20 mm Ring Fit.3mf:b5bd1fa4ea83fec957941fd6e7c71ef36cdf0bef|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/01_Minecraft - Relief - 0,20 mm Ring Fit.3mf:18e63de793d55f4842af7d5c859af6e95c9d5a78|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/02_Creeper - Relief - 0,20 mm Ring Fit.3mf:b01b781eb2ab38688fd83c261eb4b906241e82ea|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/03_TNT - Relief - 0,20 mm Ring Fit.3mf:846396e1543a495e58aca337063be8027742f227|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/04_Sonic - Relief - 0,20 mm Ring Fit.3mf:7e49a7ef1b697f82746e7f8b19f4d3229522574f|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/05_Mario - Relief - 0,20 mm Ring Fit.3mf:e017fc6af6f11374af60603ad3ba611ea5352060|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/06_Luigi - Relief - 0,20 mm Ring Fit.3mf:726d6281c64c95427244884563b5e7d6ba4f7225|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/07_Mushroom - Relief - 0,20 mm Ring Fit.3mf:4e25845fd1afeeeb636e8d6ee40bfeb95052a772|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/08_Power_Star - Relief - 0,20 mm Ring Fit.3mf:fcbd4f4d231e7c0ac052a23e5d158ab14fb311a8|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/09_Pixel_Heart - Relief - 0,20 mm Ring Fit.3mf:3022c24b2818e0f5bae50ba0ff7314350f824902|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/10_Arcade_Ghost - Relief - 0,20 mm Ring Fit.3mf:45bf4c946cb601a8f226ef3ed7dac8f864470580|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/01_Saturn - Relief - 0,20 mm Ring Fit.3mf:e345fde8edf8ac244b2e3a7e98b72e5203798d18|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/02_Sunrise - Relief - 0,20 mm Ring Fit.3mf:c50608d4b27f54b0e26cb46df472418437fee0fe|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/03_Eclipse - Relief - 0,20 mm Ring Fit.3mf:ab033fa3fbff02437478f55ec880eefa41bc22db|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/04_Rocket - Relief - 0,20 mm Ring Fit.3mf:ab42d03fcf37688b060f5c9ebade518e41583330|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/05_Comet - Relief - 0,20 mm Ring Fit.3mf:937794035bdc6124b537b0d606c2f72c69e368ac|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/06_Alpine - Relief - 0,20 mm Ring Fit.3mf:ac9afef035a4430083944715417892e00b8d8a80|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/07_Forest - Relief - 0,20 mm Ring Fit.3mf:c3bfa8cd950d4cdeb9fd3495b20fd17d170419b5|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/08_Wave - Relief - 0,20 mm Ring Fit.3mf:375ea79960178dc9a8713444769ae4178fc8c83f|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/09_Rain - Relief - 0,20 mm Ring Fit.3mf:732582debf910ae64195ea3ebb4b4428d7af22ab|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/10_Blossom - Relief - 0,20 mm Ring Fit.3mf:043290f46461c2b4318604e6b94b0d1260672c45|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/01_Watermelon - Relief - 0,20 mm Ring Fit.3mf:4ff42bedc7234e6f8e13b4dc55dc90bc9f3d6b8a|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/02_Kiwi - Relief - 0,20 mm Ring Fit.3mf:6732050d2cee40201448c33f33c2670ccadbdf9a|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/03_Strawberry - Relief - 0,20 mm Ring Fit.3mf:829a291ffcb7c77f2107cca5006c950b717ad335|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/04_Orange - Relief - 0,20 mm Ring Fit.3mf:cacb72ea46772b63d8f393a582454f6252f3776e|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/05_Pineapple - Relief - 0,20 mm Ring Fit.3mf:76a2c98002a823a94dbfd7455dcd6858132c0129|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/06_Doughnut - Relief - 0,20 mm Ring Fit.3mf:7c9dea303a6e1280d9c610d23e08d629ee8fe010|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/07_Honey - Relief - 0,20 mm Ring Fit.3mf:e1a6add2f07e643d439b9885d5c2e12e6434f338|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/08_Chocolate - Relief - 0,20 mm Ring Fit.3mf:91e476d10ed4a4816cabb37d70c5c3f5a0a40161|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/09_Peppermint - Relief - 0,20 mm Ring Fit.3mf:23d919b36a98d2a283432753e92ca0709e0261c9|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/10_Cookie - Relief - 0,20 mm Ring Fit.3mf:51d6b87613d41049bf1a6d6d8257f71cdcb677be|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Cherish-Ball-U1-PETG-0.4.3mf:aebcb496da77b348329b1ea35e182af28d8266b9|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Classic-U1-PETG-0.4.3mf:fa5745990ede580975992ddcd1d92e58c6bee0e9|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Dive-Ball-U1-PETG-0.4.3mf:4b827979ca022f3592398231f1c71fdd6a299244|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Dream-Ball-U1-PETG-0.4.3mf:15e439964eaeb5c638f5ed882a16d8870eda5abd|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Dusk-Ball-U1-PETG-0.4.3mf:faec3e6f8927dd332e1cd55a056bc4fea49e76b4|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Fast-Ball-U1-PETG-0.4.3mf:0a2944cf0d16483c324123b347430c68d3ac7499|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Friend-Ball-U1-PETG-0.4.3mf:569e1bf490c3a56176c3981e9ce4bf4d193fc2cb|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Great-Ball-U1-PETG-0.4.3mf:fae576bcadadb387760acb48e91e86989e609380|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Heal-Ball-U1-PETG-0.4.3mf:2bdbb04448b3663a10ea85fe6936b4b1b777f633|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Heavy-Ball-U1-PETG-0.4.3mf:30b7fcd15a071d2fe2fe05f704240771281881c6|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Level-Ball-U1-PETG-0.4.3mf:c03450500636bec2cf821ae9ed065cd4e2abf2f2|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Love-Ball-U1-PETG-0.4.3mf:16d909228591275a84d658e121208f1b9173677a|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Lure-Ball-U1-PETG-0.4.3mf:132b8178e427f4bb936af30b91e8a0f9b4400b15|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Luxury-Ball-U1-PETG-0.4.3mf:dd9eed03381672c76b0f29f05a79d729aa58148c|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Master-Ball-U1-PETG-0.4.3mf:de4f3775efa87fedf1f7d8b7e9a8bb132a9d7ffd|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Moon-Ball-U1-PETG-0.4.3mf:af1403d934062850808d16abd156273cdd9aa3c9|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Nest-Ball-U1-PETG-0.4.3mf:3e002463f3d4524a07abe2b60691d9438165a689|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Net-Ball-U1-PETG-0.4.3mf:db78ea73d079bd6e2a7d00262c2cbbfb0ec806c2|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Park-Ball-U1-PETG-0.4.3mf:205ee70d5648420d37006d35f22b5739f5146c44|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Premier-Ball-U1-PETG-0.4.3mf:ca27d75eb55662ebc5efa208fd4e84148fa42a8c|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Quick-Ball-U1-PETG-0.4.3mf:773a416fcebe7e7a464c1382312d2660e15bdacf|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Repeat-Ball-U1-PETG-0.4.3mf:9720a8051e981ad6409141f0fe827c6ecc2c153b|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Safari-Ball-U1-PETG-0.4.3mf:d4540bcbbbec1d15aacc956c763c5c7f0299ddca|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Sport-Ball-U1-PETG-0.4.3mf:9f18650894388f666e7ae2d5f3c55902c016c5f2|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Timer-Ball-U1-PETG-0.4.3mf:6f9e710386759baca1f5d24d4e71f3c3c74ae5e0|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Ultra-Ball-U1-PETG-0.4.3mf:33d1b481e95010d3608f69a9aaa8d091fae44bed|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Nameplate.3mf:5937fbef951a374dedc401fb8fe64c39b1a8646b|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Orbit_tile.3mf:bb67a89cb694f56e1e23f7784cb1d6e9887ba490|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Tile_keys.3mf:6161111359606101aa6ba4d2cdd02dfb2a89f3e1|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Vinge_mall.3mf:2b360f3245a1242a193e09b666f6f27089e52d8b|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Krona.3mf:bb82dc9996816d7b2b30345a8cbf94bcbb66d916|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Orbit.3mf:2507a3afd5329e811d9152548b62bca9e50addc1|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Vinge.3mf:1c66f9782c005c65f84edc92b92c241341b0218a|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Vinge_kompakt.3mf:1ec06cce294376070a3f1028d9ae75f4219c94af|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Virvel.3mf:12e6273d0cd06e1b83e08b270a783817fb3693dc|Pokemon_Ball/3mf/U1_PETG_100/LAS_MIG.md:e2b3542d8de23d232cb940f82ddeb8c8fa997f12|Pokemon_Ball/3mf/U1_PETG_100/Slicerresultat.csv:586184be7c1882d87e260cc07b34d6883bb53808|Pokemon_Ball/3mf/U1_PETG_100_Serier/01_Pokemon_Special/Galleri.webp:4346c3921237570d9137dbf2435dce649249eb6a|Pokemon_Ball/3mf/U1_PETG_100_Serier/02_Trainer_Elements/Galleri.webp:9b7d4ada770b50a4fdbe131002ac9aa9b0e6be31|Pokemon_Ball/3mf/U1_PETG_100_Serier/03_Sports/Galleri.webp:eb44e543dbdd78e52d902eb5c12ad02f4f4a822f|Pokemon_Ball/3mf/U1_PETG_100_Serier/04_Arcade/Galleri.webp:35d413ec41ae06be5c0d3636c0dd8b7f51a19c8f|Pokemon_Ball/3mf/U1_PETG_100_Serier/05_Sky_and_Nature/Galleri.webp:921f8f452b6df22d798f7414e8ff96978141762a|Pokemon_Ball/3mf/U1_PETG_100_Serier/06_Sweet_Shop/Galleri.webp:b49ea9c3709494ef1a33098f1e56565083499636|Pokemon_Ball/3mf/U1_PETG_100_Serier/Galleri.html:574c656ea30c060dc5888ebf6012c9cfd6c261d2|Pokemon_Ball/3mf/U1_PETG_100_Serier/LAS_MIG.md:6d1fb37161fd9027f497aaecc070bdfdb1e0e685|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/01_Pokemon_Special/Galleri.webp:7748c3f51a18cd0866a49b9d6425a28a779756bb|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/02_Trainer_Elements/Galleri.webp:b1e0e00f24fade608527313f27766556de61cdd5|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/03_Sports/Galleri.webp:4c4877029dfc9a2ac0fc42b9c42f078af111980f|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/04_Arcade/Galleri.webp:cc40fa9e01a053d37ee9f78d0911113b15ebc9ea|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/05_Sky_and_Nature/Galleri.webp:f2480ab876a8b2071b1ba1b71cdb02af017ab3cf|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/06_Sweet_Shop/Galleri.webp:7b60cbb6e629410fe95e8b1295a8b9c534cc58e9|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/Utskrifter.csv:69f6a1c350e761f3e5b353c1f39f0a1abf2be81d|Pokemon_Ball/3mf/U1_PETG_100_Serier/Utskrifter.csv:bf7672596d70128d9cfe70900b68f9cd5ce0272c|Pokemon_Ball/pokemon_ball.json:aca29d9ccdf5c42ab3e0af98a4b79419aeea812f|Pokemon_Ball/pokemon_ball.scad:fc437a131f8d6ad9bba246b50e90824e54a682fb|Pokemon_Ball/pokemon_ball_stands.json:072d8f3db1335dba3c8913505ff7b4a781d92c63|Pokemon_Ball/pokemon_ball_stands.scad:642ccc0ab111e9c8e7195963fc0653be1404339e|Pokemon_Ball/sync_stands.py:6b09b984cf7adf5bf061f246b9858a3d593e6dc9|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "6ab46f30825d5379b24864d5c8c18fbc01286516872b6935f2184426edd1ad30",
+   "complete": true,
    "estimates": [
     {
-     "parameterHash": "9991adcb85841e9080ec8b9e438c815fb4cdb51e601465916b4cd1e00fc0a8eb",
+     "parameterHash": "d974850d523ac2978dcf8f665ffd14bd6d49d25efb04afc41db1b4c98c54fb61",
      "dimensionsMm": {
       "x": 77.5,
       "y": 78.47,
@@ -5499,7 +5488,7 @@
     },
     {
      "presetName": "01 - 100 mm - Assembled",
-     "parameterHash": "e160c3a35264f6f0337a15878fba9687b74c45f9db0bb93ac27b7e4e1eab7570",
+     "parameterHash": "8ea19a0739fb6858fac04320d71106b3ce828e56b234a4974247803e6fb83896",
      "dimensionsMm": {
       "x": 99.78,
       "y": 103.52,
@@ -5552,29 +5541,29 @@
     },
     {
      "presetName": "02 - 100 mm - Crown sample - 0.10",
-     "parameterHash": "9a8666d3c917d506d5b9340a0867b3ad2579f06351711db404735ccfa5881718",
+     "parameterHash": "4c5d3ffc3530908b3730e2564c80aa3da45b0466300d69f56ea8b2eecadff4ad",
      "dimensionsMm": {
       "x": 80.75,
       "y": 80.75,
       "z": 20.51
      },
-     "printTimeSeconds": 5865,
+     "printTimeSeconds": 5866,
      "filaments": [
       {
        "colorHex": "#E3350D",
-       "grams": 25.444
+       "grams": 25.447
       }
      ]
     },
     {
      "presetName": "03 - 100 mm - Fit and locks",
-     "parameterHash": "939fa778f00a979bc246033549500954d61881a4b91b0d48b44fd1ec21313731",
+     "parameterHash": "0387663282569fbac300ddebe52e66951464345111ab2f083eb573f37a4e8919",
      "dimensionsMm": {
       "x": 155,
       "y": 83.84,
       "z": 24.9
      },
-     "printTimeSeconds": 6979,
+     "printTimeSeconds": 6986,
      "filaments": [
       {
        "colorHex": "#A0A0A0",
@@ -5590,11 +5579,11 @@
       },
       {
        "colorHex": "#22252A",
-       "grams": 6.757
+       "grams": 6.76
       },
       {
        "colorHex": "#8C96A6",
-       "grams": 1.669
+       "grams": 1.672
       },
       {
        "colorHex": "#669ABC",
@@ -5602,24 +5591,24 @@
       },
       {
        "colorHex": "#E8B130",
-       "grams": 2.366
+       "grams": 2.399
       },
       {
        "colorHex": "#E3350D",
-       "grams": 2.293
+       "grams": 2.33
       }
      ],
      "primeTowerGrams": 6.315
     },
     {
      "presetName": "04 - 100 mm - Shells - fine roof",
-     "parameterHash": "9e488ad278c1bdb0492c214c3efb624dfd1f3b00ec9d17e99dbb20a55429c39d",
+     "parameterHash": "9b344d6aaa4cc8d5770ba5ee6e8667356b9accc0b06458357bffa4f667940b92",
      "dimensionsMm": {
       "x": 205.78,
       "y": 99.78,
       "z": 46.71
      },
-     "printTimeSeconds": 28597,
+     "printTimeSeconds": 28594,
      "filaments": [
       {
        "colorHex": "#F4F5F7",
@@ -5627,24 +5616,24 @@
       },
       {
        "colorHex": "#E3350D",
-       "grams": 57.697
+       "grams": 57.698
       }
      ],
      "primeTowerGrams": 12.095
     },
     {
      "presetName": "05 - 100 mm - Mechanism",
-     "parameterHash": "95165525dd24d1de494fbf329c73d3d38438d1e3916b25f03dd3d7374e7e193f",
+     "parameterHash": "26bdb96755240a39969a70801f433663a7c080f97a61150c42d5f27b81ca2469",
      "dimensionsMm": {
       "x": 197.91,
       "y": 207.98,
       "z": 24.9
      },
-     "printTimeSeconds": 14427,
+     "printTimeSeconds": 14417,
      "filaments": [
       {
        "colorHex": "#22252A",
-       "grams": 25.045
+       "grams": 25.046
       },
       {
        "colorHex": "#FFFFFF",
@@ -5652,7 +5641,7 @@
       },
       {
        "colorHex": "#8C96A6",
-       "grams": 7.306
+       "grams": 7.341
       },
       {
        "colorHex": "#19A695",
@@ -5660,47 +5649,47 @@
       },
       {
        "colorHex": "#669ABC",
-       "grams": 3.08
+       "grams": 3.088
       },
       {
        "colorHex": "#E8B130",
-       "grams": 9.263
+       "grams": 9.3
       }
      ],
      "primeTowerGrams": 4.19
     },
     {
      "presetName": "06 - 100 mm - Spring comparison",
-     "parameterHash": "e527d79b5c0bb72d87adffa276e76503adbd9686b470da0ec03a41d11b58e123",
+     "parameterHash": "06e77d144e7575c8916fd512f80e6069be034ff3e28710be32e03ae75bd30549",
      "dimensionsMm": {
       "x": 72,
       "y": 59.13,
       "z": 24.9
      },
-     "printTimeSeconds": 4925,
+     "printTimeSeconds": 4929,
      "filaments": [
       {
        "colorHex": "#22252A",
-       "grams": 7.74
+       "grams": 7.741
       },
       {
        "colorHex": "#E8B130",
-       "grams": 3.958
+       "grams": 3.96
       },
       {
        "colorHex": "#8C96A6",
-       "grams": 4.578
+       "grams": 4.59
       },
       {
        "colorHex": "#669ABC",
-       "grams": 1.309
+       "grams": 1.315
       }
      ],
      "primeTowerGrams": 10.406
     },
     {
      "presetName": "07 - 100 mm - Great relief",
-     "parameterHash": "0cea7a03f8fe37c0ffa86994c0cd78ae78dd11286482000e1be5d6b260240802",
+     "parameterHash": "64b43a47d253dbee671a8efeaab299098471ba08065b127756c8414a44a3af04",
      "dimensionsMm": {
       "x": 99.78,
       "y": 103.52,
@@ -5745,49 +5734,49 @@
     },
     {
      "presetName": "10 - 100 mm - Original shell",
-     "parameterHash": "5b2da70f023b55761d361c64cfd44c73c80cd8c3b8360fcb33f88f87bb2d5d08",
+     "parameterHash": "4865d7938467f440f41246e032877c228582679bbcda0a4354e1be123d592aba",
      "dimensionsMm": {
       "x": 205.78,
       "y": 99.78,
       "z": 46.71
      },
-     "printTimeSeconds": 28659,
+     "printTimeSeconds": 28661,
      "filaments": [
       {
        "colorHex": "#F4F5F7",
-       "grams": 62.587
+       "grams": 62.588
       },
       {
        "colorHex": "#E3350D",
-       "grams": 60.358
+       "grams": 60.36
       }
      ],
      "primeTowerGrams": 12.095
     },
     {
      "presetName": "11 - 100 mm - Standard 0.20 roof",
-     "parameterHash": "3bb87e4b695c5a26b3118bbaae757db307e3255cdfa13a6dd1826709f688e769",
+     "parameterHash": "cf7611a39c5e62c242aabfe7afc12d349b270b398a79befc4771f6c3768ac16e",
      "dimensionsMm": {
       "x": 205.78,
       "y": 99.78,
       "z": 46.71
      },
-     "printTimeSeconds": 30057,
+     "printTimeSeconds": 30054,
      "filaments": [
       {
        "colorHex": "#F4F5F7",
-       "grams": 62.858
+       "grams": 62.859
       },
       {
        "colorHex": "#E3350D",
-       "grams": 60.247
+       "grams": 60.248
       }
      ],
      "primeTowerGrams": 12.095
     },
     {
      "presetName": "12 - 100 mm - Light - crown test",
-     "parameterHash": "8bf62ddfb6bcac6daeb363850d27caf0c3e4874ab129c1185dcf14e56ce1d066",
+     "parameterHash": "1b20db5f368e3c2dfe3f6b96eece2c32417060370f3fb6a6a896cb1096e6aec1",
      "dimensionsMm": {
       "x": 70,
       "y": 70,
@@ -5803,13 +5792,13 @@
     },
     {
      "presetName": "13 - 100 mm - Light - shell pair",
-     "parameterHash": "5301fc6bdd3020f1a3861e126a018db1a9bb75d4414d43a610739b23ce94ac50",
+     "parameterHash": "3bc5ebacc43ba37243ef05999f202cead9dc07c16a0c40f8e54aba7e1af2464c",
      "dimensionsMm": {
       "x": 205.78,
       "y": 99.78,
       "z": 46.71
      },
-     "printTimeSeconds": 27913,
+     "printTimeSeconds": 27912,
      "filaments": [
       {
        "colorHex": "#F4F5F7",
@@ -5817,14 +5806,14 @@
       },
       {
        "colorHex": "#E3350D",
-       "grams": 56.526
+       "grams": 56.525
       }
      ],
      "primeTowerGrams": 12.095
     },
     {
      "presetName": "14 - 100 mm - Light - upper shell",
-     "parameterHash": "5451dd2c3591388ae62750a3db4bc5d788db432799216367c94c1dae6a2fe312",
+     "parameterHash": "9e233efc2b9f0868a03f281e7e36fea0cc311c6bce832e34ee38e0fc62a01e2c",
      "dimensionsMm": {
       "x": 99.78,
       "y": 98.29,
@@ -5840,23 +5829,23 @@
     },
     {
      "presetName": "15 - 100 mm - Light - lower shell",
-     "parameterHash": "777dfdb0016c23e061caf209152795ee10f841fd7c9aa4bc3bc0c3a19cd53d91",
+     "parameterHash": "fecffbd1e5ee7a622e023240a230dfa1ada5be06b35dc09e20a63ee8deb7376b",
      "dimensionsMm": {
       "x": 99.78,
       "y": 98.29,
       "z": 46.71
      },
-     "printTimeSeconds": 18226,
+     "printTimeSeconds": 18225,
      "filaments": [
       {
        "colorHex": "#F4F5F7",
-       "grams": 65.621
+       "grams": 65.622
       }
      ]
     },
     {
      "presetName": "Ny uppsättning 1",
-     "parameterHash": "a353192753fb5b2904f54c45a3f702f2e60050532b86ea2e5993d128655a143c",
+     "parameterHash": "cecb784d0e927f4534cd289964f12d8a8c3e1ace6a9488c0e414f612c8a56ca6",
      "dimensionsMm": {
       "x": 23.6,
       "y": 27.5,
@@ -5872,17 +5861,17 @@
     },
     {
      "presetName": "Ny uppsättning 2",
-     "parameterHash": "3eb2ab789baad14411222fde576a988bb83b5dc7b95e5925b8abe10282dfa59b",
+     "parameterHash": "3bf431cd91fd14395f555ebbf98405f9c5dee6839ec81bdfef4ea78103f07a90",
      "dimensionsMm": {
       "x": 77.5,
       "y": 78.47,
       "z": 77.78
      },
-     "printTimeSeconds": 29886,
+     "printTimeSeconds": 29903,
      "filaments": [
       {
        "colorHex": "#F4F5F7",
-       "grams": 53.669
+       "grams": 53.678
       },
       {
        "colorHex": "#22252A",
@@ -5890,7 +5879,7 @@
       },
       {
        "colorHex": "#E3350D",
-       "grams": 24.088
+       "grams": 24.089
       },
       {
        "colorHex": "#8C96A6",
@@ -5898,32 +5887,32 @@
       },
       {
        "colorHex": "#FFFFFF",
-       "grams": 11.803
+       "grams": 11.809
       },
       {
        "colorHex": "#E8B130",
-       "grams": 8.78
+       "grams": 8.789
       }
      ],
      "primeTowerGrams": 11.013
     },
     {
      "presetName": "Smal glipa - integrerad ring",
-     "parameterHash": "72badead0885e3bf225182469839571c9c8ad7f757b81ece01b9ec98bdb67108",
+     "parameterHash": "d8d46192ac17a878e1b158aa07f504cc8a06e26e61606fcf97fc73aacc12f35a",
      "dimensionsMm": {
       "x": 99.78,
       "y": 103.52,
       "z": 100
      },
-     "printTimeSeconds": 49258,
+     "printTimeSeconds": 49289,
      "filaments": [
       {
        "colorHex": "#F4F5F7",
-       "grams": 108.117
+       "grams": 108.129
       },
       {
        "colorHex": "#22252A",
-       "grams": 24.231
+       "grams": 24.232
       },
       {
        "colorHex": "#E3350D",
@@ -5935,18 +5924,18 @@
       },
       {
        "colorHex": "#FFFFFF",
-       "grams": 17.61
+       "grams": 17.603
       },
       {
        "colorHex": "#E8B130",
-       "grams": 12.802
+       "grams": 12.795
       }
      ],
      "primeTowerGrams": 12.757
     },
     {
      "presetName": "Smal glipa - lös ring",
-     "parameterHash": "4f15dc901d753973e6d366b0e262d81813370a09202ea4f2599a651173b950ef",
+     "parameterHash": "d68238d6bbc1d352e7964f58c7f274a0f19049be4476dc3407898b145b0b8cbc",
      "dimensionsMm": {
       "x": 77.5,
       "y": 78.47,
@@ -5981,13 +5970,229 @@
      ],
      "primeTowerGrams": 11.013
     }
-   ],
-   "complete": true
+   ]
+  },
+  "parametric-designs:Pokemon_Ball/pokemon_ball_stands.scad": {
+   "sourceSha": "642ccc0ab111e9c8e7195963fc0653be1404339e",
+   "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|Pokemon_Ball/3mf/Print_Plate/Index.csv:1265da146b6cff8a05e8d627dca72810eedb4334|Pokemon_Ball/3mf/Print_Plate/README.md:eb159e1c2613844095532e4766878c469f408e89|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/01_Hisui - Relief - 0,20 mm Ring Fit.3mf:bb3adcc2d044c400108128101b8101969c9e6859|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/02_Feather - Relief - 0,20 mm Ring Fit.3mf:f47053bdeef62ec2aebc2f767b75b593aa2c195c|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/03_Wing - Relief - 0,20 mm Ring Fit.3mf:f8bd1c6ad7da30c538b04747517b623bb3abdab9|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/04_Jet - Relief - 0,20 mm Ring Fit.3mf:297247883dbe265505d8af41084187822fab421c|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/05_Leaden - Relief - 0,20 mm Ring Fit.3mf:595afdb58657dc64a1b6a48a7376fb9aa646a92c|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/06_Gigaton - Relief - 0,20 mm Ring Fit.3mf:a79881579feaebed96c63bc089e48107be293a80|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/07_Origin - Relief - 0,20 mm Ring Fit.3mf:a841f1f30b76d452522ce7d60c91160b15365748|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/08_Strange - Relief - 0,20 mm Ring Fit.3mf:d86b100ea64f82bae314c0864586b20930b99fb4|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/09_Beast - Relief - 0,20 mm Ring Fit.3mf:23ff6f63819da14e65c2bed493b2f5006b56b5d7|Pokemon_Ball/3mf/Print_Plate/Serier/01_Pokemon_Special/10_GS - Relief - 0,20 mm Ring Fit.3mf:11f4d718a96818f3a811902edcdb3872b49a8d7b|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/01_Flame - Relief - 0,20 mm Ring Fit.3mf:75748e03b3caf10d72a2851db4cd99d19b6eef8d|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/02_Aqua - Relief - 0,20 mm Ring Fit.3mf:7e0dc9d85aa33aa0e7e4b9379fade399e8d832d5|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/03_Leaf - Relief - 0,20 mm Ring Fit.3mf:2414b957f633917646d020505f70f833615716d6|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/04_Volt - Relief - 0,20 mm Ring Fit.3mf:7730a6ace62d49967025c25af4ced95873f6a3bf|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/05_Frost - Relief - 0,20 mm Ring Fit.3mf:a8c9d2c17a07e6bcd1e3bd6fa368f0b6882077fd|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/06_Mind - Relief - 0,20 mm Ring Fit.3mf:7f15270bbb6811ff50349593f0f3f4ae72bb41bb|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/07_Ghost - Relief - 0,20 mm Ring Fit.3mf:0ec0d12211b6b78557056336fffa375d45f10fa4|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/08_Boulder - Relief - 0,20 mm Ring Fit.3mf:de925c4e89eaf165c265dca323d6363324bb1da7|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/09_Alloy - Relief - 0,20 mm Ring Fit.3mf:a0f4ce72c599f249a5c69a1c1d80bbce676d9805|Pokemon_Ball/3mf/Print_Plate/Serier/02_Trainer_Elements/10_Poison - Relief - 0,20 mm Ring Fit.3mf:166577f8010fc241f95fd56319c75a919c11b430|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/01_Football - Relief - 0,20 mm Ring Fit.3mf:df7891e4b398ec69a40bef689a24d61550d8618a|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/02_Tennis - Relief - 0,20 mm Ring Fit.3mf:37a72f54c562657721849f5b41093c74fe47ec94|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/03_Bandy - Relief - 0,20 mm Ring Fit.3mf:923b6782e8f018ed400145a1be597a305c8327ff|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/04_Golf - Relief - 0,20 mm Ring Fit.3mf:4b25f466927f249998bc73f90a345b0a3ed0ef10|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/05_Basketball - Relief - 0,20 mm Ring Fit.3mf:4aa8bcf8a4eab79fd82c6330f6be6f091f8bc3bb|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/06_Baseball - Relief - 0,20 mm Ring Fit.3mf:681365ab9765d0fdae72bb46553ce7a2c5a1f0d3|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/07_Beach - Relief - 0,20 mm Ring Fit.3mf:0fe75a1b05caaf663a74917db4e71fe84f940cab|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/08_Bowling - Relief - 0,20 mm Ring Fit.3mf:105a607e16d8fd75690cff846ff2b7a201b77a1a|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/09_Volleyball - Relief - 0,20 mm Ring Fit.3mf:5a1f3d6c50f7417ac56d50fa1dba9b38ce602ec6|Pokemon_Ball/3mf/Print_Plate/Serier/03_Sports/10_Eight - Relief - 0,20 mm Ring Fit.3mf:b5bd1fa4ea83fec957941fd6e7c71ef36cdf0bef|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/01_Minecraft - Relief - 0,20 mm Ring Fit.3mf:18e63de793d55f4842af7d5c859af6e95c9d5a78|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/02_Creeper - Relief - 0,20 mm Ring Fit.3mf:b01b781eb2ab38688fd83c261eb4b906241e82ea|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/03_TNT - Relief - 0,20 mm Ring Fit.3mf:846396e1543a495e58aca337063be8027742f227|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/04_Sonic - Relief - 0,20 mm Ring Fit.3mf:7e49a7ef1b697f82746e7f8b19f4d3229522574f|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/05_Mario - Relief - 0,20 mm Ring Fit.3mf:e017fc6af6f11374af60603ad3ba611ea5352060|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/06_Luigi - Relief - 0,20 mm Ring Fit.3mf:726d6281c64c95427244884563b5e7d6ba4f7225|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/07_Mushroom - Relief - 0,20 mm Ring Fit.3mf:4e25845fd1afeeeb636e8d6ee40bfeb95052a772|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/08_Power_Star - Relief - 0,20 mm Ring Fit.3mf:fcbd4f4d231e7c0ac052a23e5d158ab14fb311a8|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/09_Pixel_Heart - Relief - 0,20 mm Ring Fit.3mf:3022c24b2818e0f5bae50ba0ff7314350f824902|Pokemon_Ball/3mf/Print_Plate/Serier/04_Arcade/10_Arcade_Ghost - Relief - 0,20 mm Ring Fit.3mf:45bf4c946cb601a8f226ef3ed7dac8f864470580|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/01_Saturn - Relief - 0,20 mm Ring Fit.3mf:e345fde8edf8ac244b2e3a7e98b72e5203798d18|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/02_Sunrise - Relief - 0,20 mm Ring Fit.3mf:c50608d4b27f54b0e26cb46df472418437fee0fe|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/03_Eclipse - Relief - 0,20 mm Ring Fit.3mf:ab033fa3fbff02437478f55ec880eefa41bc22db|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/04_Rocket - Relief - 0,20 mm Ring Fit.3mf:ab42d03fcf37688b060f5c9ebade518e41583330|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/05_Comet - Relief - 0,20 mm Ring Fit.3mf:937794035bdc6124b537b0d606c2f72c69e368ac|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/06_Alpine - Relief - 0,20 mm Ring Fit.3mf:ac9afef035a4430083944715417892e00b8d8a80|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/07_Forest - Relief - 0,20 mm Ring Fit.3mf:c3bfa8cd950d4cdeb9fd3495b20fd17d170419b5|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/08_Wave - Relief - 0,20 mm Ring Fit.3mf:375ea79960178dc9a8713444769ae4178fc8c83f|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/09_Rain - Relief - 0,20 mm Ring Fit.3mf:732582debf910ae64195ea3ebb4b4428d7af22ab|Pokemon_Ball/3mf/Print_Plate/Serier/05_Sky_and_Nature/10_Blossom - Relief - 0,20 mm Ring Fit.3mf:043290f46461c2b4318604e6b94b0d1260672c45|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/01_Watermelon - Relief - 0,20 mm Ring Fit.3mf:4ff42bedc7234e6f8e13b4dc55dc90bc9f3d6b8a|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/02_Kiwi - Relief - 0,20 mm Ring Fit.3mf:6732050d2cee40201448c33f33c2670ccadbdf9a|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/03_Strawberry - Relief - 0,20 mm Ring Fit.3mf:829a291ffcb7c77f2107cca5006c950b717ad335|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/04_Orange - Relief - 0,20 mm Ring Fit.3mf:cacb72ea46772b63d8f393a582454f6252f3776e|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/05_Pineapple - Relief - 0,20 mm Ring Fit.3mf:76a2c98002a823a94dbfd7455dcd6858132c0129|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/06_Doughnut - Relief - 0,20 mm Ring Fit.3mf:7c9dea303a6e1280d9c610d23e08d629ee8fe010|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/07_Honey - Relief - 0,20 mm Ring Fit.3mf:e1a6add2f07e643d439b9885d5c2e12e6434f338|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/08_Chocolate - Relief - 0,20 mm Ring Fit.3mf:91e476d10ed4a4816cabb37d70c5c3f5a0a40161|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/09_Peppermint - Relief - 0,20 mm Ring Fit.3mf:23d919b36a98d2a283432753e92ca0709e0261c9|Pokemon_Ball/3mf/Print_Plate/Serier/06_Sweet_Shop/10_Cookie - Relief - 0,20 mm Ring Fit.3mf:51d6b87613d41049bf1a6d6d8257f71cdcb677be|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Cherish-Ball-U1-PETG-0.4.3mf:aebcb496da77b348329b1ea35e182af28d8266b9|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Classic-U1-PETG-0.4.3mf:fa5745990ede580975992ddcd1d92e58c6bee0e9|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Dive-Ball-U1-PETG-0.4.3mf:4b827979ca022f3592398231f1c71fdd6a299244|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Dream-Ball-U1-PETG-0.4.3mf:15e439964eaeb5c638f5ed882a16d8870eda5abd|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Dusk-Ball-U1-PETG-0.4.3mf:faec3e6f8927dd332e1cd55a056bc4fea49e76b4|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Fast-Ball-U1-PETG-0.4.3mf:0a2944cf0d16483c324123b347430c68d3ac7499|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Friend-Ball-U1-PETG-0.4.3mf:569e1bf490c3a56176c3981e9ce4bf4d193fc2cb|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Great-Ball-U1-PETG-0.4.3mf:fae576bcadadb387760acb48e91e86989e609380|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Heal-Ball-U1-PETG-0.4.3mf:2bdbb04448b3663a10ea85fe6936b4b1b777f633|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Heavy-Ball-U1-PETG-0.4.3mf:30b7fcd15a071d2fe2fe05f704240771281881c6|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Level-Ball-U1-PETG-0.4.3mf:c03450500636bec2cf821ae9ed065cd4e2abf2f2|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Love-Ball-U1-PETG-0.4.3mf:16d909228591275a84d658e121208f1b9173677a|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Lure-Ball-U1-PETG-0.4.3mf:132b8178e427f4bb936af30b91e8a0f9b4400b15|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Luxury-Ball-U1-PETG-0.4.3mf:dd9eed03381672c76b0f29f05a79d729aa58148c|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Master-Ball-U1-PETG-0.4.3mf:de4f3775efa87fedf1f7d8b7e9a8bb132a9d7ffd|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Moon-Ball-U1-PETG-0.4.3mf:af1403d934062850808d16abd156273cdd9aa3c9|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Nest-Ball-U1-PETG-0.4.3mf:3e002463f3d4524a07abe2b60691d9438165a689|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Net-Ball-U1-PETG-0.4.3mf:db78ea73d079bd6e2a7d00262c2cbbfb0ec806c2|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Park-Ball-U1-PETG-0.4.3mf:205ee70d5648420d37006d35f22b5739f5146c44|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Premier-Ball-U1-PETG-0.4.3mf:ca27d75eb55662ebc5efa208fd4e84148fa42a8c|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Quick-Ball-U1-PETG-0.4.3mf:773a416fcebe7e7a464c1382312d2660e15bdacf|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Repeat-Ball-U1-PETG-0.4.3mf:9720a8051e981ad6409141f0fe827c6ecc2c153b|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Safari-Ball-U1-PETG-0.4.3mf:d4540bcbbbec1d15aacc956c763c5c7f0299ddca|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Sport-Ball-U1-PETG-0.4.3mf:9f18650894388f666e7ae2d5f3c55902c016c5f2|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Timer-Ball-U1-PETG-0.4.3mf:6f9e710386759baca1f5d24d4e71f3c3c74ae5e0|Pokemon_Ball/3mf/Print_Plate/Serier/Originals/Ultra-Ball-U1-PETG-0.4.3mf:33d1b481e95010d3608f69a9aaa8d091fae44bed|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Nameplate.3mf:5937fbef951a374dedc401fb8fe64c39b1a8646b|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Orbit_tile.3mf:bb67a89cb694f56e1e23f7784cb1d6e9887ba490|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Tile_keys.3mf:6161111359606101aa6ba4d2cdd02dfb2a89f3e1|Pokemon_Ball/3mf/U1_PETG_100/06_Samling/Vinge_mall.3mf:2b360f3245a1242a193e09b666f6f27089e52d8b|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Krona.3mf:bb82dc9996816d7b2b30345a8cbf94bcbb66d916|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Orbit.3mf:2507a3afd5329e811d9152548b62bca9e50addc1|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Vinge.3mf:1c66f9782c005c65f84edc92b92c241341b0218a|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Vinge_kompakt.3mf:1ec06cce294376070a3f1028d9ae75f4219c94af|Pokemon_Ball/3mf/U1_PETG_100/07_Stall/Virvel.3mf:12e6273d0cd06e1b83e08b270a783817fb3693dc|Pokemon_Ball/3mf/U1_PETG_100/LAS_MIG.md:e2b3542d8de23d232cb940f82ddeb8c8fa997f12|Pokemon_Ball/3mf/U1_PETG_100/Slicerresultat.csv:586184be7c1882d87e260cc07b34d6883bb53808|Pokemon_Ball/3mf/U1_PETG_100_Serier/01_Pokemon_Special/Galleri.webp:4346c3921237570d9137dbf2435dce649249eb6a|Pokemon_Ball/3mf/U1_PETG_100_Serier/02_Trainer_Elements/Galleri.webp:9b7d4ada770b50a4fdbe131002ac9aa9b0e6be31|Pokemon_Ball/3mf/U1_PETG_100_Serier/03_Sports/Galleri.webp:eb44e543dbdd78e52d902eb5c12ad02f4f4a822f|Pokemon_Ball/3mf/U1_PETG_100_Serier/04_Arcade/Galleri.webp:35d413ec41ae06be5c0d3636c0dd8b7f51a19c8f|Pokemon_Ball/3mf/U1_PETG_100_Serier/05_Sky_and_Nature/Galleri.webp:921f8f452b6df22d798f7414e8ff96978141762a|Pokemon_Ball/3mf/U1_PETG_100_Serier/06_Sweet_Shop/Galleri.webp:b49ea9c3709494ef1a33098f1e56565083499636|Pokemon_Ball/3mf/U1_PETG_100_Serier/Galleri.html:574c656ea30c060dc5888ebf6012c9cfd6c261d2|Pokemon_Ball/3mf/U1_PETG_100_Serier/LAS_MIG.md:6d1fb37161fd9027f497aaecc070bdfdb1e0e685|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/01_Pokemon_Special/Galleri.webp:7748c3f51a18cd0866a49b9d6425a28a779756bb|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/02_Trainer_Elements/Galleri.webp:b1e0e00f24fade608527313f27766556de61cdd5|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/03_Sports/Galleri.webp:4c4877029dfc9a2ac0fc42b9c42f078af111980f|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/04_Arcade/Galleri.webp:cc40fa9e01a053d37ee9f78d0911113b15ebc9ea|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/05_Sky_and_Nature/Galleri.webp:f2480ab876a8b2071b1ba1b71cdb02af017ab3cf|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/06_Sweet_Shop/Galleri.webp:7b60cbb6e629410fe95e8b1295a8b9c534cc58e9|Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/Utskrifter.csv:69f6a1c350e761f3e5b353c1f39f0a1abf2be81d|Pokemon_Ball/3mf/U1_PETG_100_Serier/Utskrifter.csv:bf7672596d70128d9cfe70900b68f9cd5ce0272c|Pokemon_Ball/pokemon_ball.json:aca29d9ccdf5c42ab3e0af98a4b79419aeea812f|Pokemon_Ball/pokemon_ball.scad:fc437a131f8d6ad9bba246b50e90824e54a682fb|Pokemon_Ball/pokemon_ball_stands.json:072d8f3db1335dba3c8913505ff7b4a781d92c63|Pokemon_Ball/pokemon_ball_stands.scad:642ccc0ab111e9c8e7195963fc0653be1404339e|Pokemon_Ball/sync_stands.py:6b09b984cf7adf5bf061f246b9858a3d593e6dc9|README.md:b12b18398f17322dd871490a551673c723d3b960",
+   "projectHash": "b61079a053212eefc5e0179b7b30d36cfcb27732b26ce8aa4eff11a1be1312fc",
+   "complete": true,
+   "estimates": [
+    {
+     "parameterHash": "d9c9d2c4a67066b9ec9ab3e292d843b1cb761eb8d80074133759a4f842703da0",
+     "dimensionsMm": {
+      "x": 99.78,
+      "y": 103.52,
+      "z": 106
+     },
+     "printTimeSeconds": 54622,
+     "filaments": [
+      {
+       "colorHex": "#F4F5F7",
+       "grams": 97.631
+      },
+      {
+       "colorHex": "#22252A",
+       "grams": 20.298
+      },
+      {
+       "colorHex": "#E3350D",
+       "grams": 45.179
+      },
+      {
+       "colorHex": "#8C96A6",
+       "grams": 0.487
+      },
+      {
+       "colorHex": "#FFFFFF",
+       "grams": 17.874
+      },
+      {
+       "colorHex": "#323640",
+       "grams": 26.048
+      },
+      {
+       "colorHex": "#DF3022",
+       "grams": 3.473
+      },
+      {
+       "colorHex": "#E8B130",
+       "grams": 13.048
+      }
+     ],
+     "primeTowerGrams": 13.24
+    },
+    {
+     "presetName": "B - Krona",
+     "parameterHash": "8e6368066b877302e1d7c94960a5303d2bb6f54379147b81557d92e993566d96",
+     "dimensionsMm": {
+      "x": 99.78,
+      "y": 103.52,
+      "z": 111
+     },
+     "printTimeSeconds": 57171,
+     "filaments": [
+      {
+       "colorHex": "#F4F5F7",
+       "grams": 93.169
+      },
+      {
+       "colorHex": "#22252A",
+       "grams": 20.298
+      },
+      {
+       "colorHex": "#E3350D",
+       "grams": 45.113
+      },
+      {
+       "colorHex": "#8C96A6",
+       "grams": 0.487
+      },
+      {
+       "colorHex": "#FFFFFF",
+       "grams": 17.877
+      },
+      {
+       "colorHex": "#323640",
+       "grams": 44.162
+      },
+      {
+       "colorHex": "#E8B130",
+       "grams": 13.049
+      }
+     ],
+     "primeTowerGrams": 13.614
+    },
+    {
+     "presetName": "C - Virvel",
+     "parameterHash": "e46945d16336a43bc6050991b96122034a9b717ebc4b564d118801439ef4d0d7",
+     "dimensionsMm": {
+      "x": 99.78,
+      "y": 103.52,
+      "z": 125
+     },
+     "printTimeSeconds": 63965,
+     "filaments": [
+      {
+       "colorHex": "#F4F5F7",
+       "grams": 113.378
+      },
+      {
+       "colorHex": "#22252A",
+       "grams": 20.299
+      },
+      {
+       "colorHex": "#E3350D",
+       "grams": 45.111
+      },
+      {
+       "colorHex": "#8C96A6",
+       "grams": 0.487
+      },
+      {
+       "colorHex": "#FFFFFF",
+       "grams": 17.875
+      },
+      {
+       "colorHex": "#B16B40",
+       "grams": 50.702
+      },
+      {
+       "colorHex": "#E8B130",
+       "grams": 13.054
+      }
+     ],
+     "primeTowerGrams": 14.704
+    },
+    {
+     "presetName": "D - Vinge, kompakt",
+     "parameterHash": "ee2513bbe77936e14730ae1f2b778b421c4c4212f71088f662482b881d404f22",
+     "dimensionsMm": {
+      "x": 99.78,
+      "y": 114.13,
+      "z": 106
+     },
+     "printTimeSeconds": 57796,
+     "filaments": [
+      {
+       "colorHex": "#F4F5F7",
+       "grams": 81.986
+      },
+      {
+       "colorHex": "#22252A",
+       "grams": 20.298
+      },
+      {
+       "colorHex": "#E3350D",
+       "grams": 45.143
+      },
+      {
+       "colorHex": "#8C96A6",
+       "grams": 0.487
+      },
+      {
+       "colorHex": "#FFFFFF",
+       "grams": 17.874
+      },
+      {
+       "colorHex": "#323640",
+       "grams": 54.477
+      },
+      {
+       "colorHex": "#E8B130",
+       "grams": 13.048
+      }
+     ],
+     "primeTowerGrams": 13.224
+    },
+    {
+     "presetName": "D - Vinge, öppningsbar",
+     "parameterHash": "ddf6cdccc0df6fe66ebdf455694e58dc848e778cded81f5cd8e095189d1b4082",
+     "dimensionsMm": {
+      "x": 99.78,
+      "y": 152.13,
+      "z": 106
+     },
+     "printTimeSeconds": 60068,
+     "filaments": [
+      {
+       "colorHex": "#F4F5F7",
+       "grams": 82.943
+      },
+      {
+       "colorHex": "#22252A",
+       "grams": 20.298
+      },
+      {
+       "colorHex": "#E3350D",
+       "grams": 45.115
+      },
+      {
+       "colorHex": "#8C96A6",
+       "grams": 0.487
+      },
+      {
+       "colorHex": "#FFFFFF",
+       "grams": 17.874
+      },
+      {
+       "colorHex": "#323640",
+       "grams": 60.873
+      },
+      {
+       "colorHex": "#E8B130",
+       "grams": 13.048
+      }
+     ],
+     "primeTowerGrams": 13.224
+    }
+   ]
   },
   "parametric-designs:dovetail/beta/dovetal_test.scad": {
    "sourceSha": "bdc05293e5fb0b222570284369419f91cd2c9c57",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|dovetail/beta/dovetal_test.scad:bdc05293e5fb0b222570284369419f91cd2c9c57",
    "projectHash": "416f66635a4897e1570f3c1851fe0ba176bfa47ad7d47d1001d992bda4164b74",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "a92d7384cc1df9702b006cdbacf518fdc996a866a36549c1310d7be6525b3f8d",
@@ -6009,13 +6214,13 @@
      ],
      "primeTowerGrams": 45.392
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:dovetail/dovetail.bak.scad": {
    "sourceSha": "276f48418f88a31bdcfad45cac41106f898c6366",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|dovetail/3mf/dovetail_tolarance.3mf:bde188386e4f3589d39ac8897816b920e87c6d86|dovetail/DOVETAIL_DOCUMENTATION.md:7c0647d908778e50a255df4c1eebd81a3bd396f8|dovetail/beta/dovetal_test.scad:bdc05293e5fb0b222570284369419f91cd2c9c57|dovetail/dovetail.bak.scad:276f48418f88a31bdcfad45cac41106f898c6366|dovetail/dovetail.json:13fbc3d64b9399384f425fc708d8064cc6363be5|dovetail/dovetail.scad:dcdc652d1eb59b5fca31fa808331df1c6cce53da|dovetail/stl/dovetail_sliding.stl:0f0f513c84bc35607129cfb1f09325aca49ba153|dovetail/stl/dovetail_tolarance.stl:b86864bed76c417852501bdc07b2738700e4cb1b",
    "projectHash": "8974891de81f22fcf417eb178e3ff0515f03ba8dc3ed399901409f7268f8f43b",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "0063353b3a2ccc5fa8d129e8b8287cb471dbe2430b488d4d8975ad96a562e501",
@@ -6032,13 +6237,13 @@
       }
      ]
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:dovetail/dovetail.scad": {
    "sourceSha": "dcdc652d1eb59b5fca31fa808331df1c6cce53da",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|dovetail/3mf/dovetail_tolarance.3mf:bde188386e4f3589d39ac8897816b920e87c6d86|dovetail/DOVETAIL_DOCUMENTATION.md:7c0647d908778e50a255df4c1eebd81a3bd396f8|dovetail/beta/dovetal_test.scad:bdc05293e5fb0b222570284369419f91cd2c9c57|dovetail/dovetail.bak.scad:276f48418f88a31bdcfad45cac41106f898c6366|dovetail/dovetail.json:13fbc3d64b9399384f425fc708d8064cc6363be5|dovetail/dovetail.scad:dcdc652d1eb59b5fca31fa808331df1c6cce53da|dovetail/stl/dovetail_sliding.stl:0f0f513c84bc35607129cfb1f09325aca49ba153|dovetail/stl/dovetail_tolarance.stl:b86864bed76c417852501bdc07b2738700e4cb1b",
    "projectHash": "2f8cdfece31107646ce865e97d26d37e0552ea4ab66ed0dfea81479de6f31a7c",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "bcb39aff6c40520d03be349b5b69a71d416c7ad07f801cf04ab4f3e0fa8680f5",
@@ -6087,13 +6292,13 @@
       }
      ]
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:elfa bracket/Elfa_Shelf_Bracket_8_7.scad": {
    "sourceSha": "39fb29159afb8b4155bda0755d8ec7254ab63266",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|elfa bracket/3mf/elfa_bracket.3mf:8e230c7b0f16cb66e71f1d10594ab6e2778e050c|elfa bracket/Elfa_Shelf_Bracket_8_7.scad:39fb29159afb8b4155bda0755d8ec7254ab63266|elfa bracket/photos/20260517_094458.jpg:9004a70e735c40cd3cfc8504d19a8db7b55342bf|elfa bracket/photos/20260517_094501.jpg:eb2947c3fb671af5130aa83a26bb0339534d974c|elfa bracket/photos/20260517_094510.jpg:95156c4e48a7eda53964fed236b8429ad1534339|elfa bracket/photos/20260517_094526.jpg:2078ad95ca5c7bf1ea52206d5af8c506572bbaa4|elfa bracket/photos/20260517_094537.jpg:340a343741455f656a0b7e9dd6e487ce4b7b3617|elfa bracket/stl/Elfa_Shelf_Bracketv_8_7.stl:519e4d99285fb73695a3c063a8bb0564f8c42bc9",
    "projectHash": "293dfc40a60d603e2e0e108251e02993da85d544fb7311f72c3cdf35bc9c5bbe",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "764c6ef82f0f74d69de2d486c2279c12e850b53a03d154310aa762cfdd3beeec",
@@ -6110,13 +6315,13 @@
       }
      ]
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:link/A_rotationsled_print_in_place.scad": {
    "sourceSha": "a79eda042ff0222cdd69bfa645fe69928346353e",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|link/A_rotationsled_print_in_place.json:92c5d702ac71cbb8901f7cd6695408449f9c422e|link/A_rotationsled_print_in_place.scad:a79eda042ff0222cdd69bfa645fe69928346353e|link/C_kulled_snappfaste.scad:33d75f37343f9b892930a3e09c1a72936e87dd6f|link/D_axelled_cylinder_snappfaste.scad:ba5dc5a5f246c47b4af2bb587287be9057155be0|link/photos/20261121_140013~2.jpg:1e5e443c8cf3a9f63b86cb268645e32d8a6c46c4|link/photos/20261121_140131.jpg:5d2e580cd55dd108edc2c6e46621d7a29d4358e1",
    "projectHash": "2d36329eee27e87bd1be96334439df44adc8eb69ab1ad88ba5ef9595ebe5a089",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "5462e16172f2544ff744713abc2a8ba8e68ed7118fa538bafbf23c79fdb4a8cb",
@@ -6159,13 +6364,13 @@
      ],
      "primeTowerGrams": 1.619
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:link/C_kulled_snappfaste.scad": {
    "sourceSha": "33d75f37343f9b892930a3e09c1a72936e87dd6f",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|link/A_rotationsled_print_in_place.json:92c5d702ac71cbb8901f7cd6695408449f9c422e|link/A_rotationsled_print_in_place.scad:a79eda042ff0222cdd69bfa645fe69928346353e|link/C_kulled_snappfaste.scad:33d75f37343f9b892930a3e09c1a72936e87dd6f|link/D_axelled_cylinder_snappfaste.scad:ba5dc5a5f246c47b4af2bb587287be9057155be0|link/photos/20261121_140013~2.jpg:1e5e443c8cf3a9f63b86cb268645e32d8a6c46c4|link/photos/20261121_140131.jpg:5d2e580cd55dd108edc2c6e46621d7a29d4358e1",
    "projectHash": "4bdfff24dbfccda62d4e9ddf43e9f2a8f48d95c1f42c3a0582508c8298fbfee0",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "afa5e5edd46f4933ed9095116830f8eff65a90c6e3e530b542dc5cec0cfe3bc0",
@@ -6187,13 +6392,13 @@
      ],
      "primeTowerGrams": 1.463
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:link/D_axelled_cylinder_snappfaste.scad": {
    "sourceSha": "ba5dc5a5f246c47b4af2bb587287be9057155be0",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|link/A_rotationsled_print_in_place.json:92c5d702ac71cbb8901f7cd6695408449f9c422e|link/A_rotationsled_print_in_place.scad:a79eda042ff0222cdd69bfa645fe69928346353e|link/C_kulled_snappfaste.scad:33d75f37343f9b892930a3e09c1a72936e87dd6f|link/D_axelled_cylinder_snappfaste.scad:ba5dc5a5f246c47b4af2bb587287be9057155be0|link/photos/20261121_140013~2.jpg:1e5e443c8cf3a9f63b86cb268645e32d8a6c46c4|link/photos/20261121_140131.jpg:5d2e580cd55dd108edc2c6e46621d7a29d4358e1",
    "projectHash": "a5931578840a33a7cc3d515bbf8517b54c043110388c2b4f53c4c172e70c9d85",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "71af1d03ca21b4d3429997dd0800d0bb28b4d46a0a1cbfd8209292593bc23fb1",
@@ -6219,13 +6424,13 @@
      ],
      "primeTowerGrams": 3.756
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:sign/themed_sign.scad": {
    "sourceSha": "03c5abe0140f5c91c77436b459ba2d27f22ac0c8",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|sign/3mf/Unicorn_multicollored parts/base.3mf:d246979e48c2a6e4e7d877142881aac2f0c7caa5|sign/3mf/Unicorn_multicollored parts/horn.3mf:0be2f28de916c2fb1f440fe8e1d16bb635bc3873|sign/3mf/Unicorn_multicollored parts/mane.3mf:da756131ca237b9910e77c12a9129fbe571b57c0|sign/3mf/Unicorn_multicollored parts/tail.3mf:f87666cd1ccc3fe1a6dfae36be361c470fc373ba|sign/themed_sign.json:d54b805e094935dbed95e952b1057f99e6ab6db3|sign/themed_sign.scad:03c5abe0140f5c91c77436b459ba2d27f22ac0c8",
    "projectHash": "619821f8350426d5e546b01dd4c2fdd490e1c3adbb39b2feb109083891a47fa2",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "7fa0f3388e697f666c000d6fbff24de744b95b2334e383ce596abf5e4ca7a287",
@@ -6305,13 +6510,13 @@
      ],
      "primeTowerGrams": 0.771
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:simple robot/simple_robot.scad": {
    "sourceSha": "c59b356b8cf434ac27793597ae241f5db534fe0f",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|simple robot/.gitignore:099af22184b37036728550cf6802a8389024ebf3|simple robot/3mf/simple_robot_U1.3mf:0905c9793b418c01fd1235548e18ee3227998929|simple robot/README.md:dc812e43cd8530490bc3b9106babbcdbb5bcca41|simple robot/simple_robot.scad:c59b356b8cf434ac27793597ae241f5db534fe0f|simple robot/stl/simple_robot.stl:3a591193a20e152647148782cb491840fa297e89|simple robot/stl/simple_robot_1.stl:b3ab03d64a3d0e9bf610e830988fae10b77d8150",
    "projectHash": "63c08fcede4bd2f8a4ee7c8f523329c473e24e4f4d3a2e63d246e23c4f882777",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "8103a0e1e24db41d2675d54932125e68c65b6af7dd78f0a1a56c3d354bbe960a",
@@ -6328,13 +6533,13 @@
       }
      ]
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:snake/orm_param_5_10cm_08mm.scad": {
    "sourceSha": "f77191fae660e1862331d2218d506dc7bfe6bafc",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|snake/3mf/orm_10cm_08mm_P2s.3mf:6cfea7c420293cb9537474b4e78f3563be14e541|snake/3mf/snake_10cm_08mm_U1.3mf:780bd69421035a4a8a00ffd1db8d6a4ef3bcf8aa|snake/Photos-3-001/20260517_092150.jpg:85fc55fa508726e2d98fec4e606b7f14ea766b79|snake/Photos-3-001/20260517_092200.jpg:947c827bd64171c998c9f3256107b8d7f16e2db1|snake/Photos-3-001/20260603_215535.jpg:9eb75d5b4ab35302e8e73a3aa1a18619919c276e|snake/Photos-3-001/20260603_215540.jpg:a4cae8d53db7d689253e98ce77a3c13d0c468aac|snake/Photos-3-001/20260603_215544.jpg:ecdf18f50ac4d13d92a8359eb3f3e5163053d142|snake/Photos-3-001/20260603_215549.jpg:45881c4f5d45b18ab2166a16e4415706e7967941|snake/Photos-3-001/20260603_215625.jpg:a932ef3270285c3daa0440b88f274fb68021a372|snake/Photos-3-001/20260603_215631.jpg:e806af65bcbeb3b97384487b542c4677134a16a3|snake/Photos-3-001/20260603_215637.jpg:aea9719be6965b6869a335b5cbcb3a04d91da67d|snake/orm_param_5_10cm_08mm.json:9626489f2cabd7b2cc13e3ebb5aa4c934080165a|snake/orm_param_5_10cm_08mm.scad:f77191fae660e1862331d2218d506dc7bfe6bafc|snake/orm_param_5_10cm_08mm_multicolor.scad:195e66c0fa212144012981bc4fdfd75dcdd98adb|snake/stl/orm_10cm_08mm_3.stl:645efdd0a5c7ea0bf693b4baf6bcf7460a42f9c5|snake/stl/orm_param_5_10cm_08mm_no_tongue.stl:62c4cb23bf5d8a0626ba8a32b131514bc8a89ef1|snake/video_gif/20260521_173110.mp4:f7d356fe335146711d40f7fc93db8e1940357822|snake/video_gif/snake_10cm_08mm.gif:dcf2ab8e05f1163c71d0e87e0d607ea2f0430817",
    "projectHash": "09d2eac193d350136d466741ade55bd565fd9eaa04015d1727fccbdb1d7f50e9",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "4552b9162eb0fb9fa7bd30f6397d3d910d4dc144c6fbe8f3a1ee082881b373b0",
@@ -6422,13 +6627,13 @@
      ],
      "primeTowerGrams": 4.327
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:snake/orm_param_5_10cm_08mm_multicolor.scad": {
    "sourceSha": "195e66c0fa212144012981bc4fdfd75dcdd98adb",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|snake/3mf/orm_10cm_08mm_P2s.3mf:6cfea7c420293cb9537474b4e78f3563be14e541|snake/3mf/snake_10cm_08mm_U1.3mf:780bd69421035a4a8a00ffd1db8d6a4ef3bcf8aa|snake/Photos-3-001/20260517_092150.jpg:85fc55fa508726e2d98fec4e606b7f14ea766b79|snake/Photos-3-001/20260517_092200.jpg:947c827bd64171c998c9f3256107b8d7f16e2db1|snake/Photos-3-001/20260603_215535.jpg:9eb75d5b4ab35302e8e73a3aa1a18619919c276e|snake/Photos-3-001/20260603_215540.jpg:a4cae8d53db7d689253e98ce77a3c13d0c468aac|snake/Photos-3-001/20260603_215544.jpg:ecdf18f50ac4d13d92a8359eb3f3e5163053d142|snake/Photos-3-001/20260603_215549.jpg:45881c4f5d45b18ab2166a16e4415706e7967941|snake/Photos-3-001/20260603_215625.jpg:a932ef3270285c3daa0440b88f274fb68021a372|snake/Photos-3-001/20260603_215631.jpg:e806af65bcbeb3b97384487b542c4677134a16a3|snake/Photos-3-001/20260603_215637.jpg:aea9719be6965b6869a335b5cbcb3a04d91da67d|snake/orm_param_5_10cm_08mm.json:9626489f2cabd7b2cc13e3ebb5aa4c934080165a|snake/orm_param_5_10cm_08mm.scad:f77191fae660e1862331d2218d506dc7bfe6bafc|snake/orm_param_5_10cm_08mm_multicolor.scad:195e66c0fa212144012981bc4fdfd75dcdd98adb|snake/stl/orm_10cm_08mm_3.stl:645efdd0a5c7ea0bf693b4baf6bcf7460a42f9c5|snake/stl/orm_param_5_10cm_08mm_no_tongue.stl:62c4cb23bf5d8a0626ba8a32b131514bc8a89ef1|snake/video_gif/20260521_173110.mp4:f7d356fe335146711d40f7fc93db8e1940357822|snake/video_gif/snake_10cm_08mm.gif:dcf2ab8e05f1163c71d0e87e0d607ea2f0430817",
    "projectHash": "19c2c2987ef8d53c995201c1b640876b44ef308bfbad4367db147ee172cd3ff4",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "64aa7cc405c0bce55be090579128f481300874721125a268a7711f979b2ec068",
@@ -6458,13 +6663,13 @@
      ],
      "primeTowerGrams": 3.183
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:snowflake/snowflake.scad": {
    "sourceSha": "f25e128b7d178016b00a068a35f6089361f51a59",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|snowflake/3mf/openscadsnowflake.3mf:497f37c78ee9b978958d0724d4b47a2becc0e1b2|snowflake/3mf/pyssel/snowflake.u1-04-single.3mf:b5cad837944bd5bfb13c4a5179db5c6d294a9bb4|snowflake/3mf/snowflake.u1-04-parts.3mf:ec8c0db2b878bad5e8f17d7b04a5ca40502b1933|snowflake/photos/20261125_182055~2.jpg:9d6adae5761f2766c55a7a92a0777168f1bcc3a8|snowflake/snowflake.json:568ababcf6634f6f2c594bd3ba6e88b5269f53e1|snowflake/snowflake.scad:f25e128b7d178016b00a068a35f6089361f51a59|snowflake/stl/snowflake.stl:37852891383a7576992baa9077f0b207b116d43b|snowflake/stl/snowflake_Design_34_V17_D90.stl:eb1433fb90e153b3c2ce1d4bce821294c2d1ade3|snowflake/stl/snowflake_Design_34_V17_D90_3D.stl:4d618c137a8add581be1a5fd9076f4bf0645fe36|snowflake/stl/snowflake_Design_9_V17_D75_3D.stl:e75d47194db1c492405f8e5509e292fd904a2eb7|snowflake/stl/snowflake_accent.stl:0f56485260683fbba2dd0b9029366c06c8fe3ebe|snowflake/stl/snowflake_base.stl:c40974167c7eb2dce2236fd0d1f94bc09800af35",
    "projectHash": "b5a618b6d11ca5545330b84ee17175c8ff9ed64c5ddcccbb7e0e41d2e8fee0f4",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "6399863673cfa453d9d29ffdee320541c6b9d7fe93968261142ea365a3642909",
@@ -6550,13 +6755,13 @@
      ],
      "primeTowerGrams": 0.426
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:spring/spring.scad": {
    "sourceSha": "1e99529987002552069aaa5550a96559dc2efc72",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|spring/3mf/spring_ring.3mf:668c58b11e9f261a1b2a83ab524c7a8133b131f5|spring/spring.json:27f27a2440d21084f32b1e877def22e629c8ab26|spring/spring.scad:1e99529987002552069aaa5550a96559dc2efc72|spring/spring_v1.scad:5e6ebf488459478d7538ff5f6cfa26323e41caf0|spring/stl/spring_new_set_1.stl:99309373745a9f9b72cf10963c44d85614f64e82|spring/stl/spring_new_set_2.stl:934ccf996aa3d0e35acd641fed79c59c272d4c3c",
    "projectHash": "4b9f9189201401083ccde3915841b8ae19e186653bc29667e39935e30a2df169",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "d52ba2b657e32c73c4ee46bc6e0bff55edc5503eb3ab1b330233b5d32a6ee6c9",
@@ -6653,13 +6858,13 @@
       }
      ]
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:spring/spring_v1.scad": {
    "sourceSha": "5e6ebf488459478d7538ff5f6cfa26323e41caf0",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|spring/3mf/spring_ring.3mf:668c58b11e9f261a1b2a83ab524c7a8133b131f5|spring/spring.json:27f27a2440d21084f32b1e877def22e629c8ab26|spring/spring.scad:1e99529987002552069aaa5550a96559dc2efc72|spring/spring_v1.scad:5e6ebf488459478d7538ff5f6cfa26323e41caf0|spring/stl/spring_new_set_1.stl:99309373745a9f9b72cf10963c44d85614f64e82|spring/stl/spring_new_set_2.stl:934ccf996aa3d0e35acd641fed79c59c272d4c3c",
    "projectHash": "4b0597dd106851535beebcb13d22e54668be9feb3e6d8f520cc8a0fa4e9c953f",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "9ce434bf6edd631234c840d000957a0c82b5a8d89d6a77441f425e5e0fb2b2f0",
@@ -6676,13 +6881,13 @@
       }
      ]
     }
-   ],
-   "complete": true
+   ]
   },
   "parametric-designs:window_casing/casing.scad": {
    "sourceSha": "ab02242c631a9f7cf35c33f1c2d36d5aec1f0dcf",
    "sourceRevision": "tree:.gitignore:26416673bfd71dfc5265167f1e09bcc91fcf2235|LICENSE.md:30d47e6b7eb8fd42467c856e4982e3b18e562522|README.md:b12b18398f17322dd871490a551673c723d3b960|window_casing/3mf/3sidor.3mf:d2d572effeb7e770523c5de6a1cdf4551949e41b|window_casing/casing.scad:ab02242c631a9f7cf35c33f1c2d36d5aec1f0dcf|window_casing/casing_2.scad:104d3e9387ca1a3a6eb1ea9d44725001ec7e0d88|window_casing/casing_3.scad:07363fc951db6d356fec552186dd8bcd99f6f4e7|window_casing/stl/3sidor.stl:db659fda0ebf2bfe40d0126057f2a868d20d7702|window_casing/stl/3sidor_diff szes.stl:ac3963c443021c1e6c3fd10df9c0318fcc7d52f5|window_casing/stl/3sidor_diff szes_hole_trhough.stl:e943d690dc4b5e640e37a602353ac9a3567dcdba|window_casing/stl/rak_1.stl:9435d5949d1e8d5fa838301708acba5a1fb34f98",
    "projectHash": "7d58027be809858d7dbd9ee0236d203e5d70d5fbbcb0a59739bfb0c922d27aa3",
+   "complete": true,
    "estimates": [
     {
      "parameterHash": "f32b60bbd2d93c18274208a24ef4619d6032fe39566d0932e315918b4a52fad4",
@@ -6699,8 +6904,7 @@
       }
      ]
     }
-   ],
-   "complete": true
+   ]
   }
  },
  "failures": [
@@ -6777,6 +6981,36 @@
   },
   {
    "modelId": "parametric-designs:Pokemon_Ball/pokemon_ball.scad",
+   "presetName": "Gallery 6 - Sweet Shop",
+   "reason": "oversize: 564×102.6×257.2 mm exceeds the 270×270×270 mm build volume"
+  },
+  {
+   "modelId": "parametric-designs:Pokemon_Ball/pokemon_ball_stands.scad",
+   "presetName": "Gallery 1 - Pokemon Special",
+   "reason": "oversize: 564×102.5×257.2 mm exceeds the 270×270×270 mm build volume"
+  },
+  {
+   "modelId": "parametric-designs:Pokemon_Ball/pokemon_ball_stands.scad",
+   "presetName": "Gallery 2 - Trainer Elements",
+   "reason": "oversize: 564×102.6×256.9 mm exceeds the 270×270×270 mm build volume"
+  },
+  {
+   "modelId": "parametric-designs:Pokemon_Ball/pokemon_ball_stands.scad",
+   "presetName": "Gallery 3 - Sports",
+   "reason": "oversize: 564×102.6×257 mm exceeds the 270×270×270 mm build volume"
+  },
+  {
+   "modelId": "parametric-designs:Pokemon_Ball/pokemon_ball_stands.scad",
+   "presetName": "Gallery 4 - Arcade",
+   "reason": "oversize: 564.1×102.6×256.9 mm exceeds the 270×270×270 mm build volume"
+  },
+  {
+   "modelId": "parametric-designs:Pokemon_Ball/pokemon_ball_stands.scad",
+   "presetName": "Gallery 5 - Sky and Nature",
+   "reason": "oversize: 564×102.6×256.9 mm exceeds the 270×270×270 mm build volume"
+  },
+  {
+   "modelId": "parametric-designs:Pokemon_Ball/pokemon_ball_stands.scad",
    "presetName": "Gallery 6 - Sweet Shop",
    "reason": "oversize: 564×102.6×257.2 mm exceeds the 270×270×270 mm build volume"
   },

@@ -845,6 +845,29 @@ async function main() {
       .filter((blob) => /\.scad$/i.test(blob.path))
       .map((blob) => blob.path);
 
+    // A subset run merges into the existing file, but carried-over
+    // models must still match the current catalog: a model whose
+    // folder changed since it was sliced would never match in the
+    // app (sourceRevision differs), so shipping it only looks like
+    // coverage that does not exist. Drop stale entries loudly; a
+    // full run re-slices them.
+    if (subsetRun) {
+      for (const [modelId, model] of Object.entries(models)) {
+        if (!modelId.startsWith(`${source.id}:`)) continue;
+        const path = modelId.slice(source.id.length + 1);
+        const repositoryPath = prefix ? `${prefix}${path}` : path;
+        const current = scadPaths.includes(repositoryPath)
+          ? folderFingerprint(blobs, repositoryPath)
+          : null;
+        if (current !== model.sourceRevision) {
+          console.log(
+            `${modelId}: dropping stale estimates (model changed since slicing; run a full estimates:print to refresh)`,
+          );
+          delete models[modelId];
+        }
+      }
+    }
+
     for (const blob of blobs) {
       if (!/\.scad$/i.test(blob.path)) continue;
       if (prefix && !blob.path.startsWith(prefix)) continue;
