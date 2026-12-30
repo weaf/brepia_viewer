@@ -592,8 +592,8 @@ test("light/dark toggle applies at once, persists, and dark restores", async ({ 
       const main = document.querySelector("main");
       const header = main?.querySelector("header");
       const heading = document.querySelector("h1");
-      const upload = [...document.querySelectorAll("button")].find(
-        (button) => button.textContent?.trim() === "Browse built-in models",
+      const upload = [...document.querySelectorAll("button, a")].find(
+        (button) => button.textContent?.includes("Browse built-in models"),
       );
       return {
         mode: root.dataset.colorMode,

@@ -127,7 +127,7 @@ try {
     // Standard Gradient tab must be discoverable without enabling experiments.
     // Opening a model must not mount the gradient worker or activate a gradient.
     const sourceTab=page.getByRole('tab',{name:'Customize',exact:true});
-    const gradientTab=page.getByRole('tab',{name:'Gradient',exact:true});
+    const gradientTab=page.getByRole('tab',{name:'Color gradient (advanced)',exact:true});
     if(!(await gradientTab.isVisible()) || await sourceTab.getAttribute('aria-selected')!=='true' ||
        await gradientTab.getAttribute('aria-selected')!=='false' || await page.getByTestId('gradient-panel').count()) {
       violations.push(device.name+' standard Gradient tab or inactive default is incorrect');
