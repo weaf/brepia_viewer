@@ -220,7 +220,7 @@ export function ParametersPanel({
       )}
       {parameters.length === 0 ? (
         <p className="text-xs leading-relaxed text-adam-neutral-400">
-          This model has no settings to change. Advanced project files below let experienced users edit its code.
+          This model has no settings to change. The Files & code button above lets experienced users edit its code.
         </p>
       ) : (
         <>
@@ -297,20 +297,6 @@ export function ParametersPanel({
             </p>
           ) : (
             <>
-            {!readOnly && (() => {
-              const width = parameters.find((parameter) =>
-                (parameter.type === "number" || parameter.type === undefined) &&
-                /\b(width|diameter)\b/i.test(`${parameter.name} ${parameter.displayName}`) &&
-                !/manual|insert|inner|wall/i.test(`${parameter.name} ${parameter.displayName}`));
-              if (!width || typeof width.value !== "number") return null;
-              const step = Math.max(1, Math.round(width.value * 0.1));
-              return (
-                <div className="mb-2 flex flex-wrap gap-2" aria-label="Quick changes">
-                  <button type="button" className="min-h-9 rounded-full border border-adam-neutral-600 px-3 text-[11px] font-medium" onClick={() => onCommit(width, width.value as number + step)}>Make it wider</button>
-                  <button type="button" className="min-h-9 rounded-full border border-adam-neutral-600 px-3 text-[11px] font-medium" onClick={() => onCommit(width, Math.max(1, (width.value as number) - step))}>Make it narrower</button>
-                </div>
-              );
-            })()}
             <div className="flex flex-col gap-2">
               {groups.map((group, groupIndex) => {
                 return (

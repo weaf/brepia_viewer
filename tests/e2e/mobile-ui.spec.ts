@@ -260,8 +260,8 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
     });
   await expect(page.getByTestId("model-workspace")).toBeVisible();
 
-  // Project files sit behind Advanced; settings come first.
-  await page.getByText("Advanced: project files and code").click();
+  // Project files sit behind the Files & code toggle beside Presets.
+  await page.getByRole("button", { name: "Show project files and code" }).click();
   await expect(page.getByTestId("project-file-row")).toHaveCount(1);
   await expect(page.getByTestId("project-file-row")).toContainText("cube.scad");
   await expect(page.getByRole("button", { name: "Edit cube.scad" })).toBeVisible();
@@ -272,7 +272,8 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
   const presetsButton = page.getByRole("button", { name: "Show saved variants" });
   const historyButton = page.getByRole("button", { name: "Show version history" });
   const scrollButton = page.getByRole("button", { name: /viewer and parameters layout/ });
-  for (const button of [presetsButton, historyButton, scrollButton]) {
+  const filesButton = page.getByRole("button", { name: "Hide project files and code" });
+  for (const button of [presetsButton, historyButton, filesButton, scrollButton]) {
     await expect(button).toBeVisible();
     const box = await button.boundingBox();
     expect(box).not.toBeNull();
@@ -283,7 +284,9 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
   const presetsBox = await presetsButton.boundingBox();
   const historyBox = await historyButton.boundingBox();
   const scrollBox = await scrollButton.boundingBox();
+  const filesBox = await filesButton.boundingBox();
   expect(Math.abs(presetsBox!.y - historyBox!.y)).toBeLessThan(2);
+  expect(Math.abs(presetsBox!.y - filesBox!.y)).toBeLessThan(2);
   expect(Math.abs(presetsBox!.y - scrollBox!.y)).toBeLessThan(2);
 
   // Opening presets shows all actions as one icon row.

@@ -63,7 +63,7 @@ try {
     await panel.getByRole("button",{name:"Apply Part Move to OpenSCAD code"}).click();
     await page.getByRole("button",{name:"Cancel preview"}).waitFor({state:"hidden",timeout:160000});
     await pause(1500);
-    await page.getByText("Advanced: project files and code").click();
+    await page.getByRole('button', { name: 'Show project files and code' }).click();
     const editorOpen=page.getByRole("button",{name:"Edit source-move-acceptance.scad"});
     await editorOpen.waitFor({state:"visible",timeout:20000});
     await editorOpen.click();
