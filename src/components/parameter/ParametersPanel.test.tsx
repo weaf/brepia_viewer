@@ -55,7 +55,7 @@ describe("ParametersPanel", () => {
         onResetAll={noop}
       />,
     );
-    expect(html).toContain('aria-label="Search parameters"');
+    expect(html).toContain('aria-label="Search settings"');
     expect(html).not.toContain("Changed only");
     // No baseline: no changed marking or reset is invented.
     expect(html).not.toContain("Reset all");
@@ -72,7 +72,7 @@ describe("ParametersPanel", () => {
         onResetAll={noop}
       />,
     );
-    expect(html).not.toContain('aria-label="Search parameters"');
+    expect(html).not.toContain('aria-label="Search settings"');
     expect(html).not.toContain("General");
     expect(html).toContain("Reset all");
   });

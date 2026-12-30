@@ -1012,7 +1012,7 @@ export function ThreeScene({
             type="button"
             variant={uprightLocked ? "secondary" : "ghost"}
             className="h-8 w-7 gap-1 rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 px-0 text-adam-text-primary backdrop-blur-sm sm:w-auto sm:px-2"
-            aria-label="Lock rotation upright"
+            aria-label="Keep rotation upright"
             aria-pressed={uprightLocked}
             title={
               uprightLocked
@@ -1027,7 +1027,7 @@ export function ThreeScene({
               <Unlock className="h-4 w-4" aria-hidden="true" />
             )}
             <span className="hidden text-[11px] font-medium sm:inline">
-              {uprightLocked ? "Upright" : "Free"}
+              {uprightLocked ? "Keep upright" : "Free rotation"}
             </span>
           </Button>
           <Button
@@ -1071,14 +1071,14 @@ export function ThreeScene({
               state carry the meaning the text used to. */}
           <div
             role="group"
-            aria-label="Projection"
+            aria-label="View style"
             className="flex h-8 items-center rounded-full border border-adam-neutral-700/70 bg-adam-background-1/85 p-0.5 backdrop-blur-sm"
           >
             <button
               type="button"
-              aria-label="Orthographic view"
+              aria-label="Flat view (true size)"
               aria-pressed={isOrthographic}
-              title="Orthographic view (parallel lines stay parallel, true scale)"
+              title="Flat view — parallel lines stay parallel, true size"
               onClick={() => setIsOrthographic(true)}
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-full text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",
@@ -1091,9 +1091,9 @@ export function ThreeScene({
             </button>
             <button
               type="button"
-              aria-label="Perspective view"
+              aria-label="3D view (nearer parts look larger)"
               aria-pressed={!isOrthographic}
-              title="Perspective view (nearer parts look larger)"
+              title="3D view — nearer parts look larger"
               onClick={() => setIsOrthographic(false)}
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-full text-adam-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue",

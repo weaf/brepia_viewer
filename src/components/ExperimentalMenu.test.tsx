@@ -43,10 +43,10 @@ describe("ExperimentalMenu active dot", () => {
     );
   });
 
-  it("hides the trigger label in the compact editor header but keeps its name", () => {
+  it("labels the trigger on wide screens in the compact editor header", () => {
     const html = renderMenu({ compact: true });
     expect(html).toContain('aria-label="Advanced menu"');
-    expect(html).toContain('class="hidden">Advanced</span>');
+    expect(html).toContain('class="hidden lg:inline text-[11px]">Advanced</span>');
     // Outside the compact header the label is visible at every width,
     // including mobile gallery, not icon-only.
     expect(renderMenu()).toContain('class="text-[11px]">Advanced</span>');

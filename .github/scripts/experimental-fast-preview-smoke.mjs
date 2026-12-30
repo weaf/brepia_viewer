@@ -143,7 +143,7 @@ try {
       await page.getByRole('button', { name: 'Download model file' }).click();
       const [plainDownload] = await Promise.all([
         page.waitForEvent('download', { timeout: 30000 }),
-        page.getByRole('menuitem', { name: /\.3MF.*Recommended/ }).click(),
+        page.getByRole('menuitem', { name: /Download file for printing/ }).click(),
       ]);
       const plainPath = path.join(evidence, device.name + '-latest-geometry.3mf');
       await plainDownload.saveAs(plainPath);
@@ -157,6 +157,7 @@ try {
       // The export must still obtain full OFF colors on demand, rather
       // than silently turning a colored model into a monochrome 3MF.
       await page.getByRole('button', { name: 'Download model file' }).click();
+      await page.getByRole('menuitem', { name: /Other formats/ }).click();
       const [download] = await Promise.all([
         page.waitForEvent('download', { timeout: 50000 }),
         page.getByRole('menuitem', { name: 'Orca Color: Single Object' }).click(),

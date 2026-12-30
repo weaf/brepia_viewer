@@ -46,8 +46,8 @@ describe("PrintReadinessPanel", () => {
       renderToString(<PrintReadinessPanel readiness={readiness} defaultOpen />),
     );
     expect(html).toContain("414.0 × 200.0 × 143.0 mm");
-    expect(html).toContain("scale and");
-    expect(html).toContain("placement are adjusted in your slicer");
+    expect(html).toContain("Actual size");
+    expect(html).toContain("placement are adjusted in your printer program");
     expect(html).not.toMatch(/print bed|Too large|Rotate to fit/i);
     expect(html).not.toContain('aria-label="Print bed size"');
   });
@@ -58,7 +58,7 @@ describe("PrintReadinessPanel", () => {
     );
     expect(html).toContain("The surface is not closed (10 open edges)");
     expect(html).toContain("watertight surface");
-    expect(html).toContain("Open mesh — not watertight");
+    expect(html).toContain("Open surface");
     expect(html).toContain("2 separate pieces in the same file");
     expect(html).toContain("Unknown while the surface is open");
     expect(html).toContain("105,472");
@@ -82,9 +82,9 @@ describe("PrintReadinessPanel", () => {
       ),
     );
     expect(html).toContain("Ready to print ✓");
-    expect(html).toContain("Ready to download:");
+    expect(html).toContain("Ready to download. Actual size");
     expect(html).toContain("surface is closed");
-    expect(html).toContain("Closed mesh — watertight");
+    expect(html).toContain("Closed surface");
     expect(html).toContain("rough hint of material use");
   });
 

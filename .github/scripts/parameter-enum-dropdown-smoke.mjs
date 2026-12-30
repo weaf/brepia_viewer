@@ -104,6 +104,7 @@ try {
       await page.getByTestId('model-info-tab').click();
       await page.getByTestId('print-readiness').getByText(/Ready to print|to check before printing/).waitFor({ timeout: 120000 });
       await page.getByRole('tab', { name: 'Customize' }).click();
+      await page.getByText('Advanced: project files and code').click();
       await page.getByRole('button', { name: /Edit enum-dropdown.scad/ }).click();
       const dialog = page.getByRole('dialog');
       const code = dialog.getByRole('textbox', { name: /OpenSCAD source for/i });

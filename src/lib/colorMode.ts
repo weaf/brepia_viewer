@@ -70,10 +70,12 @@ export const COLOR_MODES: Record<ColorMode, ColorModeOption> = {
     viewerTint: { hue: 42, saturation: 22 },
     suggestedViewerLightness: 76,
     viewCube: {
-      face: '#FBFAF7',
-      text: '#26241F',
-      stroke: '#26241F',
-      hover: '#CFE8E4',
+      // Deep petrol face (the light theme accent) with white text and
+      // edges: a pale face disappeared against the light backdrop.
+      face: '#0E6E6B',
+      text: '#FFFFFF',
+      stroke: '#FFFFFF',
+      hover: '#8FC7C0',
     },
   },
 };

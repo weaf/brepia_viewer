@@ -802,7 +802,7 @@ export function ModelGalleryView() {
             {activeRecord.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath && (
               <Button type="button" variant="outline" size="sm"
                 ref={shareButtonRef}
-                className="hidden h-11 w-10 shrink-0 gap-1 px-0 sm:inline-flex sm:w-11"
+                className="hidden h-11 w-10 shrink-0 gap-1 px-0 sm:inline-flex lg:w-auto lg:px-2"
                 disabled={!!historyPreviewSnapshot}
                 aria-label="Share model link"
                 aria-expanded={shareLink !== null}
@@ -826,10 +826,9 @@ export function ModelGalleryView() {
                   }));
                 }}>
                 <Link2 className="h-4 w-4" />
-                <span className="hidden">Share</span>
+                <span className="hidden lg:inline">Share</span>
               </Button>
             )}
-            <span className="hidden sm:contents"><RepositoryLink compact iconOnly /></span>
             <span className="hidden sm:contents"><ColorModeToggle /></span>
             <ExperimentalMenu
               fastPreviewEnabled={fastPreviewEnabled}
@@ -865,40 +864,41 @@ export function ModelGalleryView() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="max-h-[min(80vh,36rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto">
-                <DropdownMenuLabel className="px-3 pt-2 text-xs font-normal normal-case tracking-normal text-adam-neutral-300">
-                  {exportDisabledReason("3mf") ??
-                    (modelColorCount > 0
-                      ? `${modelColorCount} model ${modelColorCount === 1 ? "color" : "colors"} — .3MF keeps them, .STL drops them.`
-                      : "One filament color — any format prints the same.")}
-                </DropdownMenuLabel>
-                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
-                  For printing
-                </DropdownMenuLabel>
-                {(["3mf", "stl"] as const).map((formatId) => {
-                  const guidance = printingExportGuidance(formatId, !!gradientThreeMf, modelColorCount > 0);
-                  return (
-                    <DropdownMenuItem
-                      key={formatId}
-                      disabled={!exportFormatAvailable(formatId) || exportingFormat !== null}
-                      title={exportDisabledReason(formatId) ?? undefined}
-                      onSelect={() => void exportModel(formatId)}
-                      className="flex min-h-11 flex-col items-start gap-0.5"
-                    >
-                      <span className="flex items-center gap-2 font-medium">
-                        {formatId === "3mf" ? ".3MF" : ".STL"}
-                        {guidance.recommended && (
-                          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-brepia-success">
-                            Recommended
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-xs text-adam-neutral-400">
-                        {exportDisabledReason(formatId) ?? guidance.description}
-                      </span>
-                    </DropdownMenuItem>
-                  );
-                })}
+                <DropdownMenuItem
+                  disabled={!exportFormatAvailable("3mf") || exportingFormat !== null}
+                  title={exportDisabledReason("3mf") ?? undefined}
+                  onSelect={() => void exportModel("3mf")}
+                  className="flex min-h-11 flex-col items-start gap-0.5"
+                >
+                  <span className="font-medium">Download file for printing (.3MF)</span>
+                  <span className="text-xs text-adam-neutral-400">
+                    {exportDisabledReason("3mf") ?? (gradientThreeMf
+                      ? "Physical gradient colors as separate filaments. Opens in most printer programs."
+                      : modelColorCount > 0
+                      ? `Keeps the model's ${modelColorCount} ${modelColorCount === 1 ? "color" : "colors"}. Opens in most printer programs.`
+                      : "Opens in most printer programs.")}
+                  </span>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator className="mx-2" />
+                <DropdownMenuItem
+                    aria-expanded={otherFormatsOpen}
+                    onSelect={(event) => { event.preventDefault(); setOtherFormatsOpen((v) => !v); }}
+                  >
+                    <span>Other formats / for specific printers</span>
+                    <span aria-hidden="true" className={`ml-auto text-adam-neutral-300 transition-transform ${otherFormatsOpen ? "rotate-90" : ""}`}>▸</span>
+                  </DropdownMenuItem>
+                {otherFormatsOpen && (<>
+                <DropdownMenuItem
+                  disabled={!exportFormatAvailable("stl") || exportingFormat !== null}
+                  title={exportDisabledReason("stl") ?? undefined}
+                  onSelect={() => void exportModel("stl")}
+                  className="flex min-h-11 flex-col items-start gap-0.5 pl-4"
+                >
+                  <span className="font-medium">.STL (one color only)</span>
+                  <span className="text-xs text-adam-neutral-400">
+                    {exportDisabledReason("stl") ?? "Model colors are lost; works in every printer program."}
+                  </span>
+                </DropdownMenuItem>
                 {!gradientThreeMf && (
                   <>
                     <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
@@ -917,11 +917,6 @@ export function ModelGalleryView() {
                       >
                         <span className="flex items-center gap-2 font-medium">
                           {orcaFormat === "orca3mf" ? "Single Object" : "Parts"}
-                          {guidance.recommended && (
-                            <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-brepia-success">
-                              Recommended
-                            </span>
-                          )}
                         </span>
                         <span className="text-xs text-adam-neutral-400">
                           {exportDisabledReason(orcaFormat) ?? guidance.description}
@@ -953,33 +948,7 @@ export function ModelGalleryView() {
                   </Fragment>
                 ))}
                 <DropdownMenuSeparator className="mx-2" />
-                <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-adam-neutral-300">
-                  Order print
-                </DropdownMenuLabel>
-                {getPrintServices().map((service) => (
-                  <DropdownMenuItem
-                    key={service.id}
-                    aria-label={`Order print from ${service.name}`}
-                    disabled={!exportFormatAvailable("3mf") || exportingFormat !== null || orderingPrintServiceId !== null}
-                    title={exportDisabledReason("3mf") ?? (orderingPrintServiceId !== null ? "Sending the model…" : undefined)}
-                    onSelect={() => setPendingPrintService(service)}
-                    className="flex min-h-11 flex-col items-start gap-0.5"
-                  >
-                    <span className="font-medium">{service.name}</span>
-                    <span className="whitespace-normal break-words text-xs text-adam-neutral-400">
-                      {exportDisabledReason("3mf") ?? (orderingPrintServiceId === service.id ? "Sending the model…" : service.description)}
-                    </span>
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuSeparator className="mx-2" />
-                <DropdownMenuItem
-                    aria-expanded={otherFormatsOpen}
-                    onSelect={(event) => { event.preventDefault(); setOtherFormatsOpen((v) => !v); }}
-                  >
-                    <span>Other formats</span>
-                    <span aria-hidden="true" className={`ml-auto text-adam-neutral-300 transition-transform ${otherFormatsOpen ? "rotate-90" : ""}`}>▸</span>
-                  </DropdownMenuItem>
-                  {otherFormatsOpen && (<>
+
                     <DropdownMenuItem className="flex min-h-11 flex-col items-start gap-0.5 pl-6"
                       disabled={!exportFormatAvailable("scad") || exportingFormat !== null}
                       title={exportDisabledReason("scad") ?? undefined}
@@ -1001,7 +970,7 @@ export function ModelGalleryView() {
                         </span>
                       </DropdownMenuItem>
                     ))}
-                  </>)}
+                                  </>)}
               </DropdownMenuContent>
             </DropdownMenu>
             {getPrintServices().length === 1 ? (
@@ -1049,17 +1018,6 @@ export function ModelGalleryView() {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => void saveActiveRecord()}
-              disabled={!!historyPreviewSnapshot}
-              className="hidden h-11 min-h-11 min-w-11 shrink-0 gap-1.5 px-1.5 text-[11px] sm:inline-flex sm:px-3 sm:text-xs"
-              aria-label="Save locally"
-              title="Changes already save automatically in this browser. Save locally keeps a copy here; Download gives you a file."
-            >
-              <Check className="h-4 w-4" aria-hidden="true" /> <span className="hidden whitespace-nowrap sm:inline">Save locally</span>
-            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -1097,18 +1055,19 @@ export function ModelGalleryView() {
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
-                  className="min-h-11 gap-2 sm:hidden"
+                  className="min-h-11 gap-2"
                   disabled={!!historyPreviewSnapshot}
                   onSelect={() => void saveActiveRecord()}
                 >
-                  <Check className="h-4 w-4" aria-hidden="true" /> Save locally
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  <span>Save locally<span className="block text-xs text-adam-neutral-400">Changes already save automatically; this keeps a named copy in this browser. Download gives you a file.</span></span>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild className="min-h-11 sm:hidden">
+                <DropdownMenuItem asChild className="min-h-11">
                   <a href="https://github.com/weaf/brepia_viewer" target="_blank" rel="noopener noreferrer">
                     GitHub repository
                   </a>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="mx-2 sm:hidden" />
+                <DropdownMenuSeparator className="mx-2" />
                 <DropdownMenuLabel className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-brepia-danger">
                   Danger zone
                 </DropdownMenuLabel>
@@ -1300,6 +1259,12 @@ export function ModelGalleryView() {
                 layoutLocked && "overscroll-contain touch-pan-y",
               )}
             >
+              {parametersSection}
+              <details className="group border-t border-adam-neutral-700">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs font-medium text-adam-neutral-300 [&::-webkit-details-marker]:hidden">
+                  <span aria-hidden="true" className="transition-transform group-open:rotate-90">▸</span>
+                  Advanced: project files and code
+                </summary>
               <Suspense fallback={workspaceFallback}>
               <ProjectFilesEditor
                 key={`local:${activeRecord.id}:${activeRecord.project.files.length}:${restoreCount}`}
@@ -1308,6 +1273,7 @@ export function ModelGalleryView() {
                 onEditorOpen={dismissUploadConfirmation}
               />
               </Suspense>
+              </details>
               {savedVariantsVisible && !historyPreviewSnapshot && (
                 <Suspense fallback={null}>
                 <SavedVariantsPanel
@@ -1339,7 +1305,6 @@ export function ModelGalleryView() {
                 />
                 </Suspense>
               )}
-              {parametersSection}
             </div>
             <div ref={setGradientControlsHost} id="model-gradient-panel" role="tabpanel"
               aria-labelledby="model-gradient-tab" hidden={!gradientActive}
@@ -1426,6 +1391,11 @@ export function ModelGalleryView() {
               order a print instead. No sign-in needed; your
               changes are saved automatically in this browser.
             </p>
+            <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-adam-neutral-200" aria-label="How it works">
+              <li>1. Choose a model</li>
+              <li>2. Customize it</li>
+              <li>3. Download or order a print</li>
+            </ol>
             {storageStatus?.nearQuota && storageStatus.usageBytes !== null && (
               <p className="mt-1 break-words text-[11px] leading-relaxed text-adam-neutral-400 sm:mt-2 sm:text-xs" data-testid="storage-status">
                 This browser is almost out of space for your saved models
@@ -1539,8 +1509,8 @@ export function ModelGalleryView() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              variant="outline"
-              className="gap-2 border-adam-neutral-700"
+              variant="ghost"
+              className="gap-2 text-adam-neutral-300"
             >
               {isUploading ? (
                 <ActivityIndicator label="Uploading model" size="sm" />

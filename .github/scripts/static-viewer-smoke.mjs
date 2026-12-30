@@ -112,17 +112,15 @@ try {
       buffer:Buffer.from("/* [Dimensions] */\nwidth = 10; // [5:1:30]\nheight = 10; // [5:1:30]\nextra_01 = 1; // [0:1:100]\nextra_02 = 2; // [0:1:100]\nextra_03 = 3; // [0:1:100]\nextra_04 = 4; // [0:1:100]\nextra_05 = 5; // [0:1:100]\nextra_06 = 6; // [0:1:100]\nextra_07 = 7; // [0:1:100]\nextra_08 = 8; // [0:1:100]\nextra_09 = 9; // [0:1:100]\nextra_10 = 10; // [0:1:100]\nextra_11 = 11; // [0:1:100]\nextra_12 = 12; // [0:1:100]\nextra_13 = 13; // [0:1:100]\nextra_14 = 14; // [0:1:100]\nextra_15 = 15; // [0:1:100]\nextra_16 = 16; // [0:1:100]\nextra_17 = 17; // [0:1:100]\nextra_18 = 18; // [0:1:100]\ncube([width,width,height], center=true);\n"),
     });
     await page.getByRole('tab', { name: 'Customize' }).waitFor({timeout:40000});
-    if (device.name==='mobile') {
-      // The GitHub link lives in the editor More menu on mobile, next to
-      // the danger zone; it is not a packed header icon any more.
+    {
+      // The GitHub link lives in the editor More menu, next to the
+      // danger zone; it is not a packed header icon any more.
       await page.getByRole('button',{name:'More editor actions'}).click();
       const menuLink=page.getByRole('menuitem',{name:/GitHub repository/});
       await menuLink.waitFor({state:'visible'});
       if ((await menuLink.getAttribute('href'))!=='https://github.com/weaf/brepia_viewer') violations.push(device.name+' editor GitHub menu link URL mismatch');
       await page.keyboard.press('Escape');
       await page.getByRole('menu').waitFor({state:'hidden',timeout:5000});
-    } else {
-      await assertRepositoryLink('model editor');
     }
     // Standard Gradient tab must be discoverable without enabling experiments.
     // Opening a model must not mount the gradient worker or activate a gradient.
@@ -154,10 +152,8 @@ try {
       violations.push(device.name+' Clear local data is still a header button');
     }
     for(const action of [
-      ...(device.name==='mobile' ? [] : [page.getByRole('link',{name:'View Brepia Viewer repository on GitHub'})]),
       modelHeader.getByRole('button',{name:'Download model file'}),
       modelHeader.getByRole('button',{name:'Order print',exact:true}),
-      ...(device.name==='mobile' ? [] : [modelHeader.getByRole('button',{name:'Save locally',exact:true})]),
       modelHeader.getByRole('button',{name:'More editor actions'}),
     ]) {
       const rect=await action.boundingBox();
@@ -177,10 +173,8 @@ try {
     }
     await modelHeader.getByRole('button',{name:'More editor actions'}).click();
     await page.getByText('Danger zone',{exact:true}).waitFor({state:'visible'});
-    if(device.name==='mobile') {
-      const saveItem=page.getByRole('menuitem',{name:/Save locally/});
-      await saveItem.waitFor({state:'visible'});
-    }
+    const saveItem=page.getByRole('menuitem',{name:/Save locally/});
+    await saveItem.waitFor({state:'visible'});
     const clearItem=page.getByRole('menuitem',{name:/Clear local data/});
     await clearItem.waitFor({state:'visible'});
     const clearRect=await clearItem.boundingBox();
@@ -241,6 +235,7 @@ try {
       initial:originalPreview,locked:lockedPreview,scroller:scrolling});
     // Project source UI: compact file row with an edit icon, compact editor
     // and Save/Discard on one row.
+    await page.getByText('Advanced: project files and code').click();
     const openSourceButton = page.getByRole('button',{name:/^Edit .+\.scad$/i}).first();
     await openSourceButton.waitFor({timeout:30000});
     const openBounds = await openSourceButton.boundingBox();
@@ -480,6 +475,11 @@ try {
       await page.getByRole('button',{name:'Download model file'}).click({timeout:30000});
       const stepMenuCount=await page.getByRole('menuitem',{name:/\.STEP/}).count();
       if(stepMenuCount) violations.push(device.name+' static export menu still exposes STEP');
+      const firstItem=page.getByRole('menuitem').first();
+      if(!/Download file for printing \(\.3MF\)/.test(await firstItem.innerText()) || /Recommended/.test(await page.getByRole('menu').innerText())) {
+        violations.push(device.name+' plain .3MF default is not first or Recommended badge remains');
+      }
+      await page.getByRole('menuitem',{name:/Other formats/}).click();
       const orcaHeader=page.getByText('Orca Color',{exact:true});
       const singleObject=page.getByRole('menuitem',{name:'Orca Color: Single Object'});
       const parts=page.getByRole('menuitem',{name:'Orca Color: Parts'});
@@ -488,12 +488,7 @@ try {
          !await singleObject.isVisible() || !await parts.isVisible()) {
         violations.push(device.name+' Orca Color group or its two export options missing');
       }
-      // The recommended choice is first and says what happens to colors;
-      // plain STL must say model colors are lost.
-      const firstItem=page.getByRole('menuitem').first();
-      if(!/\.3MF/.test(await firstItem.innerText()) || !/Recommended/.test(await firstItem.innerText())) {
-        violations.push(device.name+' recommended .3MF is not the first export choice');
-      }
+      // Plain STL must say model colors are lost.
       const stlItem=page.getByRole('menuitem',{name:/\.STL/}).first();
       if(!/colors are lost/.test(await stlItem.innerText())) {
         violations.push(device.name+' STL export does not say model colors are lost');
@@ -519,6 +514,7 @@ try {
     let orcaColorExport = null;
     try {
       await page.getByRole('button',{name:'Download model file'}).click({timeout:30000});
+      await page.getByRole('menuitem',{name:/Other formats/}).click();
       const [orcaDownload] = await Promise.all([
         page.waitForEvent('download',{timeout:40000}),
         page.getByRole('menuitem',{name:'Orca Color: Single Object'}).click({timeout:10000}),

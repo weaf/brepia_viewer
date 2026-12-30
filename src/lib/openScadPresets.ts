@@ -231,3 +231,8 @@ export function mergeImportedVariants(
   }
   return merged;
 }
+
+/** Library presets may carry Swedish default names; show English. */
+export function variantDisplayName(name: string): string {
+  return name.replace(/^Ny uppsättning\s+(\d+)$/, "New set $1");
+}

@@ -165,11 +165,6 @@ export function ParametersPanel({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-semibold text-adam-text-primary">
           Customize
-          {parameters.length > 0 && (
-            <span className="ml-1.5 font-mono font-normal text-adam-neutral-400">
-              {parameters.length}
-            </span>
-          )}
         </h2>
         {baseline && parameters.length > 0 && (
           <button
@@ -187,8 +182,7 @@ export function ParametersPanel({
       </div>
       {parameters.length === 0 ? (
         <p className="text-xs leading-relaxed text-adam-neutral-400">
-          This model has no exposed parameters. Open a source file above to
-          edit its OpenSCAD code.
+          This model has no settings to change. Advanced project files below let experienced users edit its code.
         </p>
       ) : (
         <>
@@ -202,8 +196,8 @@ export function ParametersPanel({
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search parameters"
-                  aria-label="Search parameters"
+                  placeholder="Search settings"
+                  aria-label="Search settings"
                   className="h-11 border-adam-neutral-700 bg-adam-background-1 pl-9 pr-11 text-sm"
                 />
                 {query && (
@@ -235,7 +229,7 @@ export function ParametersPanel({
                 )}
                 {(searching || changedOnly) && (
                   <p role="status" className="text-[11px] text-adam-neutral-400">
-                    Showing {visible.length} of {parameters.length} parameters
+                    Showing {visible.length} settings
                   </p>
                 )}
               </div>
@@ -245,8 +239,8 @@ export function ParametersPanel({
             <div className="text-xs leading-relaxed text-adam-neutral-400">
               <p>
                 {changedOnly && !searching
-                  ? "No parameters differ from the original values yet."
-                  : `No parameters match “${query.trim()}”.`}
+                  ? "No settings differ from the original values yet."
+                  : `No settings match “${query.trim()}”.`}
               </p>
               <button
                 type="button"
@@ -309,9 +303,6 @@ export function ParametersPanel({
                       </span>
                       <span className="break-words">
                         {group.name || "General"}
-                      </span>
-                      <span className="font-mono font-normal text-adam-neutral-400">
-                        {group.parameters.length}
                       </span>
                       {groupChanged > 0 && (
                         <span className="rounded-full bg-amber-300/20 px-2 py-0.5 text-[11px] font-semibold text-brepia-warning-soft">

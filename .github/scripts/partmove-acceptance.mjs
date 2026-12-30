@@ -262,7 +262,7 @@ try {
       // half), like the initial pick. A fixed grid misses it now that
       // the scroll-locked mobile canvas is shorter, and taps low in
       // the canvas hit the toolbar overlay instead of the model.
-      const repickPoint=await page.evaluate(async (pngBytes) => {
+      const repickPoint=await page.evaluate(async ({pngBytes,mobile}) => {
         const bitmap=await createImageBitmap(new Blob([Uint8Array.from(pngBytes)],{type:'image/png'}));
         const probe=document.createElement('canvas');
         probe.width=bitmap.width;probe.height=bitmap.height;
@@ -277,6 +277,9 @@ try {
         // Exclude the bottom toolbar row: its blue buttons are not model.
         for(let y=0;y<Math.floor(probe.height*0.72);y++){
           for(let x=Math.floor(probe.width*0.4);x<probe.width;x++){
+            // Exclude the orientation cube (top-right): its blue face
+            // is not the moved part and must not form the cluster.
+            if(mobile && y<170 && x>probe.width-110)continue;
             const o=(y*probe.width+x)*4;
             const red=pixels[o],green=pixels[o+1],blue=pixels[o+2];
             if(blue>80 && blue>red+30 && blue>green+15){
@@ -300,13 +303,13 @@ try {
           sx+=col.sx;sy+=col.sy;count+=col.count;
         }
         return count>=20?{x:sx/count,y:sy/count,count}:null;
-      },Array.from(repickPng));
+      },{pngBytes:Array.from(repickPng),mobile:device.mobile});
       console.log('REPICK_MODEL_POINT',device.name,JSON.stringify(repickPoint));
       const repickPoints=repickPoint
-        ? [0,-14,14,-28,28].map(dx=>({
+        ? [0,-14,14,-28,28,-42,42].flatMap(dx=>[0,-12,12,-24,24].map(dy=>({
             fx:(repickPoint.x+dx)/repickBounds.width,
-            fy:repickPoint.y/repickBounds.height,
-          }))
+            fy:(repickPoint.y+dy)/repickBounds.height,
+          })))
         : [];
       for(const fy of [0.3,0.4,0.5,0.2,0.6]){
         for(const fx of [0.9,0.95,0.85,0.8,0.75,0.7,0.65,0.55,0.45,0.35,0.25]){
@@ -320,7 +323,7 @@ try {
           const y=repickBounds.y+repickBounds.height*fy;
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
-          await pause(150);
+          await pause(250);
           if((await selector.count())===0)break;
           if((await selector.inputValue())==='1'){repicked=true;break;}
       }
