@@ -67,13 +67,10 @@ try {
       } else {
         await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 45000 });
         await page.getByText('Model gallery', { exact: true }).first().waitFor({ timeout: 30000 });
-        if (device.name === 'mobile') {
-          await page.locator('[toast-close]').evaluateAll(buttons => buttons.forEach(button => button.click()));
-          await page.getByRole('button', { name: 'More gallery actions' }).click();
-          await page.getByRole('menuitem', { name: /Import from URL/ }).click();
-        } else {
-          await page.getByRole('button', { name: 'Import from URL' }).click();
-        }
+        // Import lives in the gallery More menu at every width.
+        await page.locator('[toast-close]').evaluateAll(buttons => buttons.forEach(button => button.click()));
+        await page.getByRole('button', { name: 'More gallery actions' }).click();
+        await page.getByRole('menuitem', { name: /Import from URL/ }).click();
         const url = scenario === 'blob'
           ? 'https://github.com/tanius/openscad-models/blob/master/knob_factory%2Fknob-factory.scad'
           : 'https://github.com/tanius/openscad-models/tree/master';
