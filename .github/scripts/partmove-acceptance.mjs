@@ -303,10 +303,10 @@ try {
       },Array.from(repickPng));
       console.log('REPICK_MODEL_POINT',device.name,JSON.stringify(repickPoint));
       const repickPoints=repickPoint
-        ? [0,-14,14,-28,28].map(dx=>({
+        ? [0,-14,14,-28,28,-42,42].flatMap(dx=>[0,-12,12,-24,24].map(dy=>({
             fx:(repickPoint.x+dx)/repickBounds.width,
-            fy:repickPoint.y/repickBounds.height,
-          }))
+            fy:(repickPoint.y+dy)/repickBounds.height,
+          })))
         : [];
       for(const fy of [0.3,0.4,0.5,0.2,0.6]){
         for(const fx of [0.9,0.95,0.85,0.8,0.75,0.7,0.65,0.55,0.45,0.35,0.25]){
@@ -320,7 +320,7 @@ try {
           const y=repickBounds.y+repickBounds.height*fy;
           if(device.mobile)await page.touchscreen.tap(x,y);
           else await page.mouse.click(x,y);
-          await pause(150);
+          await pause(250);
           if((await selector.count())===0)break;
           if((await selector.inputValue())==='1'){repicked=true;break;}
       }
