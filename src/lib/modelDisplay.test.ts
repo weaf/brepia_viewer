@@ -29,6 +29,12 @@ describe("modelCategoryLabel", () => {
   it("shows the folder, not the repository path", () => {
     expect(modelCategoryLabel("Parametric designs / Sign")).toBe("Sign");
   });
+  it("corrects the misspelled Halloween folder", () => {
+    expect(modelCategoryLabel("Parametric designs / Haloween_pumpkin")).toBe(
+      "Halloween Pumpkin",
+    );
+    expect(modelDisplayName("Haloween_pumpkin")).toBe("Halloween Pumpkin");
+  });
 });
 
 describe("model search ranking", () => {
@@ -47,6 +53,16 @@ describe("model search ranking", () => {
     expect(modelMatchesSearch(sign, "themed sign")).toBe(true);
     expect(modelMatchesSearch(sign, "themed lamp")).toBe(false);
   });
+  it("finds the Halloween pumpkin by its corrected spelling", () => {
+    const pumpkin = {
+      name: "Pumpa 2",
+      category: "Parametric designs / Haloween_pumpkin",
+      path: "Haloween_pumpkin/Pumpa_2.scad",
+    };
+    expect(modelMatchesSearch(pumpkin, "halloween")).toBe(true);
+    expect(modelMatchesSearch(pumpkin, "halloween pumpkin")).toBe(true);
+    expect(modelMatchesSearch(pumpkin, "pumpkin")).toBe(true);
+  });
 });
 
 describe("gallery helpers", () => {
@@ -56,5 +72,17 @@ describe("gallery helpers", () => {
   });
   it("gives signs a purpose line", () => {
     expect(modelPurpose({ name: "themed sign", category: "Sign" })).toContain("words");
+  });
+  it("never puts the sign purpose on unrelated models via the repository label", () => {
+    // Every real category is prefixed with "Parametric designs", which
+    // contains "sign" as a substring — that must not describe the model.
+    const balloon = { name: "baloon", category: "Parametric designs / Baloon" };
+    const box = { name: "Låda V4", category: "Parametric designs / Box" };
+    const pumpkin = { name: "Pumpa 2", category: "Parametric designs / Haloween_pumpkin" };
+    expect(modelPurpose(balloon)).not.toContain("words");
+    expect(modelPurpose(box)).toContain("box");
+    expect(modelPurpose(pumpkin)).toContain("seasonal");
+    expect(modelPurpose({ name: "themed sign", category: "Parametric designs / Sign" }))
+      .toContain("words");
   });
 });

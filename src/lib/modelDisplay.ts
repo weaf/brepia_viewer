@@ -17,6 +17,14 @@ const DISPLAY_NAME_FIXES: Record<string, string> = {
   "big hero megabot": "Big Hero Megabot",
 };
 
+/** Spelling fixes applied per word, so folder names like
+ * "Haloween_pumpkin" display as "Halloween Pumpkin" too. */
+const WORD_FIXES: Record<string, string> = {
+  haloween: "Halloween",
+  pumpa: "Pumpkin",
+  baloon: "Balloon",
+};
+
 function titleWord(word: string): string {
   if (!word) return word;
   // Keep words that already carry capitals or digits (e.g. "U1", "3D").
@@ -30,7 +38,9 @@ export function modelDisplayName(name: string): string {
   if (fixed) return fixed;
   const words = name.replace(/[_-]+/g, " ").trim().split(/\s+/).filter(Boolean);
   if (!words.length) return name;
-  return words.map((word) => titleWord(word.toLocaleLowerCase() === word ? word : word)).join(" ");
+  return words
+    .map((word) => WORD_FIXES[word.toLocaleLowerCase()] ?? titleWord(word))
+    .join(" ");
 }
 
 /** Category shown on cards: the folder part of the catalog category. */
@@ -57,7 +67,11 @@ export function modelSearchScore(
   const tokens = wordsOf(query);
   if (!tokens.length) return 0;
   const nameWords = wordsOf(`${model.name} ${modelDisplayName(model.name)}`);
-  const otherWords = wordsOf(`${model.category} ${model.path}`);
+  // Include the corrected display category so "halloween" finds the
+  // model whose folder is spelled "Haloween_pumpkin".
+  const otherWords = wordsOf(
+    `${model.category} ${modelCategoryLabel(model.category)} ${model.path}`,
+  );
   let score = 0;
   for (const token of tokens) {
     if (nameWords.includes(token)) score += 10;
@@ -83,33 +97,50 @@ export function isBetaOrExperimental(model: { name: string; category: string; pa
   );
 }
 
-const PURPOSE_RULES: [RegExp, string][] = [
-  [/sign|nameplate|message/i, "A sign you can put your own words on"],
-  [/key ?ring|keychain/i, "A key ring to personalize"],
-  [/box|låda|case|casing/i, "A box or case to size for your things"],
-  [/ball|budd/i, "Round character figures to mix and match"],
-  [/lamp|light|tealight/i, "A lamp or light holder"],
-  [/pot|planter|vase/i, "A pot or vase for plants"],
-  [/bracket|holder|mount|elfa/i, "A practical bracket or holder"],
-  [/link|chain/i, "Links you can connect into a chain"],
-  [/snowflake|christmas|pumpkin|halloween/i, "A seasonal decoration"],
-  [/robot|hero|figure/i, "A figure to pose and print"],
-  [/spring|dovetail|joint/i, "A mechanical part to fit and test"],
+/**
+ * Purpose rules match whole words from the model name and its folder
+ * category only. Substring matching against the full category put the
+ * sign description on every card, because every category starts with
+ * the repository label "Parametric designs" — and "designs" contains
+ * "sign". Whole words keep each description about its own model.
+ */
+const PURPOSE_RULES: [string[], string][] = [
+  [["sign", "nameplate", "message"], "A sign you can put your own words on"],
+  [["key", "keyring", "keychain"], "A key ring to personalize"],
+  [["box", "låda", "case", "casing"], "A box or case to size for your things"],
+  [["ball", "buddies", "buddy"], "Round character figures to mix and match"],
+  [["lamp", "light", "tealight"], "A lamp or light holder"],
+  [["pot", "planter", "vase"], "A pot or vase for plants"],
+  [["bracket", "holder", "mount", "elfa"], "A practical bracket or holder"],
+  [["link", "chain"], "Links you can connect into a chain"],
+  [["snowflake", "christmas", "pumpkin", "halloween", "haloween", "pumpa"], "A seasonal decoration"],
+  [["robot", "hero", "figure", "snake", "orm"], "A figure to pose and print"],
+  [["balloon", "baloon"], "A balloon shape to size and color"],
+  [["spring", "dovetail", "joint", "isolator"], "A mechanical part to fit and test"],
 ];
+
+/** Words that describe the model itself: name plus folder, never the
+ * repository label that prefixes every category. */
+function modelWords(model: { name: string; category: string }): Set<string> {
+  return new Set(
+    wordsOf(`${model.name} ${modelDisplayName(model.name)} ${modelCategoryLabel(model.category)}`),
+  );
+}
 
 /** One-line purpose for gallery cards; derived from the name, never invented specs. */
 export function modelPurpose(model: { name: string; category: string }): string {
-  const text = `${model.name} ${model.category}`;
-  return PURPOSE_RULES.find(([pattern]) => pattern.test(text))?.[1]
+  const words = modelWords(model);
+  return PURPOSE_RULES.find(([keywords]) => keywords.some((word) => words.has(word)))?.[1]
     ?? "A customizable model — open it to see the options";
 }
 
 /** Printables-style "what you can change", from name/category signals only. */
 export function modelWhatYouCanChange(model: { name: string; category: string }): string {
-  const text = `${model.name} ${model.category}`;
-  if (/sign|message|name/i.test(text)) return "You can change: the words, size and colors";
-  if (/box|case|låda/i.test(text)) return "You can change: size, walls and lid options";
-  if (/ball|figure|robot/i.test(text)) return "You can change: character, colors and size";
+  const words = modelWords(model);
+  const has = (...keywords: string[]) => keywords.some((word) => words.has(word));
+  if (has("sign", "message", "nameplate")) return "You can change: the words, size and colors";
+  if (has("box", "case", "casing", "låda")) return "You can change: size, walls and lid options";
+  if (has("ball", "buddies", "figure", "robot")) return "You can change: character, colors and size";
   return "You can change: size and the model's options";
 }
 

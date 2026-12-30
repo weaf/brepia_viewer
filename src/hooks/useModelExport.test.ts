@@ -98,6 +98,37 @@ describe("useModelExport", () => {
     expect(render().exportingFormat).toBeNull();
   });
 
+  it("names the actual downloaded file in the toast, per format", async () => {
+    let api = render();
+    api.handlePreviewExportStateChange(previewState());
+    api = render();
+    await api.exportModel("3mf");
+    expect(downloadFile).toHaveBeenCalledWith(
+      expect.objectContaining({ filename: "Box.3mf" }),
+    );
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "3MF exported",
+        description: expect.stringContaining("Saved as Box.3mf"),
+      }),
+    );
+    toast.mockClear();
+    await api.exportModel("dxf");
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "DXF exported",
+        description: expect.stringContaining("Saved as Box.dxf"),
+      }),
+    );
+    toast.mockClear();
+    await api.exportModel("orca3mf");
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining("Saved as Box.orca.3mf"),
+      }),
+    );
+  });
+
   it("explains why a format is unavailable", () => {
     let api = render();
     expect(api.exportFormatUnavailableReason("stl")).toBe("Preview is not ready yet");

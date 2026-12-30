@@ -141,7 +141,7 @@ export function useModelExport({
           filename: `${filename}.dxf`,
           mimeType: "application/dxf",
         });
-        toast({title:"DXF exported",description:`${filename}.scad is in your downloads folder. Re-open it here any time to keep editing.`});
+        toast({title:"DXF exported",description:`Saved as ${filename}.dxf in your downloads folder.`});
       } else {
         const metadata = OPENSCAD_EXPORT_FORMATS.find(
           (candidate) => candidate.id === format && candidate.enabled,
@@ -152,13 +152,14 @@ export function useModelExport({
         const exported = u1Nozzle
           ? await adaptOrca3mfToSnapmakerU1(baseExport,u1Nozzle)
           : baseExport;
+        const downloadFilename = u1Nozzle ? filename + ".u1-" + u1Nozzle.replace(".","") + (format === "orcaparts3mf" ? "-parts.3mf" : "-single.3mf") : format === "orca3mf" ? `${filename}.orca.3mf` : format === "orcaparts3mf" ? `${filename}.orca-parts.3mf` : `${filename}.${format}`;
         await downloadFile({
           content: exported,
-              filename: u1Nozzle ? filename + ".u1-" + u1Nozzle.replace(".","") + (format === "orcaparts3mf" ? "-parts.3mf" : "-single.3mf") : format === "orca3mf" ? `${filename}.orca.3mf` : format === "orcaparts3mf" ? `${filename}.orca-parts.3mf` : `${filename}.${format}`,
+          filename: downloadFilename,
           mimeType: metadata.mimeType,
         });
         if(gradientThreeMf&&isThreeMfFormat(format)){
-          toast({title:"Physical gradient 3MF exported",description:"The selected physical filament identities are retained. Verify material profiles and toolpaths in your slicer."});
+          toast({title:"Physical gradient 3MF exported",description:`Saved as ${downloadFilename}. The selected physical filament identities are retained. Verify material profiles and toolpaths in your slicer.`});
         }else if (format === "orcaparts3mf") {
           const outcome = getOrcaPartsExportOutcome(baseExport);
           const fallback = outcome?.mode === "color-only";
@@ -177,16 +178,16 @@ export function useModelExport({
               : `${outcome?.closedParts ?? "Multiple"} closed solids exported as separately colored parts. Check filament slots and slicing in Orca.`;
           toast({
             title: fallback ? "Orca color 3MF fallback exported" : partial ? "Orca parts 3MF partially separated" : "Orca parts 3MF exported",
-            description,
+            description: `Saved as ${downloadFilename}. ${description}`,
           });
         }
         if (!gradientThreeMf&&format !== "orca3mf"&&format !== "orcaparts3mf") {
-          toast({title:`${format.toUpperCase()} exported`,description:`${filename}.scad is in your downloads folder. Re-open it here any time to keep editing.`});
+          toast({title:`${format.toUpperCase()} exported`,description:`Saved as ${downloadFilename} in your downloads folder. Open it in your slicer to prepare the print.`});
         }
         if (!gradientThreeMf&&format === "orca3mf") {
           toast({
             title: "Orca color 3MF exported",
-            description: "The 3MF stores all model colors. Orca paint assignments are included for palettes of up to 16 colors; larger palettes retain RGB without automatic painting. Map colors to available printer slots and select actual material profiles before slicing.",
+            description: `Saved as ${downloadFilename}. The 3MF stores all model colors. Orca paint assignments are included for palettes of up to 16 colors; larger palettes retain RGB without automatic painting. Map colors to available printer slots and select actual material profiles before slicing.`,
           });
         }
       }
