@@ -1,8 +1,15 @@
 export const OPENSCAD_MAX_SOURCE_BYTES = 256_000;
 // Queued compiles on a slow mobile device can legitimately take a while;
-// 20s timed out intermittent parameter-change recompiles in CI.
-export const OPENSCAD_COMPILE_TIMEOUT_MS = 45_000;
-export const OPENSCAD_EXPORT_TIMEOUT_MS = 60_000;
+// 20s timed out intermittent parameter-change recompiles in CI. The
+// articulated snake (1.3M facets at defaults) needs ~80s for the full
+// preview on a desktop-class CPU, so 45s never let it load at all.
+export const OPENSCAD_COMPILE_TIMEOUT_MS = 90_000;
+// Retry budget for the model's own fast preview ($preview=true) after a
+// full preview times out or exceeds the output limit.
+export const OPENSCAD_FAST_PREVIEW_TIMEOUT_MS = 120_000;
+// Exports always build full quality, even when the preview fell back to
+// the model's fast mode, so they get the longest budget.
+export const OPENSCAD_EXPORT_TIMEOUT_MS = 180_000;
 export const OPENSCAD_OUTPUT_LIMIT_CHOICES = [64, 128, 256, 512] as const;
 export type OpenScadOutputLimitMiB = typeof OPENSCAD_OUTPUT_LIMIT_CHOICES[number];
 export const OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB: OpenScadOutputLimitMiB = 128;

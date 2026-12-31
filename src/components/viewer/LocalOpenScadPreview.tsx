@@ -94,6 +94,7 @@ export function LocalOpenScadPreview({
     cancelPreview,
     isPreviewCancelled,
     previewColorFallback,
+    previewFastFallback,
     previewCompileDurationMs,
     previewRoundTripMs,
     previewCompilePhases,
@@ -110,6 +111,7 @@ export function LocalOpenScadPreview({
   // The updating banner only appears if compiling actually takes a
   // moment, so quick updates never flash a notice that outlives them.
   const [showUpdatingBanner, setShowUpdatingBanner] = useState(false);
+  const [compilingSeconds, setCompilingSeconds] = useState(0);
   const [showPreviewUpdated, setShowPreviewUpdated] = useState(false);
   const wasCompilingRef = useRef(false);
   useEffect(() => {
@@ -124,8 +126,17 @@ export function LocalOpenScadPreview({
       return;
     }
     wasCompilingRef.current = true;
+    setCompilingSeconds(0);
+    const startedAt = Date.now();
+    const tick = window.setInterval(
+      () => setCompilingSeconds(Math.floor((Date.now() - startedAt) / 1000)),
+      1000,
+    );
     const timer = window.setTimeout(() => setShowUpdatingBanner(true), 600);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(tick);
+    };
   }, [isCompiling]);
   const [partsOpen, setPartsOpen] = usePersistedOpen("brepia-parts-colors-open", false);
   const [viewerExpanded, setViewerExpanded] = useState(false);
@@ -542,20 +553,20 @@ export function LocalOpenScadPreview({
         const modelName = getOpenScadEntrypoint(project).path.replace(/\.scad$/i, "") || "model";
         // Generic 3MF from the same colored geometry as the preview, with
         // standard 3MF color data — not from the colorless STL mesh.
-        const colors = offOutput ?? await exportProject(project, "off");
+        const colors = previewFastFallback ? await exportProject(project, "off") : offOutput ?? await exportProject(project, "off");
         return exportColoredOffAsStandardThreeMf(await colors.text(), modelName);
       }
       if (format === "orca3mf") {
         if (!output) throw new Error("Compile the model before exporting Orca color 3MF.");
         const modelName = getOpenScadEntrypoint(project).path.replace(/\.scad$/i, "") || "model";
         // Reuse the exact per-face color output used in the live preview.
-        const colors = offOutput ?? await exportProject(project, "off");
+        const colors = previewFastFallback ? await exportProject(project, "off") : offOutput ?? await exportProject(project, "off");
         return exportColoredOffAsOrcaThreeMf(await colors.text(), modelName);
       }
       if (format === "orcaparts3mf") {
         if (!output) throw new Error("Compile the model before exporting Orca parts 3MF.");
         const modelName = getOpenScadEntrypoint(project).path.replace(/\.scad$/i, "") || "model";
-        const colors = offOutput ?? await exportProject(project, "off");
+        const colors = previewFastFallback ? await exportProject(project, "off") : offOutput ?? await exportProject(project, "off");
         return exportColoredOffAsOrcaPartsThreeMf(await colors.text(), modelName);
       }
       if (format === "dxf") return exportDxf();
@@ -570,7 +581,7 @@ export function LocalOpenScadPreview({
       }
       return exportProject(project, format);
     },
-    [exportDxf, exportProject, offOutput, output, project,activeGradientThreeMf,gradientThreeMfAvailable],
+    [exportDxf, exportProject, offOutput, output, previewFastFallback, project,activeGradientThreeMf,gradientThreeMfAvailable],
   );
 
   useLayoutEffect(() => {
@@ -699,7 +710,7 @@ export function LocalOpenScadPreview({
           />
         </div>
       )}
-      {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} physicalStl={output??null} source={fastStlOnly || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} onThreeMfExportChange={setGradientThreeMf} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
+      {gradientEnabled && gradientControlsHost && createPortal(<GradientPanel key={modelId} modelId={modelId} active={gradientActive} physicalStl={output??null} source={fastStlOnly || previewFastFallback || isCompiling ? undefined : offOutput ?? undefined} title={entrypoint.path.replace(/\.scad$/i,"")} onPreview={setGradientGroup} onThreeMfExportChange={setGradientThreeMf} pickedPoints={gradientPickPoints} onStartPick={bounds=>{gradientPickBounds.current=bounds;setGradientPickPoints([]);}} onCancelPick={()=>setGradientPickPoints(null)} />, gradientControlsHost)}
       {!viewerExpanded && sourceMoveEnabled && !fastStlOnly && onApplySourceMove && (
         <SourceMovePanel
           project={project} offOutput={offOutput} selected={sourceMoveSelected}
@@ -726,6 +737,13 @@ export function LocalOpenScadPreview({
       {previewColorFallback && !isCompiling && output instanceof Blob && (
         <p role="status" data-testid="mesh-output-fallback-notice" className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-brepia-warning-soft">
           Mesh output limit ({outputLimitMiB} MiB): using binary STL preview without colors or parts inspection. Source geometry is unchanged; color export builds color data on demand and remains subject to the selected limit.
+        </p>
+      )}
+      {previewFastFallback && !isCompiling && output instanceof Blob && (
+        <p role="status" data-testid="fast-preview-fallback-notice" className="z-10 shrink-0 border-t border-amber-400/25 bg-adam-neutral-800 px-3 py-2 text-xs text-brepia-warning-soft">
+          Fast preview: this model took too long at full detail, so the
+          preview uses the model&apos;s own lighter preview geometry.
+          Download and ordering still build the full-quality model.
         </p>
       )}
       {!viewerExpanded && experimentalFastPreview && !isCompiling && output instanceof Blob && (
@@ -774,7 +792,8 @@ export function LocalOpenScadPreview({
               <span className="font-semibold">{(geometry || coloredGroup) ? "Updating preview…" : "Loading your model…"}</span>{" "}
               {(geometry || coloredGroup)
                 ? "The previous model stays visible until the new one is ready. Download and ordering wait for the new model."
-                : "Building the first preview of this model — this can take a few seconds."}
+                : "Building the first preview of this model — large models can take a minute or more."}
+              {compilingSeconds >= 5 ? ` ${compilingSeconds}s` : ""}
             </p>
             <button
               type="button"

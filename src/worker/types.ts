@@ -41,6 +41,12 @@ export type OpenSCADWorkerMessageData = {
   fileType: string;
   params: Parameter[];
   includeColorData?: boolean;
+  /**
+   * Preview only: compile with $preview=true so models with their own
+   * fast preview geometry load instead of timing out. Never set for
+   * exports, which always build full quality.
+   */
+  fastPreview?: boolean;
   outputLimitMiB?: OpenScadOutputLimitMiB;
 };
 
