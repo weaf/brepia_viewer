@@ -39,7 +39,7 @@ export function ExperimentalMenu({
           size="sm"
           aria-label="Advanced menu"
           title="Advanced tools — you do not need these to customize or order a model"
-          className="h-11 min-h-11 min-w-10 shrink-0 gap-1 border-adam-neutral-700 px-2 sm:min-w-11 sm:gap-1.5 sm:px-2.5"
+          className="h-11 min-h-11 min-w-11 shrink-0 gap-1 border-adam-neutral-700 px-2 sm:gap-1.5 sm:px-2.5"
         >
           <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className={compact ? "hidden lg:inline text-[11px]" : "text-[11px]"}>Advanced</span>

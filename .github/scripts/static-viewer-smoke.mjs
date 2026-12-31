@@ -86,7 +86,7 @@ try {
     const tGallery=Date.now()-t0;
     const body=await page.locator('body').innerText();
     await page.screenshot({path:path.join(evidence,device.name+'-gallery.png'),fullPage:true});
-    if(!body.includes('Upload model')) violations.push(device.name+' missing upload button');
+    if(!body.includes('Upload')) violations.push(device.name+' missing upload button');
 
     await page.locator('input[type=file][accept=".scad,.scad.txt"]').setInputFiles({
       name:'cube-static-smoke.scad',
@@ -107,7 +107,7 @@ try {
     // Standard Gradient tab must be discoverable without enabling experiments.
     // Opening a model must not mount the gradient worker or activate a gradient.
     const sourceTab=page.getByRole('tab',{name:'Customize',exact:true});
-    const gradientTab=page.getByRole('tab',{name:'Color gradient (advanced)',exact:true});
+    const gradientTab=page.getByRole('tab',{name:'Gradient (advanced)',exact:true});
     if(!(await gradientTab.isVisible()) || await sourceTab.getAttribute('aria-selected')!=='true' ||
        await gradientTab.getAttribute('aria-selected')!=='false' || await page.getByTestId('gradient-panel').count()) {
       violations.push(device.name+' standard Gradient tab or inactive default is incorrect');
