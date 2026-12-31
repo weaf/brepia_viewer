@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-31T06:59:10.113Z",
+ "generatedAt": "2026-12-31T15:10:20.951Z",
  "repositories": {
   "parametric-designs": {
-   "treeSha": "002b27082172844bfecd342f1d41cbb85504f89b",
+   "treeSha": "5d7e93d27c52812f99f912735c09dfde8345b816",
    "entries": [
     [
      "Ball_Buddies/ball_buddies.json",
@@ -11,58 +11,78 @@
     ],
     [
      "Ball_Buddies/ball_buddies.scad",
-     119612,
-     "7b005aa84f5d82da875c1cef78d8c9c3179b1c61"
-    ],
-    [
-     "Ball_Buddies/Galleri.webp",
-     45098,
-     "63d146b1fbe55a2c53e8a34b1e31c859e6509444"
+     121208,
+     "1fe5d06f3a3bcb41c36bee9a9362a8b872204d08"
     ],
     [
      "Ball_Buddies/Gallerier/animals.webp",
      43328,
-     "4e98503e5e0de14b582c634ce12fac191a953b55"
+     "4e98503e5e0de14b582c634ce12fac191a953b55",
+     1330,
+     944
     ],
     [
      "Ball_Buddies/Gallerier/arcade.webp",
      40530,
-     "d52508e1292d4f7fd067ac29bb568fa1b2c6df30"
+     "d52508e1292d4f7fd067ac29bb568fa1b2c6df30",
+     1330,
+     914
+    ],
+    [
+     "Ball_Buddies/Gallerier/Galleri.webp",
+     45098,
+     "63d146b1fbe55a2c53e8a34b1e31c859e6509444",
+     1330,
+     970
     ],
     [
      "Ball_Buddies/Gallerier/legends.webp",
      51402,
-     "8c708488e386d9bf8ecf534dad00889d6a322c6c"
+     "8c708488e386d9bf8ecf534dad00889d6a322c6c",
+     1330,
+     950
     ],
     [
      "Ball_Buddies/Gallerier/Oversikt.webp",
      101098,
-     "2d7a291bc54c90bc3e90397a579d50be8e5f900b"
+     "2d7a291bc54c90bc3e90397a579d50be8e5f900b",
+     1112,
+     1308
+    ],
+    [
+     "Ball_Buddies/Gallerier/Pacman.webp",
+     33886,
+     "d56ac85fe935ee6f1e78ca8ae985c7787c22395d",
+     1360,
+     735
     ],
     [
      "Ball_Buddies/Gallerier/pose.webp",
      25964,
-     "d3d5d4c21e6ced6bccad3addbefaecbf6453921e"
+     "d3d5d4c21e6ced6bccad3addbefaecbf6453921e",
+     730,
+     799
     ],
     [
      "Ball_Buddies/Gallerier/sonic.webp",
      67330,
-     "9af999f669b3fe8b09f555d9ea097734af4e6d0d"
+     "9af999f669b3fe8b09f555d9ea097734af4e6d0d",
+     1330,
+     949
     ],
     [
      "Ball_Buddies/Gallerier/sonicopen.webp",
      26880,
-     "0a9a10226da9e8aaf8a00b346860d08e663323da"
+     "0a9a10226da9e8aaf8a00b346860d08e663323da",
+     730,
+     814
     ],
     [
      "Ball_Buddies/Gallerier/space.webp",
      44578,
-     "96dbe7ee4b654ce2fcfffcf31f4b64fff29dea86"
-    ],
-    [
-     "Ball_Buddies/Pacman.webp",
-     33886,
-     "d56ac85fe935ee6f1e78ca8ae985c7787c22395d"
+     "96dbe7ee4b654ce2fcfffcf31f4b64fff29dea86",
+     1330,
+     883
     ],
     [
      "Baloon/baloon.scad",
@@ -72,7 +92,9 @@
     [
      "Baloon/photos/20261121_151130-COLLAGE.jpg",
      1100607,
-     "548275c8392af7bcef1ec01079817db351881d0d"
+     "548275c8392af7bcef1ec01079817db351881d0d",
+     3840,
+     2880
     ],
     [
      "Baloon/stl/Baloon.stl",
@@ -92,7 +114,9 @@
     [
      "Big Hero Megabot/photos/20261121_155655-COLLAGE.jpg",
      1395575,
-     "141a680e699a73f5d907d21528e4a604dc6bc55b"
+     "141a680e699a73f5d907d21528e4a604dc6bc55b",
+     2160,
+     3840
     ],
     [
      "Big Hero Megabot/stl/Bighero_megabot.stl",
@@ -112,92 +136,128 @@
     [
      "Box/Photos/20260605_191302.jpg",
      453567,
-     "22038209ae99e946cd9c824f8947d16fd84e6a9a"
+     "22038209ae99e946cd9c824f8947d16fd84e6a9a",
+     2267,
+     1637
     ],
     [
      "Box/Photos/20260605_191349.jpg",
      1023026,
-     "c55e2ef550b749c171ec6a2c5d9b93670ccc886e"
+     "c55e2ef550b749c171ec6a2c5d9b93670ccc886e",
+     2566,
+     2447
     ],
     [
      "Box/Photos/20260605_191425.jpg",
      1206611,
-     "8845da348ba0c7577785688cb5215edfe2a347be"
+     "8845da348ba0c7577785688cb5215edfe2a347be",
+     2505,
+     2178
     ],
     [
      "Box/Photos/20260605_191450.jpg",
      553722,
-     "2a9c1ea42ec7a341d6cb850a0e9cc7f7a4bd517f"
+     "2a9c1ea42ec7a341d6cb850a0e9cc7f7a4bd517f",
+     2289,
+     1290
     ],
     [
      "Box/Photos/20260605_191605.jpg",
      590152,
-     "2b8764070c61f1b1a93438e0309436228ad67941"
+     "2b8764070c61f1b1a93438e0309436228ad67941",
+     1966,
+     1508
     ],
     [
      "Box/Photos/20260605_191723.jpg",
      610744,
-     "19f0309ec1f1ef398f1fbd0e9edbd5faa732f20b"
+     "19f0309ec1f1ef398f1fbd0e9edbd5faa732f20b",
+     1950,
+     1412
     ],
     [
      "Box/Photos/20260605_191848.jpg",
      853716,
-     "cf29b27ec7c136c641cb78f42c89925ceb23aab9"
+     "cf29b27ec7c136c641cb78f42c89925ceb23aab9",
+     3000,
+     2747
     ],
     [
      "Box/Photos/20260605_192037.jpg",
      624457,
-     "73ac702e3a551ad43e11b072a8d26d3cfe7da7d0"
+     "73ac702e3a551ad43e11b072a8d26d3cfe7da7d0",
+     2457,
+     1974
     ],
     [
      "Box/Photos/20260605_192200.jpg",
      546975,
-     "8b9de9d4c9cc0643ee06875f416b33f5d8b3fdf4"
+     "8b9de9d4c9cc0643ee06875f416b33f5d8b3fdf4",
+     1972,
+     1982
     ],
     [
      "Box/Photos/20260605_192250.jpg",
      725408,
-     "840560e78481ee6097da80f7fda4e3bdbdf6e0b9"
+     "840560e78481ee6097da80f7fda4e3bdbdf6e0b9",
+     2888,
+     2474
     ],
     [
      "Box/Photos/20260605_192316.jpg",
      6882732,
-     "9c4d11063edfccd07444e22c8931d822a49f7928"
+     "9c4d11063edfccd07444e22c8931d822a49f7928",
+     4000,
+     3000
     ],
     [
      "Box/Photos/20260605_192353.jpg",
      6988594,
-     "dd568b7d6bf9d9d86d8e85c1274dfa4eaee0cd75"
+     "dd568b7d6bf9d9d86d8e85c1274dfa4eaee0cd75",
+     4000,
+     3000
     ],
     [
      "Box/Photos/20260605_192411.jpg",
      6858205,
-     "2223b1e91fd1b95df3afdc4e47646106360afbe2"
+     "2223b1e91fd1b95df3afdc4e47646106360afbe2",
+     4000,
+     3000
     ],
     [
      "Box/Photos/20260605_192422.jpg",
      7051827,
-     "8b09c7c18e09f880ea6f857673dbf7db5633abb5"
+     "8b09c7c18e09f880ea6f857673dbf7db5633abb5",
+     4000,
+     3000
     ],
     [
      "Box/Photos/20260605_192554.jpg",
      7323902,
-     "581da4591ede3ad3341308e71f3050220a8bfec6"
+     "581da4591ede3ad3341308e71f3050220a8bfec6",
+     4000,
+     3000
     ],
     [
      "Box/Photos/20260605_192607.jpg",
      7080845,
-     "ae265027bdd466f7799c8fd0446f3352a777660a"
+     "ae265027bdd466f7799c8fd0446f3352a777660a",
+     4000,
+     3000
     ],
     [
      "Box/Photos/20261121_154448-COLLAGE.jpg",
      1251237,
-     "62f396f394d9c8a9f03299a5c0bd8b6820923a36"
+     "62f396f394d9c8a9f03299a5c0bd8b6820923a36",
+     2880,
+     2880
     ],
     [
      "Box/Photos/20261121_154638-COLLAGE.jpg",
      1109311,
-     "6cba5231fc3aa004210a062103b0afeada7cdbe5"
+     "6cba5231fc3aa004210a062103b0afeada7cdbe5",
+     2160,
+     3840
     ],
     [
      "Box/stl/Låda_150x150_100_montering.stl",
@@ -225,29 +285,11 @@
      "39d4baae8bc45a0a72bf73dd68a9e604df3effdb"
     ],
     [
-     "Chain_ring/stl/key_ring_Cl74.stl",
-     8637406,
-     "43feb43f25f2c5ad7c78c0cbd2fa3c2e33944288"
-    ],
-    [
-     "Chain_ring/stl/key_ring_Cl76.stl",
-     8634766,
-     "210c5d067d3721f807deb1e354cdfbb1582a92c6"
-    ],
-    [
-     "Chain_ring/stl/key_ring.stl",
-     8632075,
-     "a40805d671756ec9194f700859c204d15a1cf47c"
-    ],
-    [
-     "Chain_ring/stl/key_ring04mm_CL350.stl",
-     9524230,
-     "378cf6981ce238e0d95db85f0a76adec0faf2099"
-    ],
-    [
      "christmas star/photos/20261121_150659-COLLAGE.jpg",
      716159,
-     "1cd8e8ea330fd45a6473387ad405c40ee251b7c5"
+     "1cd8e8ea330fd45a6473387ad405c40ee251b7c5",
+     2160,
+     3840
     ],
     [
      "dovetail/beta/dovetal_test.scad",
@@ -287,27 +329,37 @@
     [
      "elfa bracket/photos/20260517_094458.jpg",
      285584,
-     "9004a70e735c40cd3cfc8504d19a8db7b55342bf"
+     "9004a70e735c40cd3cfc8504d19a8db7b55342bf",
+     921,
+     1436
     ],
     [
      "elfa bracket/photos/20260517_094501.jpg",
      257545,
-     "eb2947c3fb671af5130aa83a26bb0339534d974c"
+     "eb2947c3fb671af5130aa83a26bb0339534d974c",
+     1310,
+     980
     ],
     [
      "elfa bracket/photos/20260517_094510.jpg",
      1357724,
-     "95156c4e48a7eda53964fed236b8429ad1534339"
+     "95156c4e48a7eda53964fed236b8429ad1534339",
+     2431,
+     2947
     ],
     [
      "elfa bracket/photos/20260517_094526.jpg",
      1164085,
-     "2078ad95ca5c7bf1ea52206d5af8c506572bbaa4"
+     "2078ad95ca5c7bf1ea52206d5af8c506572bbaa4",
+     1698,
+     4000
     ],
     [
      "elfa bracket/photos/20260517_094537.jpg",
      890072,
-     "340a343741455f656a0b7e9dd6e487ce4b7b3617"
+     "340a343741455f656a0b7e9dd6e487ce4b7b3617",
+     3000,
+     1512
     ],
     [
      "elfa bracket/stl/Elfa_Shelf_Bracketv_8_7.stl",
@@ -372,7 +424,9 @@
     [
      "Haloween_pumpkin/photos/20261121_152730-COLLAGE.jpg",
      973897,
-     "bb33964452d1e96d236a21302e5c9a9d96d72ee6"
+     "bb33964452d1e96d236a21302e5c9a9d96d72ee6",
+     2880,
+     2880
     ],
     [
      "Haloween_pumpkin/Pumpa_2.json",
@@ -407,7 +461,9 @@
     [
      "Isolator/photos/20261121_150644-COLLAGE.jpg",
      1009721,
-     "811c83ec10d850cba1a9a6ee7ec9cf679b369994"
+     "811c83ec10d850cba1a9a6ee7ec9cf679b369994",
+     2160,
+     3840
     ],
     [
      "Isolator/stl/isolator_3plates.stl",
@@ -442,12 +498,16 @@
     [
      "link/photos/20261121_140013~2.jpg",
      999267,
-     "1e5e443c8cf3a9f63b86cb268645e32d8a6c46c4"
+     "1e5e443c8cf3a9f63b86cb268645e32d8a6c46c4",
+     2252,
+     2565
     ],
     [
      "link/photos/20261121_140131.jpg",
      7302529,
-     "5d2e580cd55dd108edc2c6e46621d7a29d4358e1"
+     "5d2e580cd55dd108edc2c6e46621d7a29d4358e1",
+     4000,
+     2252
     ],
     [
      "Message_Signs/message_signs.json",
@@ -470,64 +530,29 @@
      "e4e2a5397d46726ba7ea42da674de7edb7022e5c"
     ],
     [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/01_Pokemon_Special/Galleri.webp",
-     50216,
-     "4346c3921237570d9137dbf2435dce649249eb6a"
+     "Nail_clipper_casing/nail_clipper_casing.scad",
+     4821,
+     "2907c16f6ef12566f0645552da644a8ddc027c0b"
     ],
     [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/02_Trainer_Elements/Galleri.webp",
-     43930,
-     "9b7d4ada770b50a4fdbe131002ac9aa9b0e6be31"
+     "Paper_towel_dispenser/paper_towel_rol_dispencer.scad",
+     10763,
+     "587e26e48fb13b9a467a92514aa0195b96cb019e"
     ],
     [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/03_Sports/Galleri.webp",
-     44428,
-     "eb44e543dbdd78e52d902eb5c12ad02f4f4a822f"
+     "phone_stand_clip/phone_stand_clip.json",
+     837,
+     "1d93133e4266f45898967f72cb5a6ae61259ad24"
     ],
     [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/04_Arcade/Galleri.webp",
-     46004,
-     "35d413ec41ae06be5c0d3636c0dd8b7f51a19c8f"
+     "phone_stand_clip/phone_stand_clip.scad",
+     15587,
+     "5a7ff02d5625545033892550f747f4d6b857d23b"
     ],
     [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/05_Sky_and_Nature/Galleri.webp",
-     42816,
-     "921f8f452b6df22d798f7414e8ff96978141762a"
-    ],
-    [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/06_Sweet_Shop/Galleri.webp",
-     53334,
-     "b49ea9c3709494ef1a33098f1e56565083499636"
-    ],
-    [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/01_Pokemon_Special/Galleri.webp",
-     56470,
-     "7748c3f51a18cd0866a49b9d6425a28a779756bb"
-    ],
-    [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/02_Trainer_Elements/Galleri.webp",
-     47704,
-     "b1e0e00f24fade608527313f27766556de61cdd5"
-    ],
-    [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/03_Sports/Galleri.webp",
-     51162,
-     "4c4877029dfc9a2ac0fc42b9c42f078af111980f"
-    ],
-    [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/04_Arcade/Galleri.webp",
-     50170,
-     "cc40fa9e01a053d37ee9f78d0911113b15ebc9ea"
-    ],
-    [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/05_Sky_and_Nature/Galleri.webp",
-     46218,
-     "f2480ab876a8b2071b1ba1b71cdb02af017ab3cf"
-    ],
-    [
-     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/06_Sweet_Shop/Galleri.webp",
-     59264,
-     "7b60cbb6e629410fe95e8b1295a8b9c534cc58e9"
+     "phone_stand_clip/stl/phone_stand_clip.stl",
+     3916123,
+     "18001f2532df252b6694bc67c28c998df1de94f3"
     ],
     [
      "Pokemon_Ball/pokemon_ball_stands.json",
@@ -542,12 +567,12 @@
     [
      "Pokemon_Ball/pokemon_ball.json",
      23145,
-     "aca29d9ccdf5c42ab3e0af98a4b79419aeea812f"
+     "043a4f5931beb653a9df0d1b7c2740cbe875980e"
     ],
     [
      "Pokemon_Ball/pokemon_ball.scad",
-     110197,
-     "fc437a131f8d6ad9bba246b50e90824e54a682fb"
+     110195,
+     "a69dac6d226121f8003e0070946b9f018f20f6c6"
     ],
     [
      "sign/themed_sign.json",
@@ -575,79 +600,109 @@
      "3a591193a20e152647148782cb491840fa297e89"
     ],
     [
-     "snake/orm_param_5_10cm_08mm_multicolor.scad",
+     "snake_articulated/Snake_articulated.json",
+     1700,
+     "e595f680465254bb9d991b3194c340523fc53343"
+    ],
+    [
+     "snake_articulated/Snake_articulated.scad",
+     124083,
+     "b0e8be7572e00621ea06992c0f4b791f030f3b94"
+    ],
+    [
+     "snake_springy/orm_param_5_10cm_08mm_multicolor.scad",
      46707,
      "195e66c0fa212144012981bc4fdfd75dcdd98adb"
     ],
     [
-     "snake/orm_param_5_10cm_08mm.json",
+     "snake_springy/orm_param_5_10cm_08mm.json",
      4529,
      "9626489f2cabd7b2cc13e3ebb5aa4c934080165a"
     ],
     [
-     "snake/orm_param_5_10cm_08mm.scad",
+     "snake_springy/orm_param_5_10cm_08mm.scad",
      37605,
      "f77191fae660e1862331d2218d506dc7bfe6bafc"
     ],
     [
-     "snake/Photos-3-001/20260517_092150.jpg",
+     "snake_springy/Photos-3-001/20260517_092150.jpg",
      871716,
-     "85fc55fa508726e2d98fec4e606b7f14ea766b79"
+     "85fc55fa508726e2d98fec4e606b7f14ea766b79",
+     1444,
+     2663
     ],
     [
-     "snake/Photos-3-001/20260517_092200.jpg",
+     "snake_springy/Photos-3-001/20260517_092200.jpg",
      657259,
-     "947c827bd64171c998c9f3256107b8d7f16e2db1"
+     "947c827bd64171c998c9f3256107b8d7f16e2db1",
+     2483,
+     1339
     ],
     [
-     "snake/Photos-3-001/20260603_215535.jpg",
+     "snake_springy/Photos-3-001/20260603_215535.jpg",
      318297,
-     "9eb75d5b4ab35302e8e73a3aa1a18619919c276e"
+     "9eb75d5b4ab35302e8e73a3aa1a18619919c276e",
+     1563,
+     1202
     ],
     [
-     "snake/Photos-3-001/20260603_215540.jpg",
+     "snake_springy/Photos-3-001/20260603_215540.jpg",
      199275,
-     "a4cae8d53db7d689253e98ce77a3c13d0c468aac"
+     "a4cae8d53db7d689253e98ce77a3c13d0c468aac",
+     2330,
+     395
     ],
     [
-     "snake/Photos-3-001/20260603_215544.jpg",
+     "snake_springy/Photos-3-001/20260603_215544.jpg",
      159542,
-     "ecdf18f50ac4d13d92a8359eb3f3e5163053d142"
+     "ecdf18f50ac4d13d92a8359eb3f3e5163053d142",
+     416,
+     1874
     ],
     [
-     "snake/Photos-3-001/20260603_215549.jpg",
+     "snake_springy/Photos-3-001/20260603_215549.jpg",
      228783,
-     "45881c4f5d45b18ab2166a16e4415706e7967941"
+     "45881c4f5d45b18ab2166a16e4415706e7967941",
+     2288,
+     439
     ],
     [
-     "snake/Photos-3-001/20260603_215625.jpg",
+     "snake_springy/Photos-3-001/20260603_215625.jpg",
      255275,
-     "a932ef3270285c3daa0440b88f274fb68021a372"
+     "a932ef3270285c3daa0440b88f274fb68021a372",
+     2390,
+     592
     ],
     [
-     "snake/Photos-3-001/20260603_215631.jpg",
+     "snake_springy/Photos-3-001/20260603_215631.jpg",
      393798,
-     "e806af65bcbeb3b97384487b542c4677134a16a3"
+     "e806af65bcbeb3b97384487b542c4677134a16a3",
+     2213,
+     790
     ],
     [
-     "snake/Photos-3-001/20260603_215637.jpg",
+     "snake_springy/Photos-3-001/20260603_215637.jpg",
      398640,
-     "aea9719be6965b6869a335b5cbcb3a04d91da67d"
+     "aea9719be6965b6869a335b5cbcb3a04d91da67d",
+     2570,
+     911
     ],
     [
-     "snake/stl/orm_10cm_08mm_3.stl",
+     "snake_springy/stl/orm_10cm_08mm_3.stl",
      5602194,
      "645efdd0a5c7ea0bf693b4baf6bcf7460a42f9c5"
     ],
     [
-     "snake/stl/orm_param_5_10cm_08mm_no_tongue.stl",
+     "snake_springy/stl/orm_param_5_10cm_08mm_no_tongue.stl",
      5546007,
      "62c4cb23bf5d8a0626ba8a32b131514bc8a89ef1"
     ],
     [
      "snowflake/photos/20261125_182055~2.jpg",
      2341214,
-     "9d6adae5761f2766c55a7a92a0777168f1bcc3a8"
+     "9d6adae5761f2766c55a7a92a0777168f1bcc3a8",
+     3871,
+     2154
     ],
     [
      "snowflake/snowflake.json",

@@ -58,6 +58,18 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
   await expect
     .poll(() => carouselPhoto.evaluate((img) => getComputedStyle(img).objectFit))
     .toBe("contain");
+  // The carousel leads with the photo closest to the card's 16/9
+  // frame: Snake's narrow portrait strip must not be first when a
+  // landscape photo exists in the same folder.
+  await page.getByLabel("Search models").fill("snake");
+  const snakePhoto = page
+    .locator("[data-preview-carousel] img[data-preview-photo]")
+    .first();
+  await expect(snakePhoto).toBeAttached();
+  await expect
+    .poll(() => snakePhoto.getAttribute("src"))
+    .toContain("20260517_092200.jpg");
+  await page.getByLabel("Search models").fill("");
 
   // Firefox mobile emulation does not open the Radix menu on tap;
   // Chromium covers the menu contents.
