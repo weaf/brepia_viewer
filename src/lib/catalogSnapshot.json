@@ -1,13 +1,83 @@
 {
- "generatedAt": "2026-12-22T08:25:20.611Z",
+ "generatedAt": "2026-12-31T06:59:10.113Z",
  "repositories": {
   "parametric-designs": {
-   "treeSha": "3770cae3a91263611ede0c4815ad2719904370ba",
+   "treeSha": "002b27082172844bfecd342f1d41cbb85504f89b",
    "entries": [
     [
+     "Ball_Buddies/ball_buddies.json",
+     89250,
+     "8015786384a064674bb68f4e28a992eccf5e1af3"
+    ],
+    [
+     "Ball_Buddies/ball_buddies.scad",
+     119612,
+     "7b005aa84f5d82da875c1cef78d8c9c3179b1c61"
+    ],
+    [
+     "Ball_Buddies/Galleri.webp",
+     45098,
+     "63d146b1fbe55a2c53e8a34b1e31c859e6509444"
+    ],
+    [
+     "Ball_Buddies/Gallerier/animals.webp",
+     43328,
+     "4e98503e5e0de14b582c634ce12fac191a953b55"
+    ],
+    [
+     "Ball_Buddies/Gallerier/arcade.webp",
+     40530,
+     "d52508e1292d4f7fd067ac29bb568fa1b2c6df30"
+    ],
+    [
+     "Ball_Buddies/Gallerier/legends.webp",
+     51402,
+     "8c708488e386d9bf8ecf534dad00889d6a322c6c"
+    ],
+    [
+     "Ball_Buddies/Gallerier/Oversikt.webp",
+     101098,
+     "2d7a291bc54c90bc3e90397a579d50be8e5f900b"
+    ],
+    [
+     "Ball_Buddies/Gallerier/pose.webp",
+     25964,
+     "d3d5d4c21e6ced6bccad3addbefaecbf6453921e"
+    ],
+    [
+     "Ball_Buddies/Gallerier/sonic.webp",
+     67330,
+     "9af999f669b3fe8b09f555d9ea097734af4e6d0d"
+    ],
+    [
+     "Ball_Buddies/Gallerier/sonicopen.webp",
+     26880,
+     "0a9a10226da9e8aaf8a00b346860d08e663323da"
+    ],
+    [
+     "Ball_Buddies/Gallerier/space.webp",
+     44578,
+     "96dbe7ee4b654ce2fcfffcf31f4b64fff29dea86"
+    ],
+    [
+     "Ball_Buddies/Pacman.webp",
+     33886,
+     "d56ac85fe935ee6f1e78ca8ae985c7787c22395d"
+    ],
+    [
      "Baloon/baloon.scad",
-     5317,
-     "4b166fd9290bd77f955f83c8f74d9afbe08ada58"
+     6602,
+     "387b023154d91d0a8d81ddfa5b8a1dcad435d161"
+    ],
+    [
+     "Baloon/photos/20261121_151130-COLLAGE.jpg",
+     1100607,
+     "548275c8392af7bcef1ec01079817db351881d0d"
+    ],
+    [
+     "Baloon/stl/Baloon.stl",
+     53079530,
+     "223b1ec8f095a5366b93dd3822f3d490351f589b"
     ],
     [
      "Big Hero Megabot/Bighero_megabot.json",
@@ -16,8 +86,18 @@
     ],
     [
      "Big Hero Megabot/Bighero_megabot.scad",
-     25911,
-     "03e2ec97a38e346cc2237490508a46204605340b"
+     26362,
+     "62fb0f5eefd7348f6e47eb8bc0f6e4fe346ccadc"
+    ],
+    [
+     "Big Hero Megabot/photos/20261121_155655-COLLAGE.jpg",
+     1395575,
+     "141a680e699a73f5d907d21528e4a604dc6bc55b"
+    ],
+    [
+     "Big Hero Megabot/stl/Bighero_megabot.stl",
+     25513062,
+     "fc586e98e210b4915d25597c9f05e9321b039282"
     ],
     [
      "Box/Låda_V4.json",
@@ -26,8 +106,108 @@
     ],
     [
      "Box/Låda_V4.scad",
-     80939,
-     "343f64358741b08a42b94ae06038a821e0118959"
+     82232,
+     "5cefae5282cf664ed4d3a892ffee1a0c0d63c322"
+    ],
+    [
+     "Box/Photos/20260605_191302.jpg",
+     453567,
+     "22038209ae99e946cd9c824f8947d16fd84e6a9a"
+    ],
+    [
+     "Box/Photos/20260605_191349.jpg",
+     1023026,
+     "c55e2ef550b749c171ec6a2c5d9b93670ccc886e"
+    ],
+    [
+     "Box/Photos/20260605_191425.jpg",
+     1206611,
+     "8845da348ba0c7577785688cb5215edfe2a347be"
+    ],
+    [
+     "Box/Photos/20260605_191450.jpg",
+     553722,
+     "2a9c1ea42ec7a341d6cb850a0e9cc7f7a4bd517f"
+    ],
+    [
+     "Box/Photos/20260605_191605.jpg",
+     590152,
+     "2b8764070c61f1b1a93438e0309436228ad67941"
+    ],
+    [
+     "Box/Photos/20260605_191723.jpg",
+     610744,
+     "19f0309ec1f1ef398f1fbd0e9edbd5faa732f20b"
+    ],
+    [
+     "Box/Photos/20260605_191848.jpg",
+     853716,
+     "cf29b27ec7c136c641cb78f42c89925ceb23aab9"
+    ],
+    [
+     "Box/Photos/20260605_192037.jpg",
+     624457,
+     "73ac702e3a551ad43e11b072a8d26d3cfe7da7d0"
+    ],
+    [
+     "Box/Photos/20260605_192200.jpg",
+     546975,
+     "8b9de9d4c9cc0643ee06875f416b33f5d8b3fdf4"
+    ],
+    [
+     "Box/Photos/20260605_192250.jpg",
+     725408,
+     "840560e78481ee6097da80f7fda4e3bdbdf6e0b9"
+    ],
+    [
+     "Box/Photos/20260605_192316.jpg",
+     6882732,
+     "9c4d11063edfccd07444e22c8931d822a49f7928"
+    ],
+    [
+     "Box/Photos/20260605_192353.jpg",
+     6988594,
+     "dd568b7d6bf9d9d86d8e85c1274dfa4eaee0cd75"
+    ],
+    [
+     "Box/Photos/20260605_192411.jpg",
+     6858205,
+     "2223b1e91fd1b95df3afdc4e47646106360afbe2"
+    ],
+    [
+     "Box/Photos/20260605_192422.jpg",
+     7051827,
+     "8b09c7c18e09f880ea6f857673dbf7db5633abb5"
+    ],
+    [
+     "Box/Photos/20260605_192554.jpg",
+     7323902,
+     "581da4591ede3ad3341308e71f3050220a8bfec6"
+    ],
+    [
+     "Box/Photos/20260605_192607.jpg",
+     7080845,
+     "ae265027bdd466f7799c8fd0446f3352a777660a"
+    ],
+    [
+     "Box/Photos/20261121_154448-COLLAGE.jpg",
+     1251237,
+     "62f396f394d9c8a9f03299a5c0bd8b6820923a36"
+    ],
+    [
+     "Box/Photos/20261121_154638-COLLAGE.jpg",
+     1109311,
+     "6cba5231fc3aa004210a062103b0afeada7cdbe5"
+    ],
+    [
+     "Box/stl/Låda_150x150_100_montering.stl",
+     4995658,
+     "e2d9697ad897ebd2b78fb4f0ba171994c4242240"
+    ],
+    [
+     "Box/stl/Låda_150x150_montering.stl",
+     20150680,
+     "a5d0600f41530f3499624b47753c0f4ef8d5420b"
     ],
     [
      "Chain_ring/key_ring.json",
@@ -36,18 +216,48 @@
     ],
     [
      "Chain_ring/key_ring.scad",
-     4149,
-     "fa75a1e224e1bab799e9e54ff272d6ad423571d7"
+     4255,
+     "9afb27f243f4d7c3d38d08ca113736cd42d7a43e"
+    ],
+    [
+     "Chain_ring/stl/key_ring_Cl72.stl",
+     8640193,
+     "39d4baae8bc45a0a72bf73dd68a9e604df3effdb"
+    ],
+    [
+     "Chain_ring/stl/key_ring_Cl74.stl",
+     8637406,
+     "43feb43f25f2c5ad7c78c0cbd2fa3c2e33944288"
+    ],
+    [
+     "Chain_ring/stl/key_ring_Cl76.stl",
+     8634766,
+     "210c5d067d3721f807deb1e354cdfbb1582a92c6"
+    ],
+    [
+     "Chain_ring/stl/key_ring.stl",
+     8632075,
+     "a40805d671756ec9194f700859c204d15a1cf47c"
+    ],
+    [
+     "Chain_ring/stl/key_ring04mm_CL350.stl",
+     9524230,
+     "378cf6981ce238e0d95db85f0a76adec0faf2099"
+    ],
+    [
+     "christmas star/photos/20261121_150659-COLLAGE.jpg",
+     716159,
+     "1cd8e8ea330fd45a6473387ad405c40ee251b7c5"
     ],
     [
      "dovetail/beta/dovetal_test.scad",
-     5199,
-     "917d93ce6377702c6f5da3ee85af7321b85e6afb"
+     5548,
+     "bdc05293e5fb0b222570284369419f91cd2c9c57"
     ],
     [
      "dovetail/dovetail.bak.scad",
-     23677,
-     "5795539d71ee9129de13704cd91ba3041944d557"
+     24065,
+     "276f48418f88a31bdcfad45cac41106f898c6366"
     ],
     [
      "dovetail/dovetail.json",
@@ -56,13 +266,53 @@
     ],
     [
      "dovetail/dovetail.scad",
-     26053,
-     "81199eefa8214de5d71ea6229fb9b1fb717bd0c7"
+     26239,
+     "dcdc652d1eb59b5fca31fa808331df1c6cce53da"
+    ],
+    [
+     "dovetail/stl/dovetail_sliding.stl",
+     485142,
+     "0f0f513c84bc35607129cfb1f09325aca49ba153"
+    ],
+    [
+     "dovetail/stl/dovetail_tolarance.stl",
+     158768,
+     "b86864bed76c417852501bdc07b2738700e4cb1b"
     ],
     [
      "elfa bracket/Elfa_Shelf_Bracket_8_7.scad",
-     8288,
-     "5f6a8b3cbbac2d083e8ea5d222eb688817c25f2e"
+     8760,
+     "39fb29159afb8b4155bda0755d8ec7254ab63266"
+    ],
+    [
+     "elfa bracket/photos/20260517_094458.jpg",
+     285584,
+     "9004a70e735c40cd3cfc8504d19a8db7b55342bf"
+    ],
+    [
+     "elfa bracket/photos/20260517_094501.jpg",
+     257545,
+     "eb2947c3fb671af5130aa83a26bb0339534d974c"
+    ],
+    [
+     "elfa bracket/photos/20260517_094510.jpg",
+     1357724,
+     "95156c4e48a7eda53964fed236b8429ad1534339"
+    ],
+    [
+     "elfa bracket/photos/20260517_094526.jpg",
+     1164085,
+     "2078ad95ca5c7bf1ea52206d5af8c506572bbaa4"
+    ],
+    [
+     "elfa bracket/photos/20260517_094537.jpg",
+     890072,
+     "340a343741455f656a0b7e9dd6e487ce4b7b3617"
+    ],
+    [
+     "elfa bracket/stl/Elfa_Shelf_Bracketv_8_7.stl",
+     42396,
+     "519e4d99285fb73695a3c063a8bb0564f8c42bc9"
     ],
     [
      "Flexible figure/kropp4.json",
@@ -71,8 +321,13 @@
     ],
     [
      "Flexible figure/kropp4.scad",
-     41550,
-     "5e0aa02a4b7686581ff4284e48c2a64c1c9fd6be"
+     42589,
+     "2022790a196a54a2a8b8962d3e5252bb564e0d44"
+    ],
+    [
+     "Flexible figure/stl/kropp4.5.stl",
+     3806340,
+     "5693bdc6054b0021b251e13bc5daee9c2f944aba"
     ],
     [
      "Flower_pot/beta/Flower_pot_Beta_PressClip.json",
@@ -81,8 +336,8 @@
     ],
     [
      "Flower_pot/beta/Flower_pot_Beta_PressClip.scad",
-     40667,
-     "b4ada2a9f9dc8691b1c0e9853dd636f768cfe63a"
+     42910,
+     "398f349f0e3a9e2baefd4874c9e68911d739d062"
     ],
     [
      "Flower_pot/beta/Flower_pot_Beta.json",
@@ -91,13 +346,33 @@
     ],
     [
      "Flower_pot/beta/Flower_pot_Beta.scad",
-     59468,
-     "82fc77d085edefe333582f878080dd3ad01fa177"
+     60481,
+     "3cca58d7b971f61f9c71fd859276420327ba1fe8"
+    ],
+    [
+     "Flower_pot/flower_pot.json",
+     25384,
+     "abdeee9d37233a844008088694f1c3f340da784e"
     ],
     [
      "Flower_pot/flower_pot.scad",
-     16908,
-     "feaf2afe2f42ba121ae4dc4f7137c57f40faec2c"
+     19350,
+     "0671256f6df0e60bbe4ffec8c0fb6e3de6715ebf"
+    ],
+    [
+     "Flower_pot/stl/flower_pot.stl",
+     14204013,
+     "a870e6a31efae6a2a66c27a96cc4ba8919c31c51"
+    ],
+    [
+     "Flower_pot/stl/parametric-model.stl",
+     14708472,
+     "7c51050d79637e18ed76732d19df04b489bc4b1e"
+    ],
+    [
+     "Haloween_pumpkin/photos/20261121_152730-COLLAGE.jpg",
+     973897,
+     "bb33964452d1e96d236a21302e5c9a9d96d72ee6"
     ],
     [
      "Haloween_pumpkin/Pumpa_2.json",
@@ -106,8 +381,18 @@
     ],
     [
      "Haloween_pumpkin/Pumpa_2.scad",
-     64275,
-     "8ef7c9a56d242e1479b17bf9bec6b7a7eb4aace0"
+     64279,
+     "a4d2ceca15107a30963ba5e7510122fcf5341a74"
+    ],
+    [
+     "Haloween_pumpkin/stl/Pumpa_2_vampire.stl",
+     42434334,
+     "a0be22f01176c41ad59ccc3c6c7dc6d1c7a124af"
+    ],
+    [
+     "Haloween_pumpkin/stl/Pumpa_2.stl",
+     30737097,
+     "29e3cf4968925cddf21c23e1fd10755fdbbcbd00"
     ],
     [
      "Isolator/isolator.json",
@@ -116,8 +401,23 @@
     ],
     [
      "Isolator/isolator.scad",
-     38538,
-     "74f40f79c617f03889296c866720320041bb7492"
+     36076,
+     "fccd32c12caae3cfdbb6a5280480ff2826ab7244"
+    ],
+    [
+     "Isolator/photos/20261121_150644-COLLAGE.jpg",
+     1009721,
+     "811c83ec10d850cba1a9a6ee7ec9cf679b369994"
+    ],
+    [
+     "Isolator/stl/isolator_3plates.stl",
+     5570859,
+     "06608f67279263a3bc1226915e31b2dcde1797bf"
+    ],
+    [
+     "Isolator/stl/isolator.stl",
+     7073298,
+     "ef399361ff73d2d9e4edbc6ea1fb6498c3f20445"
     ],
     [
      "link/A_rotationsled_print_in_place.json",
@@ -126,23 +426,128 @@
     ],
     [
      "link/A_rotationsled_print_in_place.scad",
-     6539,
-     "3c1ce39793027c5300f44a1be6eb038c84dc6944"
+     6698,
+     "a79eda042ff0222cdd69bfa645fe69928346353e"
     ],
     [
      "link/C_kulled_snappfaste.scad",
-     17698,
-     "f18a3e025439a61b0ea2dc801dec889c2c9f5eab"
+     18114,
+     "33d75f37343f9b892930a3e09c1a72936e87dd6f"
     ],
     [
      "link/D_axelled_cylinder_snappfaste.scad",
-     12705,
-     "2498444c94f64e9a4aae9b4802e3405eafca881c"
+     13160,
+     "ba5dc5a5f246c47b4af2bb587287be9057155be0"
+    ],
+    [
+     "link/photos/20261121_140013~2.jpg",
+     999267,
+     "1e5e443c8cf3a9f63b86cb268645e32d8a6c46c4"
+    ],
+    [
+     "link/photos/20261121_140131.jpg",
+     7302529,
+     "5d2e580cd55dd108edc2c6e46621d7a29d4358e1"
+    ],
+    [
+     "Message_Signs/message_signs.json",
+     4913,
+     "9a3926f6c515b071d3595506d222771d0c157b12"
+    ],
+    [
+     "Message_Signs/message_signs.scad",
+     11571,
+     "e0a3f2cfc2b07b1528f701beb82d0b1ecfe77e8d"
     ],
     [
      "minecraft_Money_Box/Minecraft_Money_Box.scad",
-     18060,
-     "04cd1935ab4d5d21574e623957982236e9e46f4f"
+     18474,
+     "35b74260683a7eceeea47841d7f1a0c82ed202c7"
+    ],
+    [
+     "minecraft_Money_Box/stl/120.stl",
+     482755,
+     "e4e2a5397d46726ba7ea42da674de7edb7022e5c"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/01_Pokemon_Special/Galleri.webp",
+     50216,
+     "4346c3921237570d9137dbf2435dce649249eb6a"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/02_Trainer_Elements/Galleri.webp",
+     43930,
+     "9b7d4ada770b50a4fdbe131002ac9aa9b0e6be31"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/03_Sports/Galleri.webp",
+     44428,
+     "eb44e543dbdd78e52d902eb5c12ad02f4f4a822f"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/04_Arcade/Galleri.webp",
+     46004,
+     "35d413ec41ae06be5c0d3636c0dd8b7f51a19c8f"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/05_Sky_and_Nature/Galleri.webp",
+     42816,
+     "921f8f452b6df22d798f7414e8ff96978141762a"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/06_Sweet_Shop/Galleri.webp",
+     53334,
+     "b49ea9c3709494ef1a33098f1e56565083499636"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/01_Pokemon_Special/Galleri.webp",
+     56470,
+     "7748c3f51a18cd0866a49b9d6425a28a779756bb"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/02_Trainer_Elements/Galleri.webp",
+     47704,
+     "b1e0e00f24fade608527313f27766556de61cdd5"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/03_Sports/Galleri.webp",
+     51162,
+     "4c4877029dfc9a2ac0fc42b9c42f078af111980f"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/04_Arcade/Galleri.webp",
+     50170,
+     "cc40fa9e01a053d37ee9f78d0911113b15ebc9ea"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/05_Sky_and_Nature/Galleri.webp",
+     46218,
+     "f2480ab876a8b2071b1ba1b71cdb02af017ab3cf"
+    ],
+    [
+     "Pokemon_Ball/3mf/U1_PETG_100_Serier/Relief/06_Sweet_Shop/Galleri.webp",
+     59264,
+     "7b60cbb6e629410fe95e8b1295a8b9c534cc58e9"
+    ],
+    [
+     "Pokemon_Ball/pokemon_ball_stands.json",
+     3283,
+     "072d8f3db1335dba3c8913505ff7b4a781d92c63"
+    ],
+    [
+     "Pokemon_Ball/pokemon_ball_stands.scad",
+     103621,
+     "642ccc0ab111e9c8e7195963fc0653be1404339e"
+    ],
+    [
+     "Pokemon_Ball/pokemon_ball.json",
+     23145,
+     "aca29d9ccdf5c42ab3e0af98a4b79419aeea812f"
+    ],
+    [
+     "Pokemon_Ball/pokemon_ball.scad",
+     110197,
+     "fc437a131f8d6ad9bba246b50e90824e54a682fb"
     ],
     [
      "sign/themed_sign.json",
@@ -151,18 +556,28 @@
     ],
     [
      "sign/themed_sign.scad",
-     51170,
-     "ad9ea1b7bc2df979bb0bc6bc97e1105cbe37916f"
+     51884,
+     "03c5abe0140f5c91c77436b459ba2d27f22ac0c8"
     ],
     [
      "simple robot/simple_robot.scad",
-     13651,
-     "99521913836b1d8697633df6b7867062da43cef1"
+     14977,
+     "c59b356b8cf434ac27793597ae241f5db534fe0f"
+    ],
+    [
+     "simple robot/stl/simple_robot_1.stl",
+     1362084,
+     "b3ab03d64a3d0e9bf610e830988fae10b77d8150"
+    ],
+    [
+     "simple robot/stl/simple_robot.stl",
+     11656364,
+     "3a591193a20e152647148782cb491840fa297e89"
     ],
     [
      "snake/orm_param_5_10cm_08mm_multicolor.scad",
-     50819,
-     "259578b09fb68667ddc31d3840ff1b7db9339769"
+     46707,
+     "195e66c0fa212144012981bc4fdfd75dcdd98adb"
     ],
     [
      "snake/orm_param_5_10cm_08mm.json",
@@ -171,8 +586,68 @@
     ],
     [
      "snake/orm_param_5_10cm_08mm.scad",
-     39969,
-     "bff3a1865d160f28d926ca31bd04df07b3f9a1dd"
+     37605,
+     "f77191fae660e1862331d2218d506dc7bfe6bafc"
+    ],
+    [
+     "snake/Photos-3-001/20260517_092150.jpg",
+     871716,
+     "85fc55fa508726e2d98fec4e606b7f14ea766b79"
+    ],
+    [
+     "snake/Photos-3-001/20260517_092200.jpg",
+     657259,
+     "947c827bd64171c998c9f3256107b8d7f16e2db1"
+    ],
+    [
+     "snake/Photos-3-001/20260603_215535.jpg",
+     318297,
+     "9eb75d5b4ab35302e8e73a3aa1a18619919c276e"
+    ],
+    [
+     "snake/Photos-3-001/20260603_215540.jpg",
+     199275,
+     "a4cae8d53db7d689253e98ce77a3c13d0c468aac"
+    ],
+    [
+     "snake/Photos-3-001/20260603_215544.jpg",
+     159542,
+     "ecdf18f50ac4d13d92a8359eb3f3e5163053d142"
+    ],
+    [
+     "snake/Photos-3-001/20260603_215549.jpg",
+     228783,
+     "45881c4f5d45b18ab2166a16e4415706e7967941"
+    ],
+    [
+     "snake/Photos-3-001/20260603_215625.jpg",
+     255275,
+     "a932ef3270285c3daa0440b88f274fb68021a372"
+    ],
+    [
+     "snake/Photos-3-001/20260603_215631.jpg",
+     393798,
+     "e806af65bcbeb3b97384487b542c4677134a16a3"
+    ],
+    [
+     "snake/Photos-3-001/20260603_215637.jpg",
+     398640,
+     "aea9719be6965b6869a335b5cbcb3a04d91da67d"
+    ],
+    [
+     "snake/stl/orm_10cm_08mm_3.stl",
+     5602194,
+     "645efdd0a5c7ea0bf693b4baf6bcf7460a42f9c5"
+    ],
+    [
+     "snake/stl/orm_param_5_10cm_08mm_no_tongue.stl",
+     5546007,
+     "62c4cb23bf5d8a0626ba8a32b131514bc8a89ef1"
+    ],
+    [
+     "snowflake/photos/20261125_182055~2.jpg",
+     2341214,
+     "9d6adae5761f2766c55a7a92a0777168f1bcc3a8"
     ],
     [
      "snowflake/snowflake.json",
@@ -181,38 +656,98 @@
     ],
     [
      "snowflake/snowflake.scad",
-     33845,
-     "a06515ce22d4d68b9b7b30638bef46c49f73276f"
+     34734,
+     "f25e128b7d178016b00a068a35f6089361f51a59"
+    ],
+    [
+     "snowflake/stl/snowflake_accent.stl",
+     10841465,
+     "0f56485260683fbba2dd0b9029366c06c8fe3ebe"
+    ],
+    [
+     "snowflake/stl/snowflake_base.stl",
+     19464544,
+     "c40974167c7eb2dce2236fd0d1f94bc09800af35"
+    ],
+    [
+     "snowflake/stl/snowflake_Design_34_V17_D90_3D.stl",
+     11902927,
+     "4d618c137a8add581be1a5fd9076f4bf0645fe36"
+    ],
+    [
+     "snowflake/stl/snowflake_Design_34_V17_D90.stl",
+     6085909,
+     "eb1433fb90e153b3c2ce1d4bce821294c2d1ade3"
+    ],
+    [
+     "snowflake/stl/snowflake_Design_9_V17_D75_3D.stl",
+     9268547,
+     "e75d47194db1c492405f8e5509e292fd904a2eb7"
+    ],
+    [
+     "snowflake/stl/snowflake.stl",
+     28224165,
+     "37852891383a7576992baa9077f0b207b116d43b"
     ],
     [
      "spring/spring_v1.scad",
-     6507,
-     "fb2d98b7e3bacdd6e95841163e28525d40ca9c69"
+     6643,
+     "5e6ebf488459478d7538ff5f6cfa26323e41caf0"
     ],
     [
      "spring/spring.json",
-     3812,
-     "71b6cbb68aa2ff4ef9f3d35d61616d9c53cee275"
+     3818,
+     "27f27a2440d21084f32b1e877def22e629c8ab26"
     ],
     [
      "spring/spring.scad",
-     14133,
-     "1e387c26917d4cc1467a63b94fa23a57666a0f15"
+     13890,
+     "1e99529987002552069aaa5550a96559dc2efc72"
+    ],
+    [
+     "spring/stl/spring_new_set_1.stl",
+     2252717,
+     "99309373745a9f9b72cf10963c44d85614f64e82"
+    ],
+    [
+     "spring/stl/spring_new_set_2.stl",
+     704685,
+     "934ccf996aa3d0e35acd641fed79c59c272d4c3c"
     ],
     [
      "window_casing/casing_2.scad",
-     20368,
-     "07053b37a1823f4966530626c45b7a2a5f7606f5"
+     21124,
+     "104d3e9387ca1a3a6eb1ea9d44725001ec7e0d88"
     ],
     [
      "window_casing/casing_3.scad",
-     20369,
-     "5fc28837e48ad6d0ed77b5bc50e5413681940ed8"
+     21125,
+     "07363fc951db6d356fec552186dd8bcd99f6f4e7"
     ],
     [
      "window_casing/casing.scad",
-     18726,
-     "bcca333ab251487515b72c2ac8263b2169772567"
+     19440,
+     "ab02242c631a9f7cf35c33f1c2d36d5aec1f0dcf"
+    ],
+    [
+     "window_casing/stl/3sidor_diff szes_hole_trhough.stl",
+     781280,
+     "e943d690dc4b5e640e37a602353ac9a3567dcdba"
+    ],
+    [
+     "window_casing/stl/3sidor_diff szes.stl",
+     729881,
+     "ac3963c443021c1e6c3fd10df9c0318fcc7d52f5"
+    ],
+    [
+     "window_casing/stl/3sidor.stl",
+     781679,
+     "db659fda0ebf2bfe40d0126057f2a868d20d7702"
+    ],
+    [
+     "window_casing/stl/rak_1.stl",
+     59144,
+     "9435d5949d1e8d5fa838301708acba5a1fb34f98"
     ]
    ]
   }

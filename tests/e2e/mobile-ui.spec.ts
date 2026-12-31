@@ -20,10 +20,37 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
   await expect(page.getByText(/Pick a model and make it yours/)).toBeVisible();
   await expect(page.getByText("Download your file")).toBeVisible();
   await expect(page.getByLabel("Search models")).toBeVisible();
-  // Experimental carries a visible text label on mobile, not just an icon.
-  const experimentalButton = page.getByRole("button", { name: "Advanced menu" });
-  await expect(experimentalButton).toBeVisible();
-  await expect(experimentalButton.locator("span", { hasText: "Advanced" })).toBeVisible();
+  // Header controls fit on one row on mobile: light/dark, Advanced,
+  // Upload, Recent and More share one baseline with 44px touch targets.
+  const headerActions = page.getByTestId("gallery-header-actions");
+  const headerButtons = [
+    page.getByTestId("color-mode-toggle"),
+    page.getByRole("button", { name: "Advanced menu" }),
+    page.getByRole("button", { name: "Upload model", exact: true }).first(),
+    // Recent only renders when something was opened before; a fresh
+    // profile has none, so it is checked only when present below.
+    page.getByRole("button", { name: "More gallery actions" }),
+  ];
+  const headerBox = await headerActions.boundingBox();
+  expect(headerBox).not.toBeNull();
+  for (const button of headerButtons) {
+    await expect(button).toBeVisible();
+    const box = await button.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    // Same row: every control starts within the header row's band.
+    expect(Math.abs(box!.y - headerBox!.y)).toBeLessThan(2);
+  }
+  expect(headerBox!.height).toBeLessThanOrEqual(48);
+  const recentButton = page.getByRole("button", { name: "Recently opened models" });
+  if (await recentButton.count()) {
+    const recentBox = await recentButton.boundingBox();
+    expect(recentBox).not.toBeNull();
+    expect(Math.abs(recentBox!.y - headerBox!.y)).toBeLessThan(2);
+  }
+  // The "Good first models" section is gone.
+  await expect(page.getByRole("heading", { name: "Good first models" })).toHaveCount(0);
 
   // Firefox mobile emulation does not open the Radix menu on tap;
   // Chromium covers the menu contents.
@@ -155,7 +182,26 @@ test("mobile viewer hides info sections behind the info tab", async ({ page, bro
   // The tab is called Customize (not Source) and fits on one row with
   // Gradient and the info icon without wrapping.
   const customizeTab = page.getByRole("tab", { name: "Customize" });
-  const gradientTab = page.getByRole("tab", { name: "Color gradient (advanced)" });
+  const gradientTab = page.getByRole("tab", { name: "Gradient (advanced)" });
+  // Tabs and the icon row share one row on mobile.
+  const controlsRow = page.getByTestId("model-controls-row");
+  const rowBox = await controlsRow.boundingBox();
+  expect(rowBox).not.toBeNull();
+  expect(rowBox!.height).toBeLessThanOrEqual(60);
+  for (const control of [
+    page.getByRole("tab", { name: "Customize" }),
+    gradientTab,
+    page.getByTestId("model-info-tab"),
+    page.getByRole("button", { name: /saved variants/i }),
+    page.getByRole("button", { name: /version history/i }),
+    page.getByRole("button", { name: /project files and code/i }),
+    page.getByRole("button", { name: /layout/i }),
+  ]) {
+    const box = await control.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(box!.y - rowBox!.y)).toBeLessThan(8);
+  }
   await expect(customizeTab).toBeVisible();
   await expect(page.getByRole("tab", { name: /Source/ })).toHaveCount(0);
   const tabBoxes = await Promise.all(
@@ -265,6 +311,20 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
   await expect(page.getByTestId("project-file-row")).toHaveCount(1);
   await expect(page.getByTestId("project-file-row")).toContainText("cube.scad");
   await expect(page.getByRole("button", { name: "Edit cube.scad" })).toBeVisible();
+  // The panel opens directly under the tab/icon row, above the
+  // parameter groups — not after them.
+  const filesPanelBox = await page.locator("#project-files-panel").boundingBox();
+  const controlsRowBox = await page.getByTestId("model-controls-row").boundingBox();
+  const parametersBox = await page
+    .getByRole("heading", { name: "Customize", exact: true })
+    .boundingBox();
+  expect(filesPanelBox).not.toBeNull();
+  expect(controlsRowBox).not.toBeNull();
+  expect(parametersBox).not.toBeNull();
+  expect(filesPanelBox!.y).toBeGreaterThanOrEqual(
+    controlsRowBox!.y + controlsRowBox!.height - 2,
+  );
+  expect(filesPanelBox!.y).toBeLessThan(parametersBox!.y);
 
   // 5.1 + 5.1.1: presets closed by default; Presets/History/Scroll are
   // 44px icons on the same row as the tabs.

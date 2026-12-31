@@ -5,6 +5,7 @@ import { builtInModelRecordId } from "@/services/localModelLibrary";
 import type { BuiltInGalleryCard } from "@/lib/builtInGalleryGroups";
 import { ModelThumbnail } from "@/components/gallery/ModelThumbnail";
 import { modelDisplayName, modelPurpose, modelWhatYouCanChange } from "@/lib/modelDisplay";
+import { previewImageUrls } from "@/lib/builtInCatalog";
 import type { ThumbnailStatus } from "@/lib/galleryThumbnail";
 
 type FolderCard = Extract<BuiltInGalleryCard, { kind: "folder" }>;
@@ -40,22 +41,25 @@ export function BuiltInFolderCard({
       data-gallery-model-id={builtInModelRecordId(card.representative.path, card.repositoryId)}
       className={`brepia-card group flex flex-col border border-adam-neutral-700 bg-adam-background-1 transition-colors hover:border-adam-neutral-500 ${compact ? "" : "min-h-64"}`}
     >
-      <button
-        type="button"
-        aria-label={"Open " + card.label + " folder"}
-        aria-expanded={expanded}
-        onClick={() => setExpanded((current) => !current)}
-        className={`flex w-full flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue ${compact ? "p-2.5" : "min-h-64 p-4"}`}
-      >
+      <div className={compact ? "px-2.5 pt-2.5" : "px-4 pt-4"}>
         <ModelThumbnail
           name={card.label}
           url={thumbnailUrl}
+          images={previewImageUrls(card.representative)}
           stale={thumbnailStale}
           status={thumbnailStatus}
           folder
           onError={onThumbnailError}
           className={compact ? "mb-2.5" : "mb-4"}
         />
+      </div>
+      <button
+        type="button"
+        aria-label={"Open " + card.label + " folder"}
+        aria-expanded={expanded}
+        onClick={() => setExpanded((current) => !current)}
+        className={`flex w-full flex-1 flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue ${compact ? "px-2.5 pb-2.5" : "px-4 pb-4"}`}
+      >
         <div className="flex min-w-0 items-start gap-3">
           <Folder className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" aria-hidden="true" />
           <div className="min-w-0">

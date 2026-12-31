@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { buildBuiltInGalleryCards } from "@/lib/builtInGalleryGroups";
 import type { ThumbnailStatus } from "@/lib/galleryThumbnail";
 import type { useOpenSCAD } from "@/hooks/useOpenSCAD";
+import { getModelRepository, modelRepositoryRawUrl } from "@/lib/modelRepositories";
 import {
   builtInModelRecordId,
   getAllCachedModelThumbnails,
@@ -275,8 +276,10 @@ export function useModelThumbnails({
       revision: string;
       displayRevision: string;
       loadRecord: () => Promise<LocalModelRecord>;
+      /** Cheaper blob source (repository STL render) when present. */
+      createBlob?: () => Promise<Blob>;
     }) => {
-      const { id, name, revision, displayRevision, loadRecord } = input;
+      const { id, name, revision, displayRevision, loadRecord, createBlob } = input;
       const cacheRevision = thumbnailCacheRevision(revision);
       const cacheKey = `${id}:${cacheRevision}`;
       if (thumbnailResolvedRef.current.get(id) === cacheRevision) return;
@@ -309,8 +312,9 @@ export function useModelThumbnails({
         }
         setThumbnailStatus((current) => ({ ...current, [id]: "loading" }));
         await enqueueThumbnailJob(id, async () => {
-          const record = await loadRecord();
-          const blob = await createModelThumbnail(record);
+          const blob = createBlob
+            ? await createBlob()
+            : await createModelThumbnail(await loadRecord());
           displayThumbnail(id, displayRevision, blob);
           thumbnailResolvedRef.current.set(id, cacheRevision);
           // Save after display, in the background: IndexedDB
@@ -459,6 +463,11 @@ export function useModelThumbnails({
             (model) =>
               builtInModelRecordId(model.path, model.repositoryId) === id,
           );
+          if (builtIn && builtIn.previewImages?.length) {
+            // Repository photos are the card preview (carousel);
+            // compiling a thumbnail would only be slower and worse.
+            continue;
+          }
           if (builtIn) {
             // The catalog fingerprint (blob SHAs of the model folder)
             // decides cache validity up front: a hit never downloads
@@ -471,6 +480,24 @@ export function useModelThumbnails({
               name: builtIn.name,
               revision,
               displayRevision: revision,
+              createBlob: builtIn.previewMesh
+                ? async () => {
+                    // Small repository STL: download and render the
+                    // mesh directly instead of compiling OpenSCAD.
+                    const url = modelRepositoryRawUrl(
+                      getModelRepository(builtIn.repositoryId),
+                      builtIn.previewMesh!.path,
+                    );
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                      throw new Error(`Could not fetch preview mesh (${response.status}).`);
+                    }
+                    const { generatePreview } = await import("@/utils/meshUtils");
+                    return dataUrlToBlob(
+                      await generatePreview(await response.blob(), "stl", 384),
+                    );
+                  }
+                : undefined,
               loadRecord: async () => {
                 // Thumbnails do not need the Customizer preset file.
                 const { project, assetBlobs } = await loadBuiltInProject(

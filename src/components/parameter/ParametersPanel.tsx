@@ -50,12 +50,6 @@ export function ParametersPanel({
   // as one expanded wall. Searching or Changed-only opens every group
   // that has matches.
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string> | null>(null);
-  // Changes that were already there when the model opened (autosaved
-  // earlier) get a discreet keep-or-reset choice, once.
-  const [earlierChangeCount] = useState(
-    () => parameters.filter((parameter) => isParameterChanged(parameter, baseline)).length,
-  );
-  const [earlierChoiceMade, setEarlierChoiceMade] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
   const changed = useMemo(
     () =>
@@ -190,32 +184,6 @@ export function ParametersPanel({
       )}
       {changed.length > 0 && (
         <p className="mb-2 text-[11px] text-adam-neutral-400"><span aria-hidden="true" className="text-amber-300">●</span> changed from the original</p>
-      )}
-      {earlierChangeCount > 0 && !earlierChoiceMade && !readOnly && (
-        <div className="mb-3 rounded-md border border-adam-neutral-700 bg-adam-background-1 px-3 py-2 text-xs leading-relaxed text-adam-neutral-300" role="status">
-          <p>
-            Your saved version is loaded — nothing is lost. You changed {earlierChangeCount} {earlierChangeCount === 1 ? "setting" : "settings"} earlier, saved on this browser.
-          </p>
-          <div className="mt-1.5 flex gap-3">
-            <button
-              type="button"
-              className="min-h-9 font-medium text-adam-text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
-              onClick={() => setEarlierChoiceMade(true)}
-            >
-              Keep my saved version
-            </button>
-            <button
-              type="button"
-              className="min-h-9 font-medium underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
-              onClick={() => {
-                setEarlierChoiceMade(true);
-                setResetConfirm(true);
-              }}
-            >
-              Start fresh (original)
-            </button>
-          </div>
-        </div>
       )}
       {parameters.length === 0 ? (
         <p className="text-xs leading-relaxed text-adam-neutral-400">

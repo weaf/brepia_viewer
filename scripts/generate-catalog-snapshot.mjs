@@ -44,14 +44,15 @@ for (const source of repositories) {
     console.error(`Incomplete tree for ${source.id}; snapshot not updated.`);
     process.exit(1);
   }
-  // Keep exactly the entries buildBuiltInModels reads: .scad models and
-  // sibling .json preset files, as compact [path, size, sha] tuples.
+  // Keep exactly the entries buildBuiltInModels reads: .scad models,
+  // sibling .json preset files, preview images and small STL meshes,
+  // as compact [path, size, sha] tuples.
   const entries = payload.tree
     .filter(
       (entry) =>
         entry.type === "blob" &&
         typeof entry.path === "string" &&
-        /\.(scad|json)$/i.test(entry.path) &&
+        /\.(scad|json|jpe?g|png|webp|stl)$/i.test(entry.path) &&
         Number.isSafeInteger(entry.size) &&
         entry.size >= 0 &&
         typeof entry.sha === "string" &&

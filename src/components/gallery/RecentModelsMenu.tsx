@@ -34,13 +34,13 @@ export function RecentModelsMenu({
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 min-h-11 min-w-11 shrink-0 gap-1.5 border-adam-neutral-700 px-2.5"
+          className="h-11 min-h-11 min-w-11 shrink-0 gap-1.5 border-adam-neutral-700 px-2 sm:px-2.5"
           aria-label="Recently opened models"
           title="Recently opened models"
           disabled={disabled}
         >
           <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="text-[11px]">Recent</span>
+          <span className="hidden text-[11px] sm:inline">Recent</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

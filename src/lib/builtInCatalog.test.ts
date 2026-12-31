@@ -116,6 +116,33 @@ describe("parseCatalogSnapshot", () => {
   });
 });
 
+describe("preview images and mesh", () => {
+  it("prefers repository images, then a small STL, then nothing", () => {
+    const models = buildBuiltInModels(source, [
+      { path: "Box/box.scad", type: "blob", size: 10, sha },
+      { path: "Box/photos/big.jpg", type: "blob", size: 7_000_000, sha },
+      { path: "Box/Galleri.webp", type: "blob", size: 40_000, sha },
+      { path: "Box/stl/box.stl", type: "blob", size: 100_000, sha },
+      { path: "Gear/gear.scad", type: "blob", size: 10, sha },
+      { path: "Gear/stl/gear.stl", type: "blob", size: 60_000_000, sha },
+      { path: "Gear/stl/gear_small.stl", type: "blob", size: 200_000, sha },
+      { path: "Sign/sign.scad", type: "blob", size: 10, sha },
+    ]);
+    const box = models.find((m) => m.path === "Box/box.scad")!;
+    expect(box.previewImages?.map((i) => i.path)).toEqual([
+      "Box/Galleri.webp",
+      "Box/photos/big.jpg",
+    ]);
+    expect(box.previewMesh).toBeUndefined();
+    const gear = models.find((m) => m.path === "Gear/gear.scad")!;
+    expect(gear.previewImages).toBeUndefined();
+    expect(gear.previewMesh?.path).toBe("Gear/stl/gear_small.stl");
+    const sign = models.find((m) => m.path === "Sign/sign.scad")!;
+    expect(sign.previewImages).toBeUndefined();
+    expect(sign.previewMesh).toBeUndefined();
+  });
+});
+
 describe("bundled catalog snapshot", () => {
   it("covers the curated library with openable model paths", () => {
     const parametric = getModelRepository("parametric-designs");
