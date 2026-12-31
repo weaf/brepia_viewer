@@ -1,5 +1,7 @@
 import { chooseSiblingCustomizerJson } from "@/lib/githubCustomizerJson";
 import {
+  getModelRepository,
+  modelRepositoryRawUrl,
   modelRepositoryTreeUrl,
   type ModelRepositoryConfig,
 } from "@/lib/modelRepositories";
@@ -26,6 +28,19 @@ export type BuiltInModel = {
    * catalogs cached by older app versions do not carry it.
    */
   thumbnailRevision?: string;
+  /**
+   * Repository photos/renders in the model's folder, best first
+   * (small webp/collage before multi-MB camera photos), capped.
+   * When present the gallery card shows these as a carousel and
+   * never renders a thumbnail by compiling the model.
+   */
+  previewImages?: { path: string; size: number; sha: string }[];
+  /**
+   * Smallest repository STL in the model's folder when it is cheap
+   * enough to download and render directly (no OpenSCAD compile).
+   * Only used when the model has no preview images.
+   */
+  previewMesh?: { path: string; size: number; sha: string };
   /** Git tree identity for versioned dependency and asset requests. */
   treeSha?: string;
 };
@@ -62,7 +77,11 @@ export function buildBuiltInModels(
   const blobs = tree.flatMap((item) =>
     item.type === "blob" && typeof item.path === "string" &&
     typeof item.sha === "string" && /^[a-f0-9]{40}$/i.test(item.sha)
-      ? [{ path: item.path.replace(/\\/g, "/"), sha: item.sha }]
+      ? [{
+          path: item.path.replace(/\\/g, "/"),
+          sha: item.sha,
+          size: typeof item.size === "number" ? item.size : 0,
+        }]
       : []);
   const thumbnailRevisionFor = (repositoryPath: string): string => {
     const folder = repositoryPath.includes("/")
@@ -80,6 +99,36 @@ export function buildBuiltInModels(
       .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0))
       .map((blob) => `${blob.path}:${blob.sha}`);
     return `tree:${relevant.join("|")}`;
+  };
+  const previewFor = (repositoryPath: string) => {
+    const folder = repositoryPath.includes("/")
+      ? repositoryPath.slice(0, repositoryPath.lastIndexOf("/") + 1)
+      : "";
+    const inFolder = blobs.filter((blob) =>
+      folder ? blob.path.startsWith(folder) : !blob.path.includes("/"),
+    );
+    const relative = (path: string) =>
+      prefix && path.startsWith(prefix) ? path.slice(prefix.length) : path;
+    const imageRank = (path: string) =>
+      (/\.webp$/i.test(path) ? 0 : /collage/i.test(path) ? 1 : 2);
+    const previewImages = inFolder
+      .filter((blob) => /\.(jpe?g|png|webp)$/i.test(blob.path) && blob.size > 0)
+      .sort((a, b) =>
+        imageRank(a.path) - imageRank(b.path) || a.size - b.size ||
+        (a.path < b.path ? -1 : 1))
+      .slice(0, 8)
+      .map((blob) => ({ path: relative(blob.path), size: blob.size, sha: blob.sha }));
+    // Repository STLs are often tens of MB; only a small one is
+    // cheaper than compiling the model.
+    const previewMesh = inFolder
+      .filter((blob) => /\.stl$/i.test(blob.path) && blob.size > 0 && blob.size <= 5_000_000)
+      .sort((a, b) => a.size - b.size || (a.path < b.path ? -1 : 1))
+      .slice(0, 1)
+      .map((blob) => ({ path: relative(blob.path), size: blob.size, sha: blob.sha }))[0];
+    return {
+      previewImages: previewImages.length ? previewImages : undefined,
+      previewMesh: previewImages.length ? undefined : previewMesh,
+    };
   };
   return tree
     .flatMap((entry) => {
@@ -119,6 +168,7 @@ export function buildBuiltInModels(
           presetSha: preset?.sha,
           presetSize: preset?.size,
           thumbnailRevision: thumbnailRevisionFor(repositoryPath),
+          ...previewFor(repositoryPath),
         },
       ];
     })
@@ -192,4 +242,13 @@ export function getCatalogSnapshot(
   source: ModelRepositoryConfig,
 ): CatalogSnapshot | null {
   return parseCatalogSnapshot(catalogSnapshot, source);
+}
+
+/** Raw URLs for a model's repository preview images, best first. */
+export function previewImageUrls(model: BuiltInModel): string[] {
+  if (!model.previewImages?.length) return [];
+  const source = getModelRepository(model.repositoryId);
+  return model.previewImages.map((image) =>
+    modelRepositoryRawUrl(source, image.path),
+  );
 }

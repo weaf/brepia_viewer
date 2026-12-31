@@ -153,15 +153,6 @@ export function modelWhatYouCanChange(model: { name: string; category: string })
   return "You can change: size, colors and details";
 }
 
-/** Models a first-time visitor can succeed with quickly. */
-export const GOOD_FIRST_MODEL_PATTERNS = [
-  /themed.?sign/i, /message.?sign/i, /key.?ring/i, /snowflake/i, /ball.?budd/i,
-];
-
-export function isGoodFirstModel(model: { name: string; path: string }): boolean {
-  return GOOD_FIRST_MODEL_PATTERNS.some((pattern) => pattern.test(`${model.name} ${model.path}`));
-}
-
 /** Intent-based gallery category, derived only from name/folder words
  * that clearly signal the use; otherwise "More models". */
 export function modelIntentCategory(model: { name: string; category: string }): string {

@@ -41,7 +41,7 @@ import { useLocalProjectBackup } from "@/hooks/useLocalProjectBackup";
 import { useModelThumbnails } from "@/hooks/useModelThumbnails";
 import { useModelExport, type ModelExportFormat } from "@/hooks/useModelExport";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
-import { isGoodFirstModel, modelDisplayName, modelPurpose, modelWhatYouCanChange } from "@/lib/modelDisplay";
+import { modelDisplayName, modelPurpose, modelWhatYouCanChange } from "@/lib/modelDisplay";
 import { useOpenBuiltIn } from "@/hooks/useOpenBuiltIn";
 import { supportedSourceFile, useSourceImport } from "@/hooks/useSourceImport";
 import { formatStorageBytes } from "@/lib/storageStatus";
@@ -71,6 +71,7 @@ import {
   saveLocalModel,
   type LocalModelRecord,
 } from "@/services/localModelLibrary";
+import { previewImageUrls } from "@/lib/builtInCatalog";
 import {
   normalizeOpenScadProject,
   replaceOpenScadProjectFileContent,
@@ -1270,8 +1271,8 @@ export function ModelGalleryView() {
             "flex min-w-0 flex-col overflow-hidden rounded-xl border border-adam-neutral-700 bg-adam-bg-secondary-dark",
             layoutLocked ? "min-h-0" : "min-h-[32rem] lg:min-h-0",
           )}>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-adam-neutral-700 px-3 py-1.5 text-xs font-semibold">
-              <div role="tablist" aria-label="Model controls" className="flex min-w-0 gap-1"
+            <div data-testid="model-controls-row" className="flex shrink-0 flex-nowrap items-center justify-between gap-0.5 border-b border-adam-neutral-700 px-1.5 py-1.5 text-xs font-semibold sm:gap-1 sm:px-3">
+              <div role="tablist" aria-label="Model controls" className="flex min-w-0 gap-0.5 sm:gap-1"
                 onKeyDown={event => {
                   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                   event.preventDefault();
@@ -1284,15 +1285,15 @@ export function ModelGalleryView() {
                 }}>
                 {(['source', 'gradient'] as const).map(tab => <button key={tab} id={`model-${tab}-tab`}
                   type="button" role="tab" aria-selected={controlTab === tab} aria-controls={`model-${tab}-panel`}
-                  aria-label={tab === 'source' ? 'Customize' : 'Color gradient (advanced)'}
+                  aria-label={tab === 'source' ? 'Customize' : 'Gradient (advanced)'}
                   tabIndex={controlTab === tab ? 0 : -1} onClick={() => selectControlTab(tab)}
-                  className={cn("min-h-11 whitespace-nowrap rounded-md px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
-                  {tab === 'source' ? 'Customize' : <><span className="sm:hidden">Colors</span><span className="hidden sm:inline">Color gradient (advanced)</span></>}
+                  className={cn("min-h-11 whitespace-nowrap rounded-md px-1.5 py-2 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue sm:px-2 sm:text-xs", controlTab === tab ? "bg-adam-blue/20 text-adam-text-primary" : "text-adam-neutral-300 hover:bg-adam-neutral-800")}>
+                  {tab === 'source' ? 'Customize' : <><span className="sm:hidden">Gradient</span><span className="hidden sm:inline">Gradient (advanced)</span></>}
                 </button>)}
                 <ModelInfoTab selected={controlTab === 'info'} warningCount={infoWarningCount}
                   tabIndex={controlTab === 'info' ? 0 : -1} onSelect={() => selectControlTab('info')} />
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
                 {controlTab === 'source' && <button
                   type="button"
                   aria-label={savedVariantsVisible ? "Hide saved variants" : "Show saved variants"}
@@ -1529,9 +1530,10 @@ export function ModelGalleryView() {
               How the OpenSCAD editor works
             </a>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-testid="gallery-header-actions" className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
             <ColorModeToggle />
             <ExperimentalMenu
+              compact
               fastPreviewEnabled={fastPreviewEnabled}
               onFastPreviewChange={setFastPreviewEnabled}
               sourceMoveEnabled={sourceMoveEnabled}
@@ -1581,20 +1583,23 @@ export function ModelGalleryView() {
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
               variant="ghost"
-              className="gap-2 text-adam-neutral-300"
+              aria-label="Upload model"
+              title="Upload model"
+              className="h-11 min-h-11 shrink-0 gap-1.5 px-2 text-adam-neutral-300 sm:px-3"
             >
               {isUploading ? (
                 <ActivityIndicator label="Uploading model" size="sm" />
               ) : (
-                <FileUp className="h-4 w-4" />
+                <FileUp className="h-4 w-4 shrink-0" aria-hidden="true" />
               )}
-              Upload model
+              <span className="text-[11px] sm:hidden">Upload</span>
+              <span className="hidden sm:inline">Upload model</span>
             </Button>
             <RecentModelsMenu entries={recentMenuEntries} disabled={isOpeningModel} />
             {(
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" ref={moreGalleryButtonRef} className="h-11 gap-2 border-adam-neutral-700" aria-label="More gallery actions">
+                  <Button type="button" variant="outline" ref={moreGalleryButtonRef} className="h-11 min-h-11 shrink-0 gap-1.5 border-adam-neutral-700 px-2.5" aria-label="More gallery actions">
                     <MoreHorizontal className="h-4 w-4" /> More
                   </Button>
                 </DropdownMenuTrigger>
@@ -1982,21 +1987,6 @@ export function ModelGalleryView() {
               </section>
             )}
 
-            {repositoryFilter !== "uploads" && !search && categoryFilter === "all" && builtIns.some(isGoodFirstModel) && (
-              <section className="mt-7" aria-labelledby="good-first-title">
-                <h2 id="good-first-title" className="mb-1 text-sm font-semibold">Good first models</h2>
-                <p className="mb-3 text-xs text-adam-neutral-400">Easy wins for a first try — change the words or size, then download.</p>
-                <div className="flex flex-wrap gap-2">
-                  {builtIns.filter(isGoodFirstModel).slice(0, 5).map((entry) => (
-                    <button key={entry.repositoryId + ":" + entry.path} type="button" disabled={isOpeningModel}
-                      onClick={() => void openBuiltInAndRecord(entry)}
-                      className="min-h-11 rounded-full border border-adam-neutral-600 px-4 text-sm font-medium text-adam-text-primary transition-colors hover:border-adam-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue disabled:opacity-60">
-                      {modelDisplayName(entry.name)}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
             {repositoryFilter !== "uploads" && (
             <section id="built-in-models" className="mt-8 scroll-mt-4" aria-labelledby="builtins-title">
               <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -2049,29 +2039,35 @@ export function ModelGalleryView() {
                     }
                     const entry = item.entry;
                     return (
-                      <button
+                      <article
                         key={item.key}
-                        type="button"
-                        onClick={() => void openBuiltInAndRecord(entry)}
-                        disabled={isOpeningModel}
                         data-gallery-model-id={builtInModelRecordId(
                           entry.path,
                           entry.repositoryId,
                         )}
                         className={cn(
-                            "brepia-card group flex flex-col justify-between border border-adam-neutral-700 bg-adam-background-1 text-left transition-colors hover:border-adam-neutral-500 hover:bg-adam-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue disabled:opacity-60",
+                            "brepia-card group relative flex flex-col justify-between border border-adam-neutral-700 bg-adam-background-1 text-left transition-colors hover:border-adam-neutral-500 hover:bg-adam-neutral-900",
                             compactGallery ? "p-2.5" : "min-h-64 p-4",
+                            isOpeningModel && "opacity-60",
                           )}
                       >
+                        <button
+                          type="button"
+                          aria-label={`Open ${modelDisplayName(entry.name)}`}
+                          onClick={() => void openBuiltInAndRecord(entry)}
+                          disabled={isOpeningModel}
+                          className="absolute inset-0 z-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+                        />
                         <ModelThumbnail
                           name={modelDisplayName(entry.name)}
+                          images={previewImageUrls(entry)}
                           url={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.revision === (entry.thumbnailRevision ?? entry.sha) ? thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)].url : undefined}
                           stale={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.stale}
                           status={thumbnailStatus[builtInModelRecordId(entry.path, entry.repositoryId)]}
                           onError={() => invalidateThumbnail(builtInModelRecordId(entry.path, entry.repositoryId))}
-                          className={compactGallery ? "mb-2.5" : "mb-4"}
+                          className={cn("relative z-[1]", compactGallery ? "mb-2.5" : "mb-4")}
                         />
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="pointer-events-none relative z-[1] flex items-start justify-between gap-3">
                           <div className="flex min-w-0 gap-3">
                             <Box className="mt-0.5 h-4 w-4 shrink-0 text-adam-neutral-300" />
                             <div className="min-w-0">
@@ -2095,10 +2091,10 @@ export function ModelGalleryView() {
                             </div>
                           </div>
                         </div>
-                        <div className={cn("flex items-start justify-between gap-2 text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
+                        <div className={cn("pointer-events-none relative z-[1] flex items-start justify-between gap-2 text-[10px] text-adam-neutral-400", compactGallery ? "mt-2.5" : "mt-5")}>
                           <span>Tap to customize</span>
                         </div>
-                      </button>
+                      </article>
                     );
                   })}
                 </div>

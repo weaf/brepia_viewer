@@ -376,7 +376,7 @@ export function GradientPanel({modelId,active=false,source,physicalStl,onPreview
  return <section aria-label="Gradient controls" data-testid="gradient-panel" className="gradient-controls space-y-3 p-3 text-xs text-adam-text-primary">
  <fieldset disabled={!persistenceReady} className="min-w-0 space-y-3">
  <div data-testid="gradient-simple-intro" className="space-y-1">
- <p className="font-medium">Color gradient (advanced): paint this model in several filament colors</p>
+ <p className="font-medium">Gradient (advanced): paint this model in several filament colors</p>
  <p className="text-adam-neutral-300">Optional. Your model keeps its own colors until you apply a pattern here.</p>
  <ol className="list-decimal space-y-0.5 pl-4 text-adam-neutral-300">
  <li>Pick a pattern</li>

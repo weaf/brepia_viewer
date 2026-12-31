@@ -20,6 +20,16 @@ describe("ModelThumbnail", () => {
     expect(html).not.toContain("<img");
   });
 
+  it("shows repository photos as a carousel with controls", () => {
+    const html = renderToString(
+      <ModelThumbnail name="Box" images={["a.webp", "b.jpg"]} />,
+    );
+    expect(html).toContain('src="a.webp"');
+    expect(html).toContain("Photo 1 of 2 of Box");
+    expect(html).toContain('aria-label="Next photo of Box"');
+    expect(html).toContain('aria-label="Previous photo of Box"');
+  });
+
   it("says honestly when a preview could not be rendered", () => {
     const html = renderToString(
       <ModelThumbnail name="baloon" status="failed" />,

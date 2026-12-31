@@ -1,5 +1,5 @@
-import type { CSSProperties } from "react";
-import { Box, Folder } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { Box, ChevronLeft, ChevronRight, Folder } from "lucide-react";
 import {
   thumbnailHue,
   thumbnailInitials,
@@ -16,6 +16,7 @@ import {
 export function ModelThumbnail({
   name,
   url,
+  images,
   stale = false,
   status,
   folder = false,
@@ -24,6 +25,8 @@ export function ModelThumbnail({
 }: {
   name: string;
   url?: string;
+  /** Repository photos: shown as a carousel instead of a render. */
+  images?: string[];
   /** Older cached image shown while the current one renders. */
   stale?: boolean;
   status?: ThumbnailStatus;
@@ -32,9 +35,65 @@ export function ModelThumbnail({
   /** Broken image URL: parent drops it and re-renders the preview. */
   onError?: () => void;
 }) {
+  const [imageIndex, setImageIndex] = useState(0);
   const frame =
     "model-thumbnail-frame flex aspect-[16/9] items-center justify-center overflow-hidden border border-adam-neutral-700/70 " +
     className;
+  if (images && images.length > 0) {
+    const index = Math.min(imageIndex, images.length - 1);
+    const step = (delta: number) =>
+      setImageIndex((current) =>
+        (Math.min(current, images.length - 1) + delta + images.length) %
+        images.length,
+      );
+    return (
+      <div className={frame + " relative bg-brepia-thumbnail"} data-preview-carousel>
+        <img
+          src={images[index]}
+          alt={`Photo ${index + 1} of ${images.length} of ${name}`}
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
+        {images.length > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label={`Previous photo of ${name}`}
+              onClick={(event) => { event.stopPropagation(); step(-1); }}
+              className="absolute left-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+            >
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label={`Next photo of ${name}`}
+              onClick={(event) => { event.stopPropagation(); step(1); }}
+              className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
+            >
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <span
+              aria-hidden="true"
+              className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 gap-1"
+            >
+              {images.map((src, dot) => (
+                <span
+                  key={src}
+                  className={
+                    "h-1.5 w-1.5 rounded-full " +
+                    (dot === index ? "bg-white" : "bg-white/45")
+                  }
+                />
+              ))}
+            </span>
+            <span className="sr-only" role="status">
+              Photo {index + 1} of {images.length}
+            </span>
+          </>
+        )}
+      </div>
+    );
+  }
   if (url) {
     return (
       <div className={frame + " bg-brepia-thumbnail"}>
