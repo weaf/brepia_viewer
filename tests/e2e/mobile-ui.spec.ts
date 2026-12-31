@@ -27,7 +27,8 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
     page.getByTestId("color-mode-toggle"),
     page.getByRole("button", { name: "Advanced menu" }),
     page.getByRole("button", { name: "Upload model", exact: true }).first(),
-    page.getByRole("button", { name: "Recently opened models" }),
+    // Recent only renders when something was opened before; a fresh
+    // profile has none, so it is checked only when present below.
     page.getByRole("button", { name: "More gallery actions" }),
   ];
   const headerBox = await headerActions.boundingBox();
@@ -42,6 +43,12 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
     expect(Math.abs(box!.y - headerBox!.y)).toBeLessThan(2);
   }
   expect(headerBox!.height).toBeLessThanOrEqual(48);
+  const recentButton = page.getByRole("button", { name: "Recently opened models" });
+  if (await recentButton.count()) {
+    const recentBox = await recentButton.boundingBox();
+    expect(recentBox).not.toBeNull();
+    expect(Math.abs(recentBox!.y - headerBox!.y)).toBeLessThan(2);
+  }
   // The "Good first models" section is gone.
   await expect(page.getByRole("heading", { name: "Good first models" })).toHaveCount(0);
 
