@@ -50,7 +50,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { createViewerModelLink } from "@/lib/modelDeepLinks";
 import { forgetOpenModel, readOpenModelId, rememberOpenModel } from "@/lib/sessionRestore";
 import { changedSettingsSummary } from "@/lib/parameterPanel";
-import { formatParameterValue, humanizeEnumChoice } from "@/lib/parameterPresentation";
+import { formatParameterValue, humanizeEnumChoice, includedPartsSummary, translateKnownText } from "@/lib/parameterPresentation";
 import { getGithubScadSelection } from "@/lib/githubScadImport";
 import {
   finalizeScadFolderImport,
@@ -284,8 +284,13 @@ export function ModelGalleryView() {
         const estimate = model.estimates[0];
         if (!estimate) continue;
         const hours = estimate.printTimeSeconds / 3600;
-        const time = hours >= 1 ? `about ${Math.round(hours)} h print` : `about ${Math.max(1, Math.round(estimate.printTimeSeconds / 60))} min print`;
-        summary[key] = `${Math.round(estimate.dimensionsMm.x)} × ${Math.round(estimate.dimensionsMm.y)} × ${Math.round(estimate.dimensionsMm.z)} mm · ${estimate.filaments.length} ${estimate.filaments.length === 1 ? "color" : "colors"} · ${time}`;
+        const time = hours >= 1 ? `about ${Math.round(hours)} h printer time` : `about ${Math.max(1, Math.round(estimate.printTimeSeconds / 60))} min printer time`;
+        // Hide implausible dimensions rather than show wrong numbers
+        // (a 9 × 9 × 1 mm key ring undermines trust in every card).
+        const dims = [estimate.dimensionsMm.x, estimate.dimensionsMm.y, estimate.dimensionsMm.z];
+        const plausible = dims.every((d) => d >= 5) && Math.max(...dims) >= 20;
+        const size = plausible ? `${dims.map((d) => Math.round(d)).join(" × ")} mm · ` : "";
+        summary[key] = `${size}${estimate.filaments.length} ${estimate.filaments.length === 1 ? "color" : "colors"} · ${time}`;
       }
       setEstimateSummary(summary);
     }).catch(() => undefined);
@@ -383,12 +388,13 @@ export function ModelGalleryView() {
   });
 
 
-  const { thumbnails, thumbnailStatus } = useModelThumbnails({
+  const { thumbnails, thumbnailStatus, invalidateThumbnail } = useModelThumbnails({
     localModels,
     builtIns,
     builtInGalleryCards,
     previewProjectColored,
     writeFile,
+    galleryVisible: activeRecord === null,
   });
 
 
@@ -721,6 +727,33 @@ export function ModelGalleryView() {
     }
   };
 
+  // The address bar follows the open built-in model, so the link is
+  // shareable and the browser Back button returns to the gallery.
+  const urlSyncReadyRef = useRef(false);
+  useEffect(() => {
+    if (!urlSyncReadyRef.current) { urlSyncReadyRef.current = true; return; }
+    if (activeRecord?.origin === "built-in" && activeRecord.sourceRepositoryId && activeRecord.sourcePath) {
+      const link = createViewerModelLink(
+        { kind: "library", repositoryId: activeRecord.sourceRepositoryId, path: activeRecord.sourcePath },
+        window.location.href,
+      );
+      if (window.location.href !== link) window.history.pushState(null, "", link);
+    } else if (!activeRecord && window.location.search) {
+      window.history.pushState(null, "", window.location.pathname);
+    }
+  }, [activeRecord]);
+  useEffect(() => {
+    const onPopState = () => {
+      if (!window.location.search) {
+        forgetOpenModel(window.sessionStorage);
+        setHistoryPreview(null);
+        setActiveRecord(null);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   const backToGallery = () => {
     forgetOpenModel(window.sessionStorage);
     setHistoryPreview(null);
@@ -824,11 +857,13 @@ export function ModelGalleryView() {
               type="button"
               variant="ghost"
               size="icon"
-              className="h-11 w-10 shrink-0 sm:w-11"
+              className="h-11 w-10 shrink-0 gap-1 sm:w-11 lg:w-auto lg:px-2"
               aria-label="Back to model gallery"
+              title="Back to all models"
               onClick={backToGallery}
             >
               <ArrowLeft className="h-4 w-4" />
+              <span className="hidden text-xs lg:inline">All models</span>
             </Button>
             <div className="min-w-0 flex-1">
               <p
@@ -930,6 +965,7 @@ export function ModelGalleryView() {
                       : modelColorCount > 0
                       ? `Keeps the model's ${modelColorCount} ${modelColorCount === 1 ? "color" : "colors"}. Opens in most printer programs.`
                       : "Opens in most printer programs.")}
+                    {includedPartsSummary(parameters) ? ` ${includedPartsSummary(parameters)}` : ""}
                   </span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="mx-2" />
@@ -1159,6 +1195,7 @@ export function ModelGalleryView() {
           modelName={modelDisplayName(activeRecord.name)}
           dimensionsMm={modelDimensionsMm}
           colorCount={modelColorCount}
+          includedParts={includedPartsSummary(parameters)}
           changedSettings={changedSettingsSummary(parameters, parameterBaseline, (parameter) =>
             typeof parameter.value === "number"
               ? formatParameterValue(parameter, parameter.value)
@@ -1166,7 +1203,7 @@ export function ModelGalleryView() {
                 ? parameter.value ? "On" : "Off"
                 : Array.isArray(parameter.value)
                   ? parameter.value.join(", ")
-                  : humanizeEnumChoice(String(parameter.value)),
+                  : /text|message|name|words/i.test(`${parameter.name} ${parameter.displayName}`) ? translateKnownText(String(parameter.value)) : humanizeEnumChoice(String(parameter.value)),
           )}
           onCancel={() => setPendingPrintService(null)}
           onConfirm={(service) => {
@@ -1894,6 +1931,7 @@ export function ModelGalleryView() {
                         url={thumbnails[record.id]?.revision === record.updatedAt ? thumbnails[record.id].url : undefined}
                         stale={thumbnails[record.id]?.stale}
                         status={thumbnailStatus[record.id]}
+                        onError={() => invalidateThumbnail(record.id)}
                         className={cn("pointer-events-none relative z-[1]", compactGallery ? "mb-2.5" : "mb-4")}
                       />
                       <div className="pointer-events-none relative z-[1] flex items-start justify-between gap-3">
@@ -1997,6 +2035,7 @@ export function ModelGalleryView() {
                           thumbnailUrl={thumbnails[previewId]?.revision === (item.representative.thumbnailRevision ?? item.representative.sha) ? thumbnails[previewId]?.url : undefined}
                           thumbnailStale={thumbnails[previewId]?.stale}
                           thumbnailStatus={thumbnailStatus[previewId]}
+                          onThumbnailError={() => invalidateThumbnail(previewId)}
                           disabled={isOpeningModel}
                           compact={compactGallery}
                           onOpen={openBuiltInAndRecord}
@@ -2029,6 +2068,7 @@ export function ModelGalleryView() {
                           url={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.revision === (entry.thumbnailRevision ?? entry.sha) ? thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)].url : undefined}
                           stale={thumbnails[builtInModelRecordId(entry.path, entry.repositoryId)]?.stale}
                           status={thumbnailStatus[builtInModelRecordId(entry.path, entry.repositoryId)]}
+                          onError={() => invalidateThumbnail(builtInModelRecordId(entry.path, entry.repositoryId))}
                           className={compactGallery ? "mb-2.5" : "mb-4"}
                         />
                         <div className="flex items-start justify-between gap-3">

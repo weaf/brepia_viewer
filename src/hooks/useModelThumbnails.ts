@@ -93,12 +93,18 @@ export function useModelThumbnails({
   builtInGalleryCards,
   previewProjectColored,
   writeFile,
+  galleryVisible = true,
 }: {
   localModels: LocalModelRecord[];
   builtIns: BuiltInModel[];
   builtInGalleryCards: ReturnType<typeof buildBuiltInGalleryCards>;
   previewProjectColored: ReturnType<typeof useOpenSCAD>["previewProjectColored"];
   writeFile: ReturnType<typeof useOpenSCAD>["writeFile"];
+  /** False while the editor replaces the gallery in the same view.
+   * Returning to the gallery remounts every card element, so the
+   * visibility observer must re-run or cards that had not rendered
+   * yet are never observed again and stay blank. */
+  galleryVisible?: boolean;
 }) {
   const [thumbnails, setThumbnails] = useState<
     Record<string, { revision: string; url: string; stale?: boolean }>
@@ -108,6 +114,7 @@ export function useModelThumbnails({
   const [thumbnailStatus, setThumbnailStatus] = useState<
     Record<string, ThumbnailStatus>
   >({});
+  const [retryNonce, setRetryNonce] = useState(0);
   const thumbnailUrlsRef = useRef(new Map<string, string>());
   const thumbnailInFlightRef = useRef(new Set<string>());
   /** Cache revisions already on screen; re-observing a card (search,
@@ -120,18 +127,25 @@ export function useModelThumbnails({
     sequence: number;
   }>({ pending: [], running: false, sequence: 0 });
 
+  // Revoking the replaced URL immediately can break an <img> that
+  // still references it (returning from the editor showed alt text
+  // on empty cards); keep it alive briefly like download URLs.
+  const revokeLater = useCallback((url: string) => {
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }, []);
+
   const displayThumbnail = useCallback(
     (id: string, displayRevision: string, blob: Blob, stale = false) => {
       const url = URL.createObjectURL(blob);
       const previousUrl = thumbnailUrlsRef.current.get(id);
-      if (previousUrl) URL.revokeObjectURL(previousUrl);
+      if (previousUrl) revokeLater(previousUrl);
       thumbnailUrlsRef.current.set(id, url);
       setThumbnails((current) => ({
         ...current,
         [id]: { revision: displayRevision, url, stale },
       }));
     },
-    [],
+    [revokeLater],
   );
 
   const enqueueThumbnailJob = useCallback(
@@ -358,7 +372,7 @@ export function useModelThumbnails({
           thumbnailPreloadedRef.current.add(preloadKey);
           const url = URL.createObjectURL(entry.blob);
           const previousUrl = thumbnailUrlsRef.current.get(id);
-          if (previousUrl) URL.revokeObjectURL(previousUrl);
+          if (previousUrl) revokeLater(previousUrl);
           thumbnailUrlsRef.current.set(id, url);
           updates[id] = { revision: displayRevision, url, stale: entry.revision !== cacheRevision };
           if (entry.revision === cacheRevision) {
@@ -398,9 +412,10 @@ export function useModelThumbnails({
     return () => {
       cancelled = true;
     };
-  }, [builtIns, localModels]);
+  }, [builtIns, localModels, revokeLater]);
 
   useEffect(() => {
+    if (!galleryVisible) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -484,7 +499,7 @@ export function useModelThumbnails({
       .querySelectorAll<HTMLElement>("[data-gallery-model-id]")
       .forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [builtIns, builtInGalleryCards, ensureModelThumbnail, getModelRevision, localModels]);
+  }, [builtIns, builtInGalleryCards, ensureModelThumbnail, getModelRevision, localModels, galleryVisible, retryNonce]);
 
   useEffect(
     () => () => {
@@ -495,5 +510,26 @@ export function useModelThumbnails({
     [],
   );
 
-  return { thumbnails, thumbnailStatus };
+  /** A broken <img> (revoked/expired object URL) must not stay on
+   * the card: drop the entry so the placeholder shows and the
+   * visibility path renders/loads it again. */
+  const invalidateThumbnail = useCallback((id: string) => {
+    thumbnailResolvedRef.current.delete(id);
+    for (const key of [...thumbnailPreloadedRef.current]) {
+      if (key.startsWith(`${id}:`)) thumbnailPreloadedRef.current.delete(key);
+    }
+    const url = thumbnailUrlsRef.current.get(id);
+    if (url) revokeLater(url);
+    thumbnailUrlsRef.current.delete(id);
+    setThumbnails((current) => {
+      if (!(id in current)) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    setThumbnailStatus((current) => ({ ...current, [id]: "loading" }));
+    setRetryNonce((n) => n + 1);
+  }, [revokeLater]);
+
+  return { thumbnails, thumbnailStatus, invalidateThumbnail };
 }

@@ -6,6 +6,9 @@ import {
   humanizeEnumChoice,
   parameterMetaText,
   parameterUnit,
+  includedPartsSummary,
+  parameterDisplayLabel,
+  translateKnownText,
 } from "./parameterPresentation";
 
 const param = (over: Partial<Parameter>): Parameter => ({
@@ -76,5 +79,22 @@ describe("enumChoiceHint", () => {
     expect(enumChoiceHint("print_layout")).toContain("flat");
     expect(enumChoiceHint("assembled")).toContain("put together");
     expect(enumChoiceHint("hexagonal")).toBeNull();
+  });
+});
+
+describe("print scope presentation", () => {
+  const view = param({ name: "view", displayName: "Sign View", type: "string", value: "message", defaultValue: "desk",
+    options: [{ value: "desk" }, { value: "message" }, { value: "stand" }] });
+  it("labels the choice by its consequence", () => {
+    expect(parameterDisplayLabel(view)).toBe("What to download / print");
+    expect(parameterDisplayLabel(param({}))).toBe("Width");
+  });
+  it("spells out what the file contains", () => {
+    expect(includedPartsSummary([view])).toContain("Only the message part");
+    expect(includedPartsSummary([param({})])).toBeNull();
+  });
+  it("translates known Swedish preset text for display", () => {
+    expect(translateKnownText("Du klarar det")).toBe("You can do it");
+    expect(translateKnownText("Hello Maya")).toBe("Hello Maya");
   });
 });

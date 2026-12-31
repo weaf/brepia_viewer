@@ -18,6 +18,7 @@ export function BuiltInFolderCard({
   disabled,
   onOpen,
   onOpenChainGenerator,
+  onThumbnailError,
   compact = false,
 }: {
   card: FolderCard;
@@ -30,6 +31,7 @@ export function BuiltInFolderCard({
   compact?: boolean;
   onOpen: (entry: BuiltInModel) => void | Promise<void>;
   onOpenChainGenerator?: () => void;
+  onThumbnailError?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -51,6 +53,7 @@ export function BuiltInFolderCard({
           stale={thumbnailStale}
           status={thumbnailStatus}
           folder
+          onError={onThumbnailError}
           className={compact ? "mb-2.5" : "mb-4"}
         />
         <div className="flex min-w-0 items-start gap-3">

@@ -96,6 +96,10 @@ export function parameterMetaText(
   if (typeof original === "number" && Number.isFinite(original)) {
     parts.push(`Original ${formatParameterValue(param, original)}`);
   }
+  const tokens = parameterTokens(param);
+  if (tokens.includes("desk") && tokens.includes("width")) {
+    parts.push("Insert width — the finished sign is wider than this");
+  }
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -159,4 +163,60 @@ export function enumChoiceHint(value: string | number): string | null {
     return "Parts shown put together, as the finished model looks.";
   }
   return null;
+}
+
+/** Parameters that decide which parts end up in the downloaded file,
+ * rather than how the model looks. Named for the consequence. */
+export function isPrintScopeParameter(param: Parameter): boolean {
+  const tokens = parameterTokens(param);
+  const values = (param.options ?? []).map((o) => String(o.value).toLowerCase());
+  return (
+    tokens.includes("view") || tokens.includes("layout") ||
+    tokens.includes("parts") ||
+    (values.includes("assembled") && values.length > 1)
+  );
+}
+
+export function parameterDisplayLabel(param: Parameter): string {
+  return isPrintScopeParameter(param)
+    ? "What to download / print"
+    : param.displayName;
+}
+
+/** Hint for a print-scope choice, in terms of the file contents. */
+export function printScopeHint(value: string | number): string | null {
+  const raw = String(value).toLowerCase();
+  if (raw === "assembled" || raw === "assembly" || raw === "desk" || raw === "whole") {
+    return "The whole model, all parts together — this is what the file will contain.";
+  }
+  if (raw === "print_layout" || raw === "print" || raw === "flat") {
+    return "All parts laid out flat, ready to print.";
+  }
+  if (raw === "message" || raw === "card" || raw === "stand" || raw === "base") {
+    return `Only the ${raw} part — the rest is left out of the file.`;
+  }
+  return null;
+}
+
+/** Known preset/message texts from model libraries, shown in English
+ * in the English UI. Display only; stored values are untouched. */
+const KNOWN_TEXT_TRANSLATIONS: Record<string, string> = {
+  "du klarar det": "You can do it",
+};
+
+export function translateKnownText(value: string): string {
+  return KNOWN_TEXT_TRANSLATIONS[value.trim().toLowerCase()] ?? value;
+}
+
+/** What the downloaded/ordered file will contain, from the model's
+ * print-scope choice; null when the model has no such choice. */
+export function includedPartsSummary(parameters: Parameter[]): string | null {
+  const scope = parameters.find(isPrintScopeParameter);
+  if (!scope) return null;
+  const hint = printScopeHint(scope.value as string | number);
+  if (hint) return hint;
+  const option = scope.options?.find(
+    (o) => String(o.value) === String(scope.value),
+  );
+  return `Includes: ${humanizeEnumChoice(scope.value as string | number, option?.label)}`;
 }

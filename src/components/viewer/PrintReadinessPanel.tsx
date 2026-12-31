@@ -64,6 +64,7 @@ export function PrintReadinessPanel({
         )}
         <span className="break-words font-normal text-adam-neutral-400">
           {formatMm(x)} × {formatMm(y)} × {formatMm(z)} mm
+          {" "}({(x / 10).toFixed(1)} × {(y / 10).toFixed(1)} × {(z / 10).toFixed(1)} cm)
           {colorCount > 1 ? ` · ${colorCount} colors` : " · one color"}
         </span>
       </summary>

@@ -194,8 +194,7 @@ export function ParametersPanel({
       {earlierChangeCount > 0 && !earlierChoiceMade && !readOnly && (
         <div className="mb-3 rounded-md border border-adam-neutral-700 bg-adam-background-1 px-3 py-2 text-xs leading-relaxed text-adam-neutral-300" role="status">
           <p>
-            You changed {earlierChangeCount} {earlierChangeCount === 1 ? "setting" : "settings"} on
-            this model earlier — saved on this browser, so they are still here.
+            Your saved version is loaded — nothing is lost. You changed {earlierChangeCount} {earlierChangeCount === 1 ? "setting" : "settings"} earlier, saved on this browser.
           </p>
           <div className="mt-1.5 flex gap-3">
             <button
@@ -203,7 +202,7 @@ export function ParametersPanel({
               className="min-h-9 font-medium text-adam-text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adam-blue"
               onClick={() => setEarlierChoiceMade(true)}
             >
-              Keep my changes
+              Keep my saved version
             </button>
             <button
               type="button"
@@ -213,7 +212,7 @@ export function ParametersPanel({
                 setResetConfirm(true);
               }}
             >
-              Reset to original
+              Start fresh (original)
             </button>
           </div>
         </div>
