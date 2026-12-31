@@ -48,11 +48,23 @@ export function ModelThumbnail({
       );
     return (
       <div className={frame + " relative bg-brepia-thumbnail"} data-preview-carousel>
+        {/* Whole photo, never cropped: repository photos are often
+            portrait or panoramic, and cover-cropping them to 16/9 hid
+            most of the model. A blurred copy of the same photo fills
+            the frame behind it so letterboxing does not look empty. */}
+        <img
+          src={images[index]}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-md"
+        />
         <img
           src={images[index]}
           alt={`Photo ${index + 1} of ${images.length} of ${name}`}
           loading="lazy"
-          className="h-full w-full object-cover"
+          data-preview-photo
+          className="relative h-full w-full object-contain"
         />
         {images.length > 1 && (
           <>
@@ -74,7 +86,7 @@ export function ModelThumbnail({
             </button>
             <span
               aria-hidden="true"
-              className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 gap-1"
+              className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-black/35 px-1.5 py-1"
             >
               {images.map((src, dot) => (
                 <span

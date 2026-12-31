@@ -30,6 +30,16 @@ describe("ModelThumbnail", () => {
     expect(html).toContain('aria-label="Previous photo of Box"');
   });
 
+  it("shows the whole repository photo instead of cropping it", () => {
+    const html = renderToString(
+      <ModelThumbnail name="Snake" images={["tall.jpg", "wide.jpg"]} />,
+    );
+    // The photo itself is contained (whole model visible); only the
+    // blurred backdrop copy behind it may cover the frame.
+    expect(html).toMatch(/data-preview-photo[^>]*object-contain|object-contain[^>]*data-preview-photo/);
+    expect(html).not.toMatch(/data-preview-photo[^>]*object-cover/);
+  });
+
   it("says honestly when a preview could not be rendered", () => {
     const html = renderToString(
       <ModelThumbnail name="baloon" status="failed" />,
