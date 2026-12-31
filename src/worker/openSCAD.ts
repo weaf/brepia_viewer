@@ -271,39 +271,47 @@ class OpenSCADWrapper {
       })
       .filter((x) => !!x);
 
-    // In addition to the primary STL output (used for downloads), emit an
-    // OFF file — OpenSCAD's manifold backend preserves per-face colors in
-    // OFF (RGBA appended to each face line), which we parse client-side to
-    // render OpenSCAD color() calls. --backend=manifold is required to get
-    // the color-aware mesh; --enable=manifold was the old (now-default)
-    // experimental flag and does not alone enable color propagation.
-    // --export-format is global in OpenSCAD and overrides the per-output
-    // extension inference, so we cannot force binstl here without
-    // corrupting the /out.off companion output. Preview STL falls back to
-    // ASCII (larger, slower to parse) — the on-demand download path in
-    // exportFile() still forces binstl because it only emits one file.
+    // In addition to the primary STL output, emit an OFF file —
+    // OpenSCAD's manifold backend preserves per-face colors in OFF
+    // (RGBA appended to each face line), which we parse client-side to
+    // render OpenSCAD color() calls. --backend=manifold is required to
+    // get the color-aware mesh; --enable=manifold was the old
+    // (now-default) experimental flag and does not alone enable color
+    // propagation.
     //
-    // Multi-output via two -o flags (/out.stl + /out.off) is supported by
-    // the 2025.03.25 playground WASM build vendored under
-    // src/vendor/openscad-wasm: the help text notes "May be used multiple
-    // times for different exports" and we exercise both outputs on every
-    // parametric compile. If an older wasm is ever vendored, this will
-    // need re-verification.
+    // The STL companion is written to /out.binstl: the .binstl
+    // extension selects binary STL per output, while the global
+    // --export-format would override the /out.off companion too.
+    // ASCII STL was the dominant cost for heavy models — the
+    // articulated snake's companion was 419 MB of text and most of
+    // its >90s preview compile; binary is 66 MB and identical
+    // geometry. Verified against the vendored 2025.03.25 WASM build:
+    // `-o /out.binstl -o /out.off` yields binary STL plus colored OFF
+    // in one call.
+    //
+    // Multi-output via two -o flags is supported by that build: the
+    // help text notes "May be used multiple times for different
+    // exports". If an older wasm is ever vendored, this will need
+    // re-verification.
     const exportParams = [
       '--backend=manifold',
       '--enable=lazy-union',
       '--enable=roof',
     ];
+    if (data.fastPreview) {
+      // The model's own fast preview geometry (OpenSCAD F5 semantics).
+      // Only ever set after a full preview timed out; exports never
+      // carry this flag.
+      exportParams.push('-D$preview=true');
+    }
 
     const includeColorData = data.includeColorData !== false;
     const render = await this.executeOpenscad(
       data.project,
       data.fileType,
-      // STL-only mode can use the compact binary format without affecting OFF.
-      parameters.concat(includeColorData || data.fileType !== 'stl'
-        ? exportParams
-        : [...exportParams, '--export-format=binstl']),
+      parameters.concat(exportParams),
       includeColorData ? [{ path: '/out.off', key: 'off' }] : [],
+      data.fileType === 'stl' ? 'binstl' : undefined,
     );
 
     // Check `render.log.stdErr` for "Current top level object is not a 3d object."
@@ -410,6 +418,7 @@ class OpenSCADWrapper {
     fileType: string,
     parameters: string[],
     extraOutputs: { path: string; key: string }[] = [],
+    outputExtension?: string,
   ): Promise<OpenSCADWorkerResponseData> {
     const start = Date.now();
     const totalStartedAt = performance.now();
@@ -442,7 +451,7 @@ class OpenSCADWrapper {
     const entrypoint = getOpenScadEntrypoint(normalizedProject);
     const projectRoot = '/project';
     const inputFile = `${projectRoot}/${normalizedProject.entrypointPath}`;
-    const outputFile = '/out.' + fileType;
+    const outputFile = '/out.' + (outputExtension ?? fileType);
     const instance = await this.getInstance(compilePhases);
     const importLibraries: string[] = [];
     const mountingStartedAt = performance.now();

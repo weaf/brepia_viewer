@@ -234,10 +234,12 @@ export function useModelThumbnails({
       const { generatePreview, generateColoredPreview } =
         await import("@/utils/meshUtils");
       try {
-        // OFF alone carries the colors; the companion ASCII STL a
-        // normal preview also produces is dead weight for a card.
+        // OFF alone carries the colors; the companion STL a normal
+        // preview also produces is dead weight for a card. Heavy
+        // models may retry with their own fast preview geometry.
         const { off } = await previewProjectColored(record.project, {
           offOnly: true,
+          allowFastPreviewFallback: true,
         });
         if (off) {
           const colorData = await generateColoredPreview(off, 0x00a6ff, 384);
@@ -255,6 +257,7 @@ export function useModelThumbnails({
         );
         const { stl } = await previewProjectColored(record.project, {
           includeColorData: false,
+          allowFastPreviewFallback: true,
         });
         if (!stl) throw new Error("STL preview produced no mesh.", { cause: error });
         return dataUrlToBlob(await generatePreview(stl, "stl", 384));

@@ -5,8 +5,8 @@ import {
   parseOpenScadConsoleLog,
   type OpenScadConsoleLog,
 } from '@/lib/openScadConsole';
-import { assertOpenScadOutputWithinLimit, OPENSCAD_EXPORT_TIMEOUT_MS, OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from '@/lib/openScadLimits';
-import { requestPreviewWithOutputFallback } from '@/lib/openScadPreviewFallback';
+import { assertOpenScadOutputWithinLimit, OPENSCAD_EXPORT_TIMEOUT_MS, OPENSCAD_FAST_PREVIEW_TIMEOUT_MS, OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB, type OpenScadOutputLimitMiB } from '@/lib/openScadLimits';
+import { isOpenScadTimeoutError, requestPreviewWithOutputFallback } from '@/lib/openScadPreviewFallback';
 import { normalizeOpenSCADDxf } from '@/utils/dxfUtils';
 import { getOpenScadExportFormat, isOpenScadExportFormat } from '@/lib/openScadExportFormats';
 import { OpenScadWorkerClient } from '@/worker/openScadWorkerClient';
@@ -28,6 +28,7 @@ type CachedWorkerFile = {
 
 export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DEFAULT_OUTPUT_LIMIT_MIB) {
   const [previewColorFallback, setPreviewColorFallback] = useState(false);
+  const [previewFastFallback, setPreviewFastFallback] = useState(false);
   const [isCompiling, setIsCompiling] = useState(false);
   const [isPreviewCancelled, setIsPreviewCancelled] = useState(false);
   const [previewCompileDurationMs, setPreviewCompileDurationMs] = useState<number | null>(null);
@@ -128,6 +129,7 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
     ): Promise<void> => {
       setIsCompiling(true);
       setPreviewColorFallback(false);
+      setPreviewFastFallback(false);
       setIsPreviewCancelled(false);
       setPreviewCompileDurationMs(null);
       setPreviewRoundTripMs(null);
@@ -143,8 +145,8 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
         const normalizedProject = normalizeOpenScadProject(project);
         await ensureCachedFiles();
         const requestStartedAt = performance.now();
-        const { response, usedFallback } = await requestPreviewWithOutputFallback(
-          async (includeColorData) => {
+        const { response, usedFallback, usedFastPreview } = await requestPreviewWithOutputFallback(
+          async (includeColorData, fastPreview) => {
             const result = await getClient().request<OpenSCADWorkerResponseData>({
               id: requestId('preview-request'),
               type: WorkerMessageType.PREVIEW,
@@ -153,9 +155,10 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
                 params: [],
                 fileType: 'stl',
                 includeColorData,
+                fastPreview,
                 outputLimitMiB,
               },
-            });
+            }, [], fastPreview ? OPENSCAD_FAST_PREVIEW_TIMEOUT_MS : undefined);
             assertOpenScadOutputWithinLimit(result, outputLimitMiB);
             return result;
           },
@@ -172,6 +175,7 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
 
         setPreviewConsoleLog(parseOpenScadConsoleLog(response.log));
         setPreviewColorFallback(usedFallback);
+        setPreviewFastFallback(usedFastPreview);
         setPreviewRoundTripMs(roundTripMs);
         setPreviewCompilePhases(response.compilePhases ?? null);
         setPreviewCompileDurationMs(
@@ -226,6 +230,7 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
     setIsCompiling(false);
     setIsPreviewCancelled(true);
     setPreviewColorFallback(false);
+    setPreviewFastFallback(false);
     setPreviewCompileDurationMs(null);
     setPreviewRoundTripMs(null);
     setPreviewCompilePhases(null);
@@ -244,31 +249,52 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
         /**
          * Gallery thumbnails only need the colored OFF mesh. Asking
          * OpenSCAD for OFF alone skips writing, transferring and
-         * parsing the companion ASCII STL (the large half of a normal
+         * parsing the companion STL (the large half of a normal
          * preview response) for every card in the gallery.
          */
         offOnly?: boolean;
+        /**
+         * Gallery thumbnails only: after a timeout, retry with the
+         * model's own fast preview ($preview=true) so heavy models
+         * still get a card image. Source-aware probes never set this.
+         */
+        allowFastPreviewFallback?: boolean;
       } = {},
     ): Promise<{ stl: Blob | undefined; off: Blob | undefined }> => {
       const normalizedProject = normalizeOpenScadProject(project);
       await ensureCachedFiles();
-      const id = requestId('preview');
-      const message: WorkerMessage & { id: string } = {
-        id,
-        type: WorkerMessageType.PREVIEW,
-        data: {
-          project: normalizedProject,
-          params: [],
-          fileType: options.offOnly ? 'off' : 'stl',
-          includeColorData: options.offOnly
-            ? false
-            : options.includeColorData,
-          outputLimitMiB,
-        },
+      const attempt = async (fastPreview: boolean) => {
+        const message: WorkerMessage & { id: string } = {
+          id: requestId('preview'),
+          type: WorkerMessageType.PREVIEW,
+          data: {
+            project: normalizedProject,
+            params: [],
+            fileType: options.offOnly ? 'off' : 'stl',
+            includeColorData: options.offOnly
+              ? false
+              : options.includeColorData,
+            fastPreview,
+            outputLimitMiB,
+          },
+        };
+        const result = await getClient().request<OpenSCADWorkerResponseData>(
+          message,
+          [],
+          fastPreview ? OPENSCAD_FAST_PREVIEW_TIMEOUT_MS : undefined,
+        );
+        assertOpenScadOutputWithinLimit(result, outputLimitMiB);
+        return result;
       };
-      const response =
-        await getClient().request<OpenSCADWorkerResponseData>(message);
-      assertOpenScadOutputWithinLimit(response, outputLimitMiB);
+      let response: OpenSCADWorkerResponseData;
+      try {
+        response = await attempt(false);
+      } catch (error) {
+        if (!options.allowFastPreviewFallback || !isOpenScadTimeoutError(error)) {
+          throw error;
+        }
+        response = await attempt(true);
+      }
 
       if (!response.output) {
         throw new Error('OpenSCAD did not return a preview output');
@@ -339,6 +365,7 @@ export function useOpenSCAD(outputLimitMiB: OpenScadOutputLimitMiB = OPENSCAD_DE
     cancelPreview,
     isPreviewCancelled,
     previewColorFallback,
+    previewFastFallback,
     previewCompileDurationMs,
     previewRoundTripMs,
     previewCompilePhases,
