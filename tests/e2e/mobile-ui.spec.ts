@@ -304,6 +304,20 @@ test("mobile editor presets, history preview, project row and recent menu", asyn
   await expect(page.getByTestId("project-file-row")).toHaveCount(1);
   await expect(page.getByTestId("project-file-row")).toContainText("cube.scad");
   await expect(page.getByRole("button", { name: "Edit cube.scad" })).toBeVisible();
+  // The panel opens directly under the tab/icon row, above the
+  // parameter groups — not after them.
+  const filesPanelBox = await page.locator("#project-files-panel").boundingBox();
+  const controlsRowBox = await page.getByTestId("model-controls-row").boundingBox();
+  const parametersBox = await page
+    .getByRole("heading", { name: "Customize", exact: true })
+    .boundingBox();
+  expect(filesPanelBox).not.toBeNull();
+  expect(controlsRowBox).not.toBeNull();
+  expect(parametersBox).not.toBeNull();
+  expect(filesPanelBox!.y).toBeGreaterThanOrEqual(
+    controlsRowBox!.y + controlsRowBox!.height - 2,
+  );
+  expect(filesPanelBox!.y).toBeLessThan(parametersBox!.y);
 
   // 5.1 + 5.1.1: presets closed by default; Presets/History/Scroll are
   // 44px icons on the same row as the tabs.

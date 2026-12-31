@@ -1377,9 +1377,10 @@ export function ModelGalleryView() {
                 layoutLocked && "overscroll-contain touch-pan-y",
               )}
             >
-              {parametersSection}
+              {/* Toggle panels open directly under the tab/icon row,
+                  not after every parameter group. */}
               {projectFilesVisible && (
-                <div id="project-files-panel" className="border-t border-adam-neutral-700">
+                <div id="project-files-panel" className="border-b border-adam-neutral-700">
                 <Suspense fallback={workspaceFallback}>
                 <ProjectFilesEditor
                   key={`local:${activeRecord.id}:${activeRecord.project.files.length}:${restoreCount}`}
@@ -1421,6 +1422,7 @@ export function ModelGalleryView() {
                 />
                 </Suspense>
               )}
+              {parametersSection}
             </div>
             <div ref={setGradientControlsHost} id="model-gradient-panel" role="tabpanel"
               aria-labelledby="model-gradient-tab" hidden={!gradientActive}
