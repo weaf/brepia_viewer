@@ -29,10 +29,13 @@ export type BuiltInModel = {
    */
   thumbnailRevision?: string;
   /**
-   * Repository photos/renders in the model's folder, best first
-   * (small webp/collage before multi-MB camera photos), capped.
-   * When present the gallery card shows these as a carousel and
-   * never renders a thumbnail by compiling the model.
+   * Repository photos/renders in the model's folder, capped. The
+   * first is the one whose aspect ratio is closest to the card's
+   * 16/9 frame (when dimensions are known), so a narrow portrait
+   * photo does not lead the carousel when a landscape one exists;
+   * the rest keep the size order (small webp/collage before multi-MB
+   * camera photos). When present the gallery card shows these as a
+   * carousel and never renders a thumbnail by compiling the model.
    */
   previewImages?: { path: string; size: number; sha: string }[];
   /**
@@ -51,7 +54,69 @@ export type CatalogTreeEntry = {
   type?: unknown;
   size?: unknown;
   sha?: unknown;
+  /** Pixel dimensions for preview images, when known. The GitHub
+   * tree API does not carry them; the bundled snapshot does (the
+   * generator probes image headers once), and live catalogs reuse
+   * those dimensions by blob SHA. */
+  width?: unknown;
+  height?: unknown;
 };
+
+const CARD_ASPECT = 16 / 9;
+
+let bundledImageDimensions: Map<string, { width: number; height: number }> | null =
+  null;
+
+/** Image dimensions baked into the bundled snapshot, by blob SHA. */
+function snapshotImageDimensions(): Map<string, { width: number; height: number }> {
+  if (bundledImageDimensions) return bundledImageDimensions;
+  const dimensions = new Map<string, { width: number; height: number }>();
+  const repositories = (catalogSnapshot as { repositories?: unknown }).repositories;
+  if (repositories && typeof repositories === "object") {
+    for (const repository of Object.values(repositories)) {
+      const entries = (repository as { entries?: unknown }).entries;
+      if (!Array.isArray(entries)) continue;
+      for (const entry of entries) {
+        if (!Array.isArray(entry) || entry.length !== 5) continue;
+        const [, , sha, width, height] = entry as unknown[];
+        if (
+          typeof sha === "string" &&
+          typeof width === "number" && width > 0 &&
+          typeof height === "number" && height > 0
+        ) {
+          dimensions.set(sha, { width, height });
+        }
+      }
+    }
+  }
+  bundledImageDimensions = dimensions;
+  return dimensions;
+}
+
+/**
+ * Order preview images for the card carousel: the image whose aspect
+ * ratio is closest to the card's 16/9 frame first (log distance, so
+ * portrait and panorama misses weigh equally), the rest in their
+ * incoming order. Images without known dimensions keep their place
+ * and never lead over a measured one; with no dimensions at all the
+ * order is unchanged.
+ */
+export function orderPreviewImages<T extends { width?: number; height?: number }>(
+  images: readonly T[],
+): T[] {
+  let best = -1;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  images.forEach((image, index) => {
+    if (!image.width || !image.height) return;
+    const distance = Math.abs(Math.log(image.width / image.height / CARD_ASPECT));
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = index;
+    }
+  });
+  if (best <= 0) return [...images];
+  return [images[best], ...images.filter((_, index) => index !== best)];
+}
 
 /**
  * Build the gallery models for one curated repository from its git tree.
@@ -74,6 +139,7 @@ export function buildBuiltInModels(
   const githubScadPaths = tree.flatMap((item) =>
     item.type === "blob" && typeof item.path === "string" &&
     /\.scad$/i.test(item.path) ? [item.path] : []);
+  const knownDimensions = snapshotImageDimensions();
   const blobs = tree.flatMap((item) =>
     item.type === "blob" && typeof item.path === "string" &&
     typeof item.sha === "string" && /^[a-f0-9]{40}$/i.test(item.sha)
@@ -81,6 +147,12 @@ export function buildBuiltInModels(
           path: item.path.replace(/\\/g, "/"),
           sha: item.sha,
           size: typeof item.size === "number" ? item.size : 0,
+          width: typeof item.width === "number" && item.width > 0
+            ? item.width
+            : knownDimensions.get(item.sha)?.width,
+          height: typeof item.height === "number" && item.height > 0
+            ? item.height
+            : knownDimensions.get(item.sha)?.height,
         }]
       : []);
   const thumbnailRevisionFor = (repositoryPath: string): string => {
@@ -111,11 +183,13 @@ export function buildBuiltInModels(
       prefix && path.startsWith(prefix) ? path.slice(prefix.length) : path;
     const imageRank = (path: string) =>
       (/\.webp$/i.test(path) ? 0 : /collage/i.test(path) ? 1 : 2);
-    const previewImages = inFolder
+    const sortedImages = inFolder
       .filter((blob) => /\.(jpe?g|png|webp)$/i.test(blob.path) && blob.size > 0)
       .sort((a, b) =>
         imageRank(a.path) - imageRank(b.path) || a.size - b.size ||
-        (a.path < b.path ? -1 : 1))
+        (a.path < b.path ? -1 : 1));
+    // Closest to the card's 16/9 frame leads; the rest keep size order.
+    const previewImages = orderPreviewImages(sortedImages)
       .slice(0, 8)
       .map((blob) => ({ path: relative(blob.path), size: blob.size, sha: blob.sha }));
     // Repository STLs are often tens of MB; only a small one is
@@ -220,17 +294,26 @@ export function parseCatalogSnapshot(
   }
   const tree: CatalogTreeEntry[] = [];
   for (const entry of entries) {
-    if (!Array.isArray(entry) || entry.length !== 3) return null;
-    const [path, size, sha] = entry as unknown[];
+    if (!Array.isArray(entry) || (entry.length !== 3 && entry.length !== 5)) return null;
+    const [path, size, sha, width, height] = entry as unknown[];
     if (
       typeof path !== "string" || !path || path.startsWith("/") ||
       path.split("/").some((segment) => segment === ".." || segment === "") ||
       typeof size !== "number" || !Number.isSafeInteger(size) || size < 0 ||
-      typeof sha !== "string" || !/^[a-f0-9]{40}$/i.test(sha)
+      typeof sha !== "string" || !/^[a-f0-9]{40}$/i.test(sha) ||
+      (entry.length === 5 &&
+        (typeof width !== "number" || !Number.isSafeInteger(width) || width <= 0 ||
+          typeof height !== "number" || !Number.isSafeInteger(height) || height <= 0))
     ) {
       return null;
     }
-    tree.push({ path, type: "blob", size, sha });
+    tree.push({
+      path,
+      type: "blob",
+      size,
+      sha,
+      ...(entry.length === 5 ? { width, height } : {}),
+    });
   }
   const models = buildBuiltInModels(source, tree);
   if (models.length === 0) return null;

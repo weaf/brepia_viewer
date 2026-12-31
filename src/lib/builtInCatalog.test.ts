@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildBuiltInModels,
   getCatalogSnapshot,
+  orderPreviewImages,
   parseCatalogSnapshot,
 } from "./builtInCatalog";
 import {
@@ -140,6 +141,62 @@ describe("preview images and mesh", () => {
     const sign = models.find((m) => m.path === "Sign/sign.scad")!;
     expect(sign.previewImages).toBeUndefined();
     expect(sign.previewMesh).toBeUndefined();
+  });
+
+  it("leads the carousel with the photo closest to the 16/9 card frame", () => {
+    const models = buildBuiltInModels(source, [
+      { path: "Snake/snake.scad", type: "blob", size: 10, sha },
+      // Smallest file, but a narrow portrait strip (the Snake case).
+      { path: "Snake/narrow.jpg", type: "blob", size: 10_000, sha: "1".repeat(40), width: 416, height: 1874 },
+      { path: "Snake/square.jpg", type: "blob", size: 20_000, sha: "2".repeat(40), width: 1000, height: 1000 },
+      // Landscape, closest to 16/9: must lead despite the larger file.
+      { path: "Snake/wide.jpg", type: "blob", size: 900_000, sha: "3".repeat(40), width: 2483, height: 1339 },
+    ]);
+    const snake = models.find((m) => m.path === "Snake/snake.scad")!;
+    // Rest keeps the previous size order after the chosen first photo.
+    expect(snake.previewImages?.map((i) => i.path)).toEqual([
+      "Snake/wide.jpg",
+      "Snake/narrow.jpg",
+      "Snake/square.jpg",
+    ]);
+  });
+
+  it("keeps size order when no dimensions are known", () => {
+    const images: { path: string; width?: number; height?: number }[] = [
+      { path: "a" },
+      { path: "b" },
+    ];
+    expect(orderPreviewImages(images)).toEqual(images);
+    // An unmeasured photo never leads over a measured one.
+    expect(
+      orderPreviewImages([
+        { path: "unknown" },
+        { path: "wide", width: 1600, height: 900 },
+      ]).map((i) => i.path),
+    ).toEqual(["wide", "unknown"]);
+  });
+
+  it("reads image dimensions from snapshot entries", () => {
+    const snapshot = parseCatalogSnapshot(
+      {
+        generatedAt: "2026-12-31T00:00:00.000Z",
+        repositories: {
+          "test-library": {
+            treeSha: sha,
+            entries: [
+              ["Snake/snake.scad", 10, sha],
+              ["Snake/narrow.jpg", 10_000, "1".repeat(40), 416, 1874],
+              ["Snake/wide.jpg", 900_000, "3".repeat(40), 2483, 1339],
+            ],
+          },
+        },
+      },
+      source,
+    );
+    expect(snapshot?.models[0].previewImages?.map((i) => i.path)).toEqual([
+      "Snake/wide.jpg",
+      "Snake/narrow.jpg",
+    ]);
   });
 });
 
