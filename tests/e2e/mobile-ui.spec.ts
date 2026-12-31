@@ -51,6 +51,13 @@ test("mobile gallery is compact with secondary actions in the More menu", async 
   }
   // The "Good first models" section is gone.
   await expect(page.getByRole("heading", { name: "Good first models" })).toHaveCount(0);
+  // Repository photos in card carousels show the whole photo
+  // (object-fit: contain), never a cover-crop that hides the model.
+  const carouselPhoto = page.locator("[data-preview-carousel] img[data-preview-photo]").first();
+  await expect(carouselPhoto).toBeAttached();
+  await expect
+    .poll(() => carouselPhoto.evaluate((img) => getComputedStyle(img).objectFit))
+    .toBe("contain");
 
   // Firefox mobile emulation does not open the Radix menu on tap;
   // Chromium covers the menu contents.
